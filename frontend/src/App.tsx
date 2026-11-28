@@ -36,6 +36,8 @@ import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode 
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
 import { downloadFile } from "./download";
+import { listenToHost, notifyHost, type EmbedHandlers } from "./embed";
+import packageInfo from "../package.json";
 import {
   createShareLink,
   loadAutosave,
@@ -58,6 +60,8 @@ const engine = createEngine((text) => reportProgress(text));
 const nodeTypes = { ifc: FlowNodeView };
 const AUTO_RUN_DELAY_MS = 300;
 const AUTOSAVE_DELAY_MS = 500;
+// Change this if you host a modified version: it must link to YOUR source code.
+const SOURCE_URL = "https://github.com/Valairaa/ifcflow";
 const MAX_LINK_LENGTH = 8000; // longer links may be cut by chat or mail programs
 
 type Snapshot = { nodes: FlowNode[]; edges: Edge[] };
@@ -102,7 +106,9 @@ function Editor() {
   // --- Workspace files ------------------------------------------------------------
   const refreshFiles = useCallback(async () => {
     try {
-      setFiles(await engine.listFiles());
+      const list = await engine.listFiles();
+      setFiles(list);
+      notifyHost({ type: "ifcflow:files-changed", files: list });
     } catch {
       // engine not ready yet: the list is refreshed after the next run
     }
@@ -114,6 +120,7 @@ function Editor() {
       .listNodes()
       .then((list) => {
         setSpecs(list);
+        notifyHost({ type: "ifcflow:ready", version: packageInfo.version, nodeCount: list.length });
         setMessage(null);
         void refreshFiles();
       })
@@ -130,6 +137,7 @@ function Editor() {
       const res = await engine.run(toGraphJson(current.current.nodes, current.current.edges));
       if (id === runCounter.current) {
         setResults(res);
+        notifyHost({ type: "ifcflow:run-finished", results: res });
         setMessage(null);
       }
     } catch (err) {
@@ -428,7 +436,11 @@ function Editor() {
 
   useEffect(() => {
     if (!restored.current) return; // don't overwrite the autosave before it was restored
-    const timer = setTimeout(() => saveAutosave(toGraphJson(nodes, edges)), AUTOSAVE_DELAY_MS);
+    const timer = setTimeout(() => {
+      const graph = toGraphJson(nodes, edges);
+      saveAutosave(graph);
+      notifyHost({ type: "ifcflow:graph-changed", graph });
+    }, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [nodes, edges]);
 
@@ -469,6 +481,21 @@ function Editor() {
         document.removeEventListener(type, handler);
     };
   }, []);
+
+  // --- Embedding: a host page (e.g. bimvibe) controls IfcFlow in an iframe -------------------
+  const embedHandlers = useRef<() => EmbedHandlers>(() => ({}) as EmbedHandlers);
+  embedHandlers.current = () => ({
+    loadGraph: (graph) => loadGraph(graph),
+    addFile: async (name, data) => {
+      await engine.writeFile(name, data);
+      await refreshFiles();
+      void runNow();
+    },
+    run: () => void runNow(),
+    getGraph: () => toGraphJson(current.current.nodes, current.current.edges),
+    readFile: (name) => engine.readFile(name),
+  });
+  useEffect(() => listenToHost(() => embedHandlers.current()), []);
 
   // --- Keyboard shortcuts ----------------------------------------------------------------
   const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
@@ -640,6 +667,10 @@ function Editor() {
         </datalist>
 
         <footer className="help">
+          {/* AGPL §13: users of a network service must be able to get the source. */}
+          <a className="source-link" href={SOURCE_URL} target="_blank" rel="noopener">
+            Source (AGPL-3.0)
+          </a>
           <strong>{t("help")}:</strong> {t("shortcuts")}
         </footer>
       </div>

@@ -263,3 +263,8 @@ body,
 .files-panel button {
   padding: 0 4px;
 }
+
+.help .source-link {
+  float: right;
+  color: #666;
+}
