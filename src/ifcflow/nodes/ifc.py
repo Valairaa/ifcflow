@@ -1,0 +1,236 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Hand-written IFC nodes with friendly names and ports.
+
+These cover the most common tasks. Everything else in IfcOpenShell is
+available through the generated nodes (see generated.py).
+
+Rule from the project: never convert the IFC schema silently. The schema
+(IFC2X3 / IFC4 / IFC4X3) is always shown as an output so the user sees it.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import ifcopenshell
+import ifcopenshell.api.pset
+import ifcopenshell.util.element
+import ifcopenshell.util.selector
+
+from ifcflow.core.node import Node, Port
+from ifcflow.core.registry import register_node
+from ifcflow.core.types import Access, PortType
+
+SCHEMAS = ("IFC2X3", "IFC4", "IFC4X3")
+DOCS = "https://docs.ifcopenshell.org/autoapi/ifcopenshell"
+
+
+# --- Files --------------------------------------------------------------------
+
+
+@register_node
+class LoadIfc(Node):
+    type_id = "ifc.load"
+    label = "Load IFC"
+    category = "IFC / File"
+    description = "Opens an .ifc file from disk."
+    docs_url = f"{DOCS}/index.html"
+    inputs = [Port("path", PortType.STRING, description="Path to the .ifc file", widget="file")]
+    outputs = [Port("file", PortType.IFC_FILE), Port("schema", PortType.STRING)]
+
+    def run(self, path: str) -> dict[str, Any]:
+        file_path = Path(path).expanduser()
+        if not file_path.is_file():
+            raise FileNotFoundError(f"File not found: {file_path}")
+        model = ifcopenshell.open(str(file_path))
+        return {"file": model, "schema": model.schema}
+
+
+@register_node
+class NewIfc(Node):
+    type_id = "ifc.new"
+    label = "New IFC"
+    category = "IFC / File"
+    description = "Creates an empty IFC model in the chosen schema."
+    inputs = [Port("schema", PortType.STRING, default="IFC4", options=SCHEMAS)]
+    outputs = [Port("file", PortType.IFC_FILE), Port("schema", PortType.STRING)]
+
+    def run(self, schema: str) -> dict[str, Any]:
+        model = ifcopenshell.file(schema=schema)
+        return {"file": model, "schema": model.schema}
+
+
+@register_node
+class SaveIfc(Node):
+    type_id = "ifc.save"
+    label = "Save IFC"
+    category = "IFC / File"
+    description = "Writes the model to an .ifc file."
+    has_side_effects = True  # always run, never take the result from the cache
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("path", PortType.STRING, widget="file"),
+    ]
+    outputs = [Port("path", PortType.STRING)]
+
+    def run(self, file: ifcopenshell.file, path: str) -> dict[str, Any]:
+        file_path = Path(path).expanduser()
+        file.write(str(file_path))
+        return {"path": str(file_path)}
+
+
+# --- Query --------------------------------------------------------------------
+
+
+@register_node
+class SelectElements(Node):
+    type_id = "ifc.select"
+    label = "Select Elements"
+    category = "IFC / Query"
+    description = (
+        "Finds elements with the IfcOpenShell selector syntax, "
+        "e.g. 'IfcWall, Pset_WallCommon.IsExternal=TRUE'."
+    )
+    docs_url = "https://docs.ifcopenshell.org/ifcopenshell-python/selector_syntax.html"
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("query", PortType.STRING, default="IfcWall"),
+    ]
+    outputs = [Port("elements", PortType.ELEMENT), Port("count", PortType.NUMBER)]
+
+    def run(self, file: ifcopenshell.file, query: str) -> dict[str, Any]:
+        found = ifcopenshell.util.selector.filter_elements(file, query)
+        # Sort by step id so the order is the same on every run (reproducible).
+        elements = sorted(found, key=lambda e: e.id())
+        return {"elements": elements, "count": len(elements)}
+
+
+@register_node
+class ElementInfo(Node):
+    type_id = "ifc.element_info"
+    label = "Element Info"
+    category = "IFC / Query"
+    description = "Basic information about an element."
+    inputs = [Port("element", PortType.ELEMENT)]
+    outputs = [
+        Port("global_id", PortType.STRING),
+        Port("ifc_class", PortType.STRING),
+        Port("name", PortType.STRING),
+        Port("type", PortType.ELEMENT, description="The element type (IfcWallType, ...)"),
+    ]
+
+    def run(self, element: ifcopenshell.entity_instance) -> dict[str, Any]:
+        return {
+            "global_id": getattr(element, "GlobalId", None),
+            "ifc_class": element.is_a(),
+            "name": getattr(element, "Name", None),
+            "type": ifcopenshell.util.element.get_type(element),
+        }
+
+
+@register_node
+class GetProperty(Node):
+    type_id = "ifc.get_property"
+    label = "Get Property"
+    category = "IFC / Properties"
+    description = "Reads one property (or quantity) value. Inherits values from the type."
+    docs_url = f"{DOCS}/util/element/index.html"
+    inputs = [
+        Port("element", PortType.ELEMENT),
+        Port("pset", PortType.STRING, default="Pset_WallCommon"),
+        Port("property", PortType.STRING, default="IsExternal"),
+    ]
+    outputs = [Port("value", PortType.ANY)]
+
+    def run(
+        self, element: ifcopenshell.entity_instance, pset: str, property: str
+    ) -> dict[str, Any]:  # noqa: A002
+        return {"value": ifcopenshell.util.element.get_pset(element, pset, property)}
+
+
+@register_node
+class GetPsets(Node):
+    type_id = "ifc.get_psets"
+    label = "Get All Psets"
+    category = "IFC / Properties"
+    description = "All property and quantity sets of an element as a dictionary."
+    inputs = [Port("element", PortType.ELEMENT)]
+    outputs = [Port("psets", PortType.DICT)]
+
+    def run(self, element: ifcopenshell.entity_instance) -> dict[str, Any]:
+        return {"psets": ifcopenshell.util.element.get_psets(element)}
+
+
+# --- Edit ---------------------------------------------------------------------
+
+
+@register_node
+class SetProperty(Node):
+    type_id = "ifc.set_property"
+    label = "Set Property"
+    category = "IFC / Properties"
+    description = (
+        "Writes a property value on all given elements. Creates the property set "
+        "if needed. Give one value for all, or a list with one value per element."
+    )
+    docs_url = f"{DOCS}/api/pset/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        # LIST access: we edit all elements in one run and return ONE file,
+        # so a following "Save IFC" runs once (not once per element).
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("pset", PortType.STRING, default="Pset_WallCommon"),
+        Port("property", PortType.STRING, default="IsExternal"),
+        Port("value", PortType.ANY, access=Access.LIST),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self,
+        file: ifcopenshell.file,
+        elements: Any,
+        pset: str,
+        property: str,  # noqa: A002
+        value: Any,
+    ) -> dict[str, Any]:
+        items = elements if isinstance(elements, list) else [elements]
+        values = value if isinstance(value, list) else [value] * len(items)
+        if not values and items:
+            raise ValueError("No value given")
+        # NOTE: this changes the model in place. Connect the "file" output to
+        # the next node (e.g. Save IFC) so the order of execution is clear.
+        # A copy-on-write strategy is on the roadmap (docs/ROADMAP.md).
+        for index, element in enumerate(items):
+            # Longest list: if there are fewer values than elements, repeat the last.
+            item_value = values[min(index, len(values) - 1)]
+            existing = ifcopenshell.util.element.get_pset(element, pset, should_inherit=False)
+            if existing:
+                pset_entity = file.by_id(existing["id"])
+            else:
+                pset_entity = ifcopenshell.api.pset.add_pset(file, product=element, name=pset)
+            ifcopenshell.api.pset.edit_pset(
+                file, pset=pset_entity, properties={property: item_value}
+            )
+        return {"elements": items, "file": file}
+
+
+@register_node
+class ElementsToGlobalIds(Node):
+    """Turns elements into their GlobalIds, e.g. to highlight them in the 3D view."""
+
+    type_id = "ifc.global_ids"
+    label = "GlobalIds"
+    category = "IFC / Query"
+    description = "The GlobalId of every element (for export or 3D highlighting)."
+    inputs = [Port("elements", PortType.ELEMENT, access=Access.LIST)]
+    outputs = [Port("global_ids", PortType.STRING)]
+
+    def run(self, elements: list[ifcopenshell.entity_instance]) -> dict[str, Any]:
+        items = elements if isinstance(elements, list) else [elements]
+        return {"global_ids": [getattr(e, "GlobalId", None) for e in items]}

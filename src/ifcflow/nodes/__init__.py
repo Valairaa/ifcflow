@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Built-in nodes.
+
+Importing a module with ``@register_node`` classes adds them to the global
+registry. :func:`load_builtin_nodes` does that for all built-in modules, the
+generated IfcOpenShell nodes and installed plugins.
+"""
+
+from __future__ import annotations
+
+import logging
+
+from ifcflow.core.registry import NodeRegistry, registry
+
+logger = logging.getLogger(__name__)
+
+# Remembers which optional parts are already loaded (keeps the call idempotent).
+_loaded: set[str] = set()
+
+
+def load_builtin_nodes(
+    target: NodeRegistry = registry,
+    *,
+    include_generated: bool = True,
+    include_plugins: bool = True,
+) -> NodeRegistry:
+    """Fill the registry with all nodes. Safe to call more than once.
+
+    Args:
+        target: Registry for generated nodes and plugins (normally the global one).
+        include_generated: Also create nodes for every IfcOpenShell function.
+        include_plugins: Also load nodes from installed plugins.
+    """
+    # These imports register the hand-written nodes in the global registry.
+    from ifcflow.nodes import ifc, lists, math, params, script  # noqa: F401
+
+    if include_generated and "generated" not in _loaded:
+        from ifcflow.nodes.generated import register_generated_nodes
+
+        register_generated_nodes(target)
+        _loaded.add("generated")
+    if include_plugins and "plugins" not in _loaded:
+        from ifcflow.plugins import load_plugins
+
+        load_plugins(target)
+        _loaded.add("plugins")
+    return target
