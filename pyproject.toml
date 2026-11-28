@@ -1,0 +1,59 @@
+# Python package configuration for IfcFlow.
+# Install for development with:  uv sync --all-extras
+# Docs: https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
+
+[project]
+name = "ifcflow"
+version = "0.1.0"
+description = "Visual node-based programming for IFC, powered by IfcOpenShell"
+readme = "README.md"
+requires-python = ">=3.11"
+# AGPL-3.0-only: everyone may use, study and modify the code, but anyone who
+# distributes it or runs a modified version as a web service must publish
+# their source code. A commercial license is available separately (COMMERCIAL.md).
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Lukas Stoeckli" }]
+keywords = ["ifc", "bim", "ifcopenshell", "visual-programming", "node-editor"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    # IfcOpenShell is LGPL-3.0. We only import it (no copied code), which is
+    # compatible with AGPL. See THIRD_PARTY_NOTICES.md.
+    "ifcopenshell>=0.8.0",
+]
+
+[project.optional-dependencies]
+# Local web server that the browser editor talks to.
+server = ["fastapi>=0.110", "uvicorn>=0.29"]
+# Tools for developers (tests + linting).
+dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.29"]
+
+[project.scripts]
+# Creates the `ifcflow` command (see src/ifcflow/cli.py).
+ifcflow = "ifcflow.cli:main"
+
+# Plugin system: other packages can add nodes by declaring an entry point in
+# this group. See src/ifcflow/plugins.py and CONTRIBUTING.md.
+# [project.entry-points."ifcflow.nodes"]
+# my_plugin = "my_package.nodes:register"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ifcflow"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
