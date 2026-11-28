@@ -1,0 +1,327 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Import / export nodes and nodes that connect tables with IFC elements.
+
+Typical workflow "Excel -> IFC"::
+
+    Read Table (rooms.xlsx) ─┐
+    Select Elements (IfcSpace) ─> Match Table ─> Table Column ("Area") ─> Set Property
+
+Typical workflow "IFC -> Excel"::
+
+    Select Elements ─> Elements to Table (properties) ─> Write Table (walls.xlsx)
+
+Paths are relative to the workspace (see ifcflow/workspace.py). In the
+browser, written files appear in the editor's file list for download.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+from typing import Any
+
+import ifcopenshell
+import ifcopenshell.api.document
+import ifcopenshell.util.element
+
+from ifcflow import tables
+from ifcflow.core.node import Node, Port
+from ifcflow.core.registry import register_node
+from ifcflow.core.types import Access, PortType
+from ifcflow.workspace import resolve, workspace_dir
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def element_value(element: ifcopenshell.entity_instance, key: str) -> Any:
+    """Read an attribute (``"Name"``) or a property (``"Pset_WallCommon.FireRating"``)."""
+    if "." in key:
+        pset, prop = key.split(".", 1)
+        return ifcopenshell.util.element.get_pset(element, pset, prop)
+    return getattr(element, key, None)
+
+
+# --- Import ---------------------------------------------------------------------
+
+
+@register_node
+class ReadTable(Node):
+    type_id = "data.read_table"
+    label = "Read Table"
+    category = "Data / Import"
+    description = "Reads a CSV, Excel (.xlsx) or JSON file. The first row is the header."
+    file_inputs = ("path",)
+    inputs = [
+        Port("path", PortType.STRING, description="File in the workspace", widget="file"),
+        Port("sheet", PortType.STRING, optional=True, description="Excel sheet (default: first)"),
+        Port(
+            "infer_types", PortType.BOOLEAN, default=True, description="'12' -> 12, 'TRUE' -> True"
+        ),
+    ]
+    outputs = [Port("rows", PortType.ANY), Port("columns", PortType.STRING)]
+
+    def run(self, path: str, sheet: str | None, infer_types: bool) -> dict[str, Any]:
+        rows = tables.read_table(resolve(path), sheet=sheet or None, infer_types=infer_types)
+        return {"rows": rows, "columns": tables.columns_of(rows)}
+
+
+@register_node
+class ReadJson(Node):
+    type_id = "data.read_json"
+    label = "Read JSON"
+    category = "Data / Import"
+    description = "Reads any JSON file."
+    file_inputs = ("path",)
+    inputs = [Port("path", PortType.STRING, widget="file")]
+    outputs = [Port("data", PortType.ANY)]
+
+    def run(self, path: str) -> dict[str, Any]:
+        return {"data": json.loads(resolve(path).read_text(encoding="utf-8"))}
+
+
+@register_node
+class ListFiles(Node):
+    type_id = "data.list_files"
+    label = "Workspace Files"
+    category = "Data / Import"
+    description = "File names in the workspace that match a pattern, e.g. '*.pdf'."
+    has_side_effects = True  # the folder content can change at any time
+    inputs = [Port("pattern", PortType.STRING, default="*")]
+    outputs = [Port("names", PortType.STRING), Port("count", PortType.NUMBER)]
+
+    def run(self, pattern: str) -> dict[str, Any]:
+        root = workspace_dir()
+        names = sorted(
+            p.name for p in root.iterdir() if p.is_file() and fnmatch.fnmatch(p.name, pattern)
+        )
+        return {"names": names, "count": len(names)}
+
+
+# --- Tables -----------------------------------------------------------------------
+
+
+@register_node
+class TableColumn(Node):
+    type_id = "data.column"
+    label = "Table Column"
+    category = "Data / Table"
+    description = "All values of one column (missing cells give None)."
+    inputs = [
+        Port("rows", PortType.ANY, access=Access.LIST),
+        Port("column", PortType.STRING),
+    ]
+    outputs = [Port("values", PortType.ANY)]
+
+    def run(self, rows: Any, column: str) -> dict[str, Any]:
+        return {
+            "values": [row.get(column) if isinstance(row, dict) else None for row in _as_list(rows)]
+        }
+
+
+@register_node
+class ElementsToTable(Node):
+    type_id = "data.elements_to_table"
+    label = "Elements to Table"
+    category = "Data / Table"
+    description = (
+        "One row per element with GlobalId, class and name, plus the given "
+        "attributes or properties ('Pset_WallCommon.FireRating')."
+    )
+    inputs = [
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port(
+            "fields",
+            PortType.STRING,
+            access=Access.LIST,
+            optional=True,
+            description='e.g. ["Pset_WallCommon.IsExternal", "Description"]',
+        ),
+    ]
+    outputs = [Port("rows", PortType.ANY)]
+
+    def run(self, elements: Any, fields: Any) -> dict[str, Any]:
+        keys = [str(k) for k in _as_list(fields)]
+        rows = []
+        for element in _as_list(elements):
+            row = {
+                "GlobalId": getattr(element, "GlobalId", None),
+                "IfcClass": element.is_a(),
+                "Name": getattr(element, "Name", None),
+            }
+            row.update({key: element_value(element, key) for key in keys})
+            rows.append(row)
+        return {"rows": rows}
+
+
+@register_node
+class MatchTable(Node):
+    """The bridge between Excel/CSV data and the IFC model."""
+
+    type_id = "data.match_table"
+    label = "Match Table to Elements"
+    category = "Data / Table"
+    description = (
+        "Finds the table row for each element by comparing a column with an "
+        "attribute or property of the element (default: GlobalId)."
+    )
+    inputs = [
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("rows", PortType.ANY, access=Access.LIST),
+        Port("column", PortType.STRING, default="GlobalId", description="Key column in the table"),
+        Port(
+            "element_key",
+            PortType.STRING,
+            default="GlobalId",
+            description="Attribute ('Name') or property ('Pset_X.Mark') of the element",
+        ),
+    ]
+    outputs = [
+        Port("matched", PortType.ANY, description="One row per element (None if not found)"),
+        Port("found", PortType.BOOLEAN),
+        Port("unmatched_rows", PortType.ANY, description="Rows without element (data check)"),
+    ]
+
+    def run(self, elements: Any, rows: Any, column: str, element_key: str) -> dict[str, Any]:
+        index: dict[str, dict[str, Any]] = {}
+        duplicates = []
+        for row in _as_list(rows):
+            key = (
+                str(row.get(column))
+                if isinstance(row, dict) and row.get(column) is not None
+                else None
+            )
+            if key is None:
+                continue
+            if key in index:
+                duplicates.append(key)
+            index.setdefault(key, row)  # the first row wins
+        if duplicates:
+            raise ValueError(f"Duplicate keys in column '{column}': {sorted(set(duplicates))[:5]}")
+
+        matched, found, used = [], [], set()
+        for element in _as_list(elements):
+            value = element_value(element, element_key)
+            row = index.get(str(value)) if value is not None else None
+            matched.append(row)
+            found.append(row is not None)
+            if row is not None:
+                used.add(str(value))
+        unmatched = [row for key, row in index.items() if key not in used]
+        return {"matched": matched, "found": found, "unmatched_rows": unmatched}
+
+
+# --- Export -------------------------------------------------------------------------
+
+
+@register_node
+class WriteTable(Node):
+    type_id = "data.write_table"
+    label = "Write Table"
+    category = "Data / Export"
+    description = "Exports rows as CSV, Excel (.xlsx) or JSON, chosen by the file extension."
+    has_side_effects = True
+    inputs = [
+        Port("rows", PortType.ANY, access=Access.LIST),
+        Port("path", PortType.STRING, default="export.xlsx", widget="file"),
+    ]
+    outputs = [Port("path", PortType.STRING)]
+
+    def run(self, rows: Any, path: str) -> dict[str, Any]:
+        data = [r for r in _as_list(rows) if isinstance(r, dict)]
+        return {"path": tables.write_table(data, resolve(path)).name}
+
+
+@register_node
+class WriteJson(Node):
+    type_id = "data.write_json"
+    label = "Write JSON"
+    category = "Data / Export"
+    description = "Exports any data as JSON (IFC elements are written as their GlobalId)."
+    has_side_effects = True
+    inputs = [
+        Port("data", PortType.ANY, access=Access.LIST),
+        Port("path", PortType.STRING, default="export.json", widget="file"),
+    ]
+    outputs = [Port("path", PortType.STRING)]
+
+    def run(self, data: Any, path: str) -> dict[str, Any]:
+        target = resolve(path)
+
+        def default(value: Any) -> Any:
+            return getattr(value, "GlobalId", None) or str(value)
+
+        target.write_text(json.dumps(data, indent=2, ensure_ascii=False, default=default) + "\n")
+        return {"path": target.name}
+
+
+# --- Documents ------------------------------------------------------------------------
+
+
+@register_node
+class LinkDocument(Node):
+    """Connects a document (PDF, drawing, datasheet, ...) to elements."""
+
+    type_id = "data.link_document"
+    label = "Link Document"
+    category = "Data / Documents"
+    description = (
+        "Adds a document reference (IfcDocumentInformation + IfcDocumentReference) "
+        "and assigns it to the elements. The file itself is not embedded in the IFC."
+    )
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port(
+            "location",
+            PortType.STRING,
+            description="File name or URL of the document",
+            widget="file",
+        ),
+        Port("name", PortType.STRING, optional=True),
+        Port("identification", PortType.STRING, optional=True, description="Document number"),
+    ]
+    outputs = [
+        Port("reference", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self,
+        file: ifcopenshell.file,
+        elements: Any,
+        location: str,
+        name: str | None,
+        identification: str | None,
+    ) -> dict[str, Any]:
+        if not file.by_type("IfcProject"):
+            raise ValueError(
+                "The model has no IfcProject. Documents are registered on the project; "
+                "create one first (e.g. node 'Create Entity' with ifc_class IfcProject)."
+            )
+        name = name or location
+        is_ifc2x3 = file.schema == "IFC2X3"
+        # Attribute names differ between schemas; we follow the file's own schema.
+        info = ifcopenshell.api.document.add_information(file)
+        info_attrs: dict[str, Any] = {"Name": name}
+        if identification:
+            info_attrs["DocumentId" if is_ifc2x3 else "Identification"] = identification
+        if not is_ifc2x3:
+            info_attrs["Location"] = location
+        ifcopenshell.api.document.edit_information(file, information=info, attributes=info_attrs)
+
+        reference = ifcopenshell.api.document.add_reference(file, information=info)
+        ref_attrs: dict[str, Any] = {"Location": location, "Name": name}
+        if identification:
+            ref_attrs["ItemReference" if is_ifc2x3 else "Identification"] = identification
+        ifcopenshell.api.document.edit_reference(file, reference=reference, attributes=ref_attrs)
+
+        products = _as_list(elements)
+        if products:
+            ifcopenshell.api.document.assign_document(file, products=products, document=reference)
+        return {"reference": reference, "file": file}

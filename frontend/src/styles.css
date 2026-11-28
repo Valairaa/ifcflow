@@ -211,3 +211,51 @@ body,
   color: #999;
   cursor: default;
 }
+
+/* --- Files panel ---------------------------------------------------------------- */
+.workspace-row {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.files-panel {
+  width: 240px;
+  overflow-y: auto;
+  border-left: 1px solid #ddd;
+  background: #fafafa;
+}
+.files-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid #eee;
+}
+.files-empty {
+  padding: 8px;
+  color: #888;
+  font-size: 12px;
+}
+.files-panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.files-panel li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 3px 8px;
+}
+.files-panel .file-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-panel small {
+  color: #888;
+}
+.files-panel button {
+  padding: 0 4px;
+}

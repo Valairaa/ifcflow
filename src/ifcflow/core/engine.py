@@ -32,6 +32,7 @@ from ifcflow.core.node import Node
 from ifcflow.core.registry import NodeRegistry
 from ifcflow.core.registry import registry as default_registry
 from ifcflow.core.types import Access
+from ifcflow.workspace import resolve
 
 logger = logging.getLogger(__name__)
 
@@ -104,14 +105,21 @@ class Engine:
             if upstream.status != "ok":
                 return NodeResult(status="skipped", error=f"Input from '{edge.source}' is missing")
 
-        fingerprint = fingerprints[instance.id]
+        start = time.perf_counter()
+        try:
+            inputs = self._collect_inputs(graph, instance, node_cls, results)
+        except Exception as exc:
+            return _error_result(exc, start)
+
+        # Nodes that read files: the file's change time is part of the
+        # fingerprint, so re-uploading "model.ifc" recomputes everything after it.
+        fingerprint = _add_file_state(fingerprints[instance.id], node_cls, inputs)
+        fingerprints[instance.id] = fingerprint
         cached = self._cache.get(instance.id)
         if cached and cached[0] == fingerprint and not node_cls.has_side_effects:
             return NodeResult(status="ok", outputs=cached[1], cached=True)
 
-        start = time.perf_counter()
         try:
-            inputs = self._collect_inputs(graph, instance, node_cls, results)
             node = node_cls(instance.id)
             item_ports = [p.name for p in node_cls.inputs if p.access == Access.ITEM]
             output_names = [p.name for p in node_cls.outputs]
@@ -121,11 +129,7 @@ class Engine:
         except Exception as exc:  # any node error is shown on the node, not raised
             logger.debug("Node %s (%s) failed", instance.id, instance.type, exc_info=True)
             self._cache.pop(instance.id, None)
-            return NodeResult(
-                status="error",
-                error=f"{type(exc).__name__}: {exc}",
-                duration_ms=_ms_since(start),
-            )
+            return _error_result(exc, start)
 
         self._cache[instance.id] = (fingerprint, outputs)
         return NodeResult(status="ok", outputs=outputs, duration_ms=_ms_since(start))
@@ -206,6 +210,27 @@ def topological_order(graph: Graph) -> list[str]:
     if len(order) != len(ids):
         raise GraphError("The graph contains a loop (cycle); wires must not go in circles")
     return order
+
+
+def _error_result(exc: Exception, start: float) -> NodeResult:
+    return NodeResult(
+        status="error", error=f"{type(exc).__name__}: {exc}", duration_ms=_ms_since(start)
+    )
+
+
+def _add_file_state(fingerprint: str, node_cls: type[Node], inputs: dict[str, Any]) -> str:
+    """Extend a fingerprint with size + change time of the files a node reads."""
+    if not node_cls.file_inputs:
+        return fingerprint
+    states = []
+    for name in node_cls.file_inputs:
+        value = inputs.get(name)
+        for item in value if isinstance(value, list) else [value]:
+            if isinstance(item, str):
+                path = resolve(item)
+                stat = path.stat() if path.is_file() else None
+                states.append(f"{path}:{stat.st_mtime_ns}:{stat.st_size}" if stat else f"{path}:-")
+    return hashlib.sha256((fingerprint + "|".join(states)).encode()).hexdigest()
 
 
 def _ms_since(start: float) -> float:

@@ -40,3 +40,18 @@ def test_run_endpoint_returns_json_results(small_model):
 def test_invalid_graph_gives_400():
     response = client.post("/api/run", json={"nodes": [{"id": "x", "type": "does.not.exist"}]})
     assert response.status_code == 400
+
+
+def test_file_upload_list_download_delete(tmp_path, monkeypatch):
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    assert client.put("/api/files/rooms.csv", content=b"Name;Area\nA;12\n").status_code == 200
+    assert client.get("/api/files").json() == [{"name": "rooms.csv", "size": 15}]
+    assert client.get("/api/files/rooms.csv").content.startswith(b"Name")
+    client.delete("/api/files/rooms.csv")
+    assert client.get("/api/files").json() == []
+
+
+def test_file_names_cannot_leave_the_workspace(tmp_path, monkeypatch):
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    assert client.put("/api/files/..%5Csecret.txt", content=b"x").status_code == 400
+    assert client.get("/api/files/..").status_code in (400, 404)

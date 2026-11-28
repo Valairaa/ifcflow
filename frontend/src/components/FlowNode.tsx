@@ -153,6 +153,19 @@ function InputWidget({
       />
     );
   }
+  if (port.widget === "file") {
+    // Free text with suggestions from the workspace (see <datalist> in App.tsx)
+    return (
+      <input
+        className="nodrag"
+        type="text"
+        list="ifcflow-files"
+        placeholder="file name"
+        value={String(current ?? "")}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+    );
+  }
   if (port.type === "number") {
     return (
       <input

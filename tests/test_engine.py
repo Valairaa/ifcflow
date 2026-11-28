@@ -86,3 +86,15 @@ def test_graph_json_roundtrip(tmp_path):
     path = tmp_path / "g.json"
     graph.save(path)
     assert Graph.load(path).to_dict() == graph.to_dict()
+
+
+def test_changed_input_file_invalidates_cache(tmp_path, monkeypatch):
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    (tmp_path / "t.json").write_text("[1]")
+    engine = Engine()
+    graph = Graph(nodes=[NodeInstance("r", "data.read_json", values={"path": "t.json"})])
+    assert engine.run(graph)["r"].outputs["data"] == [1]
+    assert engine.run(graph)["r"].cached is True
+    (tmp_path / "t.json").write_text("[1, 2]")
+    second = engine.run(graph)["r"]
+    assert second.cached is False and second.outputs["data"] == [1, 2]

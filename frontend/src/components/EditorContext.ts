@@ -13,12 +13,15 @@ export interface EditorContextValue {
   connectedInputs: Map<string, Set<string>>;
   /** Results of the last run, by node id. */
   results: Record<string, NodeResultJson>;
+  /** Names of the files in the workspace (suggested in file-path inputs). */
+  files: string[];
 }
 
 export const EditorContext = createContext<EditorContextValue>({
   setValue: () => undefined,
   connectedInputs: new Map(),
   results: {},
+  files: [],
 });
 
 export const useEditor = () => useContext(EditorContext);

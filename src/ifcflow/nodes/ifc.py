@@ -11,7 +11,6 @@ Rule from the project: never convert the IFC schema silently. The schema
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import Any
 
 import ifcopenshell
@@ -22,6 +21,7 @@ import ifcopenshell.util.selector
 from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import register_node
 from ifcflow.core.types import Access, PortType
+from ifcflow.workspace import resolve
 
 SCHEMAS = ("IFC2X3", "IFC4", "IFC4X3")
 DOCS = "https://docs.ifcopenshell.org/autoapi/ifcopenshell"
@@ -37,11 +37,12 @@ class LoadIfc(Node):
     category = "IFC / File"
     description = "Opens an .ifc file from disk."
     docs_url = f"{DOCS}/index.html"
+    file_inputs = ("path",)
     inputs = [Port("path", PortType.STRING, description="Path to the .ifc file", widget="file")]
     outputs = [Port("file", PortType.IFC_FILE), Port("schema", PortType.STRING)]
 
     def run(self, path: str) -> dict[str, Any]:
-        file_path = Path(path).expanduser()
+        file_path = resolve(path)  # relative paths = inside the workspace
         if not file_path.is_file():
             raise FileNotFoundError(f"File not found: {file_path}")
         model = ifcopenshell.open(str(file_path))
@@ -76,9 +77,9 @@ class SaveIfc(Node):
     outputs = [Port("path", PortType.STRING)]
 
     def run(self, file: ifcopenshell.file, path: str) -> dict[str, Any]:
-        file_path = Path(path).expanduser()
+        file_path = resolve(path)  # relative paths = inside the workspace
         file.write(str(file_path))
-        return {"path": str(file_path)}
+        return {"path": file_path.name}
 
 
 # --- Query --------------------------------------------------------------------
@@ -173,7 +174,8 @@ class SetProperty(Node):
     category = "IFC / Properties"
     description = (
         "Writes a property value on all given elements. Creates the property set "
-        "if needed. Give one value for all, or a list with one value per element."
+        "if needed. Give one value for all, or a list with one value per element. "
+        "None values are skipped."
     )
     docs_url = f"{DOCS}/api/pset/index.html"
     has_side_effects = True
@@ -209,6 +211,10 @@ class SetProperty(Node):
         for index, element in enumerate(items):
             # Longest list: if there are fewer values than elements, repeat the last.
             item_value = values[min(index, len(values) - 1)]
+            if item_value is None:
+                # Empty cell (e.g. element not found in Excel): leave the
+                # property untouched instead of deleting it.
+                continue
             existing = ifcopenshell.util.element.get_pset(element, pset, should_inherit=False)
             if existing:
                 pset_entity = file.by_id(existing["id"])

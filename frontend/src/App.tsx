@@ -34,7 +34,9 @@ import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
-import { createEngine } from "./engine";
+import FilesPanel from "./components/FilesPanel";
+import { downloadFile } from "./download";
+import { createEngine, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
@@ -74,6 +76,7 @@ function Editor() {
   const [message, setMessage] = useState<string | null>(null);
   reportProgress = setMessage;
   const [search, setSearch] = useState<SearchState | null>(null);
+  const [files, setFiles] = useState<WorkspaceFile[]>([]);
 
   const { screenToFlowPosition } = useReactFlow();
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
@@ -87,6 +90,15 @@ function Editor() {
   current.current = { nodes, edges };
   const remember = useCallback(() => pushHistory(current.current), [pushHistory]);
 
+  // --- Workspace files ------------------------------------------------------------
+  const refreshFiles = useCallback(async () => {
+    try {
+      setFiles(await engine.listFiles());
+    } catch {
+      // engine not ready yet: the list is refreshed after the next run
+    }
+  }, []);
+
   // --- Load the node library from the engine -------------------------------------
   useEffect(() => {
     engine
@@ -94,9 +106,10 @@ function Editor() {
       .then((list) => {
         setSpecs(list);
         setMessage(null);
+        void refreshFiles();
       })
       .catch((err) => setMessage(`${languages[detectLanguage()].backendDown} (${err.message ?? err})`));
-  }, []);
+  }, [refreshFiles]);
 
   // --- Running ------------------------------------------------------------------
   const runNow = useCallback(async () => {
@@ -112,8 +125,9 @@ function Editor() {
       if (id === runCounter.current) setMessage(err instanceof Error ? err.message : String(err));
     } finally {
       if (id === runCounter.current) setRunning(false);
+      void refreshFiles(); // export nodes may have written new files
     }
-  }, []);
+  }, [refreshFiles]);
 
   // Only things that change the result trigger a run (not moving or selecting nodes).
   const runKey = useMemo(
@@ -297,17 +311,13 @@ function Editor() {
 
   // --- Files -------------------------------------------------------------------------
   const save = () => {
-    const text = stableJson(toGraphJson(nodes, edges));
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-    link.download = "graph.ifcflow.json";
-    link.click();
-    URL.revokeObjectURL(link.href);
+    downloadFile("graph.ifcflow.json", stableJson(toGraphJson(nodes, edges)), "application/json");
   };
 
   const openFile = async (file: File) => {
     try {
       const graph = JSON.parse(await file.text()) as GraphJson;
+      if (!looksLikeGraph(graph)) throw new Error(`${file.name}: not an IfcFlow graph`);
       const loaded = fromGraphJson(graph, specMap);
       remember();
       setNodes(loaded.nodes);
@@ -316,6 +326,40 @@ function Editor() {
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     }
+  };
+
+  /**
+   * Files dropped or chosen by the user. IfcFlow graphs are opened, everything
+   * else (IFC, Excel, CSV, PDF, ...) goes into the workspace for the nodes.
+   */
+  const uploadFiles = async (list: FileList | File[]) => {
+    const stored: string[] = [];
+    for (const file of Array.from(list)) {
+      if (file.name.endsWith(".json") && looksLikeGraph(await readJson(file))) {
+        await openFile(file);
+        continue;
+      }
+      await engine.writeFile(file.name, new Uint8Array(await file.arrayBuffer()));
+      stored.push(file.name);
+    }
+    if (stored.length) {
+      setMessage(`${t("uploaded")}: ${stored.join(", ")}`);
+      await refreshFiles();
+      void runNow(); // a new version of an input file may change the result
+    }
+  };
+
+  const downloadWorkspaceFile = async (name: string) => {
+    try {
+      downloadFile(name, await engine.readFile(name));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const deleteWorkspaceFile = async (name: string) => {
+    await engine.deleteFile(name);
+    await refreshFiles();
   };
 
   // --- Keyboard shortcuts ----------------------------------------------------------------
@@ -362,9 +406,10 @@ function Editor() {
     }
     return map;
   }, [edges]);
+  const fileNames = useMemo(() => files.map((f) => f.name), [files]);
   const context = useMemo(
-    () => ({ setValue, connectedInputs, results }),
-    [setValue, connectedInputs, results],
+    () => ({ setValue, connectedInputs, results, files: fileNames }),
+    [setValue, connectedInputs, results, fileNames],
   );
 
   // --- Render ------------------------------------------------------------------------------
@@ -412,7 +457,16 @@ function Editor() {
           </span>
         </header>
 
-        <main className="canvas" onDoubleClick={onDoubleClick}>
+        <div className="workspace-row">
+        <main
+          className="canvas"
+          onDoubleClick={onDoubleClick}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
+          }}
+        >
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -448,6 +502,26 @@ function Editor() {
             />
           )}
         </main>
+        <FilesPanel
+          files={files}
+          labels={{
+            files: t("files"),
+            upload: t("upload"),
+            download: t("download"),
+            remove: t("remove"),
+            dropHint: t("dropHint"),
+          }}
+          onUpload={(list) => void uploadFiles(list)}
+          onDownload={(name) => void downloadWorkspaceFile(name)}
+          onDelete={(name) => void deleteWorkspaceFile(name)}
+        />
+        </div>
+        {/* Suggestions for every file-path input of the nodes */}
+        <datalist id="ifcflow-files">
+          {fileNames.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
 
         <footer className="help">
           <strong>{t("help")}:</strong> {t("shortcuts")}
@@ -455,6 +529,19 @@ function Editor() {
       </div>
     </EditorContext.Provider>
   );
+}
+
+function looksLikeGraph(data: unknown): data is GraphJson {
+  const graph = data as GraphJson | null;
+  return Boolean(graph && Array.isArray(graph.nodes) && Array.isArray(graph.edges));
+}
+
+async function readJson(file: File): Promise<unknown> {
+  try {
+    return JSON.parse(await file.text());
+  } catch {
+    return null;
+  }
 }
 
 /** JSON with sorted keys and 2-space indent, matching Graph.save() in Python (clean Git diffs). */

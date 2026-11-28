@@ -7,6 +7,12 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  files: "Files",
+  upload: "Upload",
+  download: "Download",
+  remove: "Remove",
+  dropHint: "Drop IFC, Excel, CSV, JSON, PDF … here. Files stay in this browser tab.",
+  uploaded: "Added",
   run: "Run",
   autoRun: "Auto-run",
   save: "Save",
@@ -31,6 +37,12 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  files: "Dateien",
+  upload: "Hochladen",
+  download: "Herunterladen",
+  remove: "Entfernen",
+  dropHint: "IFC, Excel, CSV, JSON, PDF … hierher ziehen. Dateien bleiben in diesem Browser-Tab.",
+  uploaded: "Hinzugefügt",
   run: "Ausführen",
   autoRun: "Automatisch",
   save: "Speichern",
@@ -54,6 +66,12 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  files: "Fichiers",
+  upload: "Importer",
+  download: "Télécharger",
+  remove: "Supprimer",
+  dropHint: "Déposez IFC, Excel, CSV, JSON, PDF … ici. Les fichiers restent dans cet onglet.",
+  uploaded: "Ajouté",
   run: "Exécuter",
   autoRun: "Automatique",
   save: "Enregistrer",

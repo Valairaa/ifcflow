@@ -89,6 +89,9 @@ class Node(ABC):
     # Nodes with side effects (writing files, editing the model) set this to
     # True so the engine never skips them because of caching.
     has_side_effects: ClassVar[bool] = False
+    # Names of inputs that hold a file path this node READS. The engine then
+    # notices when the file changes (e.g. uploaded again) and recomputes.
+    file_inputs: ClassVar[tuple[str, ...]] = ()
 
     def __init__(self, node_id: str) -> None:
         self.node_id = node_id

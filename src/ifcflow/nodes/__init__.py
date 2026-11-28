@@ -33,7 +33,7 @@ def load_builtin_nodes(
         include_plugins: Also load nodes from installed plugins.
     """
     # These imports register the hand-written nodes in the global registry.
-    from ifcflow.nodes import ifc, lists, math, params, script  # noqa: F401
+    from ifcflow.nodes import data, ifc, lists, math, params, script  # noqa: F401
 
     if include_generated and "generated" not in _loaded:
         from ifcflow.nodes.generated import register_generated_nodes

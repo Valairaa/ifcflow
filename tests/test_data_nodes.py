@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Tests for import/export, table matching and document linking."""
+
+from __future__ import annotations
+
+import ifcopenshell
+import ifcopenshell.util.element
+import pytest
+
+from ifcflow import tables
+from ifcflow.core import Edge, Engine, Graph, NodeInstance
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    """Use a temporary folder as workspace (like /workspace in the browser)."""
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    return tmp_path
+
+
+def test_infer_types_keeps_ids_as_text():
+    assert tables.infer_value("12") == 12
+    assert tables.infer_value("1,5") == 1.5
+    assert tables.infer_value("TRUE") is True
+    assert tables.infer_value("007") == "007"
+    assert tables.infer_value("EI60") == "EI60"
+
+
+def test_csv_with_semicolons_duplicate_headers_and_empty_rows(workspace):
+    (workspace / "in.csv").write_text("Name;Name;\nA;1;x\n;;\nB;2;y\n", encoding="utf-8")
+    rows = tables.read_table(workspace / "in.csv")
+    assert rows == [
+        {"Name": "A", "Name_2": 1, "column_3": "x"},
+        {"Name": "B", "Name_2": 2, "column_3": "y"},
+    ]
+
+
+@pytest.mark.parametrize("suffix", [".csv", ".xlsx", ".json"])
+def test_table_roundtrip(workspace, suffix):
+    rows = [{"GlobalId": "abc", "Area": 12.5, "Ok": True}]
+    path = tables.write_table(rows, workspace / f"t{suffix}")
+    assert tables.read_table(path) == rows
+
+
+def test_excel_to_ifc_workflow(workspace, small_model):
+    """Read an Excel sheet, match rows to walls by Name, write a property, export."""
+    tables.write_table(
+        [{"Wall": "Wall A", "FireRating": "EI60"}, {"Wall": "Wall B", "FireRating": "EI30"}],
+        workspace / "fire.xlsx",
+    )
+    graph = Graph(
+        nodes=[
+            NodeInstance("load", "ifc.load", values={"path": str(small_model)}),
+            NodeInstance("table", "data.read_table", values={"path": "fire.xlsx"}),
+            NodeInstance("walls", "ifc.select", values={"query": "IfcWall"}),
+            NodeInstance(
+                "match", "data.match_table", values={"column": "Wall", "element_key": "Name"}
+            ),
+            NodeInstance("col", "data.column", values={"column": "FireRating"}),
+            NodeInstance(
+                "set",
+                "ifc.set_property",
+                values={"pset": "Pset_WallCommon", "property": "FireRating"},
+            ),
+            NodeInstance(
+                "rows",
+                "data.elements_to_table",
+                values={"fields": ["Pset_WallCommon.FireRating"]},
+            ),
+            NodeInstance("export", "data.write_table", values={"path": "walls.csv"}),
+        ],
+        edges=[
+            Edge("load", "file", "walls", "file"),
+            Edge("walls", "elements", "match", "elements"),
+            Edge("table", "rows", "match", "rows"),
+            Edge("match", "matched", "col", "rows"),
+            Edge("load", "file", "set", "file"),
+            Edge("walls", "elements", "set", "elements"),
+            Edge("col", "values", "set", "value"),
+            Edge("set", "elements", "rows", "elements"),
+            Edge("rows", "rows", "export", "rows"),
+        ],
+    )
+    results = Engine().run(graph)
+    assert all(r.status == "ok" for r in results.values()), {
+        k: r.error for k, r in results.items() if r.error
+    }
+    exported = tables.read_table(workspace / "walls.csv")
+    assert [r["Pset_WallCommon.FireRating"] for r in exported] == ["EI60", "EI30"]
+
+
+def test_match_table_reports_duplicates(small_model):
+    model = ifcopenshell.open(str(small_model))
+    graph = Graph(
+        nodes=[
+            NodeInstance(
+                "match",
+                "data.match_table",
+                values={"rows": [{"GlobalId": "x"}, {"GlobalId": "x"}]},
+            )
+        ]
+    )
+    graph.nodes[0].values["elements"] = []
+    result = Engine().run(graph)["match"]
+    assert result.status == "error" and "Duplicate" in result.error
+    assert model  # the model itself is untouched
+
+
+# IFC2X3 needs an IfcOwnerHistory (user + application) for every new element;
+# a node to set that up is on the roadmap.
+@pytest.mark.parametrize("schema", ["IFC4", "IFC4X3"])
+def test_link_document(schema):
+    graph = Graph(
+        nodes=[
+            NodeInstance("new", "ifc.new", values={"schema": schema}),
+            NodeInstance("project", "api.root.create_entity", values={"ifc_class": "IfcProject"}),
+            NodeInstance("wall", "api.root.create_entity", values={"ifc_class": "IfcWall"}),
+            NodeInstance(
+                "doc",
+                "data.link_document",
+                values={"location": "plan.pdf", "identification": "A-101"},
+            ),
+        ],
+        edges=[
+            Edge("new", "file", "project", "file"),
+            Edge("project", "file", "wall", "file"),
+            Edge("wall", "file", "doc", "file"),
+            Edge("wall", "result", "doc", "elements"),
+        ],
+    )
+    from ifcflow.core.registry import registry
+    from ifcflow.nodes import load_builtin_nodes
+
+    load_builtin_nodes(include_plugins=False)
+    results = Engine(registry).run(graph)
+    assert results["doc"].status == "ok", results["doc"].error
+    reference = results["doc"].outputs["reference"]
+    assert reference.Location == "plan.pdf"
+    wall = results["wall"].outputs["result"]
+    assert any(rel.RelatingDocument == reference for rel in wall.HasAssociations)

@@ -36,4 +36,14 @@ for (const [id, r] of Object.entries(answer.results)) {
 }
 const panel = JSON.stringify(answer.results.panel.outputs.data);
 if (panel !== "[true,false,true]") throw new Error(`Unexpected panel output: ${panel}`);
-console.log("OK: the engine works inside Pyodide");
+
+// Excel + CSV in the browser (openpyxl from PyPI)
+const roundtrip = py.runPython(`
+from pathlib import Path
+from ifcflow import tables
+rows = [{"GlobalId": "abc", "Area": 12.5}]
+ok = all(tables.read_table(tables.write_table(rows, Path(f"/tmp/t{s}"))) == rows for s in (".xlsx", ".csv"))
+ok
+`);
+if (!roundtrip) throw new Error("Excel/CSV roundtrip failed");
+console.log("OK: the engine works inside Pyodide (incl. Excel/CSV)");

@@ -6,20 +6,27 @@ Endpoints:
     GET  /api/health  -> {"ok": true, "version": ...}
     GET  /api/nodes   -> list of all node types (ports, colours, categories)
     POST /api/run     -> run a graph, returns a result per node
+    GET  /api/files            -> files in the workspace
+    PUT  /api/files/{name}     -> upload (raw bytes in the body)
+    GET  /api/files/{name}     -> download
+    DELETE /api/files/{name}   -> delete
 
 Start it with ``ifcflow serve`` (listens on 127.0.0.1:8000). The frontend dev
 server (Vite) forwards /api requests here (see frontend/vite.config.ts).
 
-Later the same engine can run inside the browser with Pyodide; then this
-server is not needed anymore (see docs/ARCHITECTURE.md).
+This server is OPTIONAL. By default the editor runs the engine inside the
+browser (Pyodide). Use the server for development or for very large models
+on a strong local machine: open the editor with ``?engine=server``.
 """
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from ifcflow import __version__
 from ifcflow.core.engine import Engine, GraphError
@@ -27,6 +34,7 @@ from ifcflow.core.graph import Graph
 from ifcflow.core.registry import registry
 from ifcflow.nodes import load_builtin_nodes
 from ifcflow.serialize import result_to_json
+from ifcflow.workspace import safe_name, workspace_dir
 
 load_builtin_nodes()
 
@@ -64,3 +72,50 @@ def run_graph(payload: dict[str, Any]) -> dict[str, Any]:
     except (GraphError, KeyError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"results": {node_id: result_to_json(r) for node_id, r in results.items()}}
+
+
+# --- Workspace files (same features as the browser engine) ------------------------
+
+
+def _file_path(name: str) -> Path:
+    try:
+        return workspace_dir() / safe_name(name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/api/files")
+def list_files() -> list[dict[str, Any]]:
+    """Files in the workspace folder."""
+    root = workspace_dir()
+    return [
+        {"name": p.name, "size": p.stat().st_size}
+        for p in sorted(root.iterdir())
+        if p.is_file() and not p.name.startswith(".")
+    ]
+
+
+@app.put("/api/files/{name}")
+async def upload_file(name: str, request: Request) -> dict[str, Any]:
+    """Store the request body as a file in the workspace."""
+    path = _file_path(name)
+    path.write_bytes(await request.body())
+    return {"name": path.name, "size": path.stat().st_size}
+
+
+@app.get("/api/files/{name}")
+def download_file(name: str) -> FileResponse:
+    """Send a workspace file."""
+    path = _file_path(name)
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail=f"No file '{name}'")
+    return FileResponse(path, filename=path.name)
+
+
+@app.delete("/api/files/{name}")
+def delete_file(name: str) -> dict[str, bool]:
+    """Delete a workspace file."""
+    path = _file_path(name)
+    if path.is_file():
+        path.unlink()
+    return {"ok": True}

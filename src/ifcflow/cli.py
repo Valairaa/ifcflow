@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -47,6 +48,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     from ifcflow.nodes import load_builtin_nodes
     from ifcflow.serialize import result_to_json
 
+    if args.workspace:
+        os.environ["IFCFLOW_WORKSPACE"] = args.workspace
     load_builtin_nodes()
     graph = Graph.load(args.graph)
     for node_id, port, value in _parse_set(args.set or []):
@@ -85,6 +88,11 @@ def cmd_serve(args: argparse.Namespace) -> int:
     except ImportError:
         logging.error("The server needs extra packages: pip install 'ifcflow[server]'")
         return 1
+    # Uploaded and exported files go to this folder.
+    workspace = Path(args.workspace).expanduser().resolve()
+    workspace.mkdir(parents=True, exist_ok=True)
+    os.environ["IFCFLOW_WORKSPACE"] = str(workspace)
+    logging.warning("Workspace folder: %s", workspace)
     # 127.0.0.1 = only reachable from this computer (important, see nodes/script.py)
     uvicorn.run("ifcflow.server.app:app", host=args.host, port=args.port, reload=args.reload)
     return 0
@@ -101,6 +109,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("graph", type=Path, help="graph .json file")
     run.add_argument("--set", action="append", metavar="NODE.PORT=VALUE", help="override a value")
     run.add_argument("-o", "--output", type=Path, help="write results to this file")
+    run.add_argument("--workspace", help="folder for relative input/output paths (default: .)")
     run.set_defaults(func=cmd_run)
 
     nodes = sub.add_parser("nodes", help="list available nodes")
@@ -111,6 +120,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--reload", action="store_true", help="restart on code changes (dev)")
+    serve.add_argument("--workspace", default="workspace", help="folder for uploads/exports")
     serve.set_defaults(func=cmd_serve)
     return parser
 
