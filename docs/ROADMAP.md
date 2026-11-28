@@ -22,7 +22,9 @@ Work top to bottom. Each item should become its own commit.
 - [ ] Copy-on-write for model edits (today edits change the loaded model in place)
 - [ ] 5–10 example graphs covering typical BIM tasks (with a small sample IFC)
 - [ ] Translate node names and descriptions (DE/FR), not only the UI
-- [ ] Legal check of LICENSE/CLA/COMMERCIAL by a lawyer; set the contact address
+- [ ] "Stop" button: end a long or endless run by restarting the worker (SECURITY.md T6/T9)
+- [ ] Self-hosting bundle of Pyodide + wheels, strict CSP (SECURITY.md §3)
+- [ ] Legal check of LICENSE/CLA/COMMERCIAL by a lawyer; set the contact addresses
 - [ ] Set up CLA Assistant on GitHub; make the repository public
 
 ## After the MVP

@@ -82,7 +82,7 @@ tests/           pytest tests
 ```
 
 More: [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) ·
-[Embedding](docs/EMBEDDING.md) · [Contributing](CONTRIBUTING.md)
+[Embedding](docs/EMBEDDING.md) · [Security](docs/SECURITY.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
