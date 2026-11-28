@@ -39,3 +39,24 @@ def test_rules_example_applies_rules_top_to_bottom():
     rows = {r["Name"]: r for r in results["result"].outputs["data"]}
     assert rows["Wall A"]["Pset_WallCommon.FireRating"] == "EI60"
     assert rows["Wall B"]["Pset_WallCommon.FireRating"] is None
+
+
+@pytest.mark.parametrize(
+    ("example", "check"),
+    [
+        ("clash_pipes_walls.json", lambda r: r["clash"].outputs["count"] == 2),
+        ("ifc_to_excel.json", lambda r: len(r["table"].outputs["rows"]) == 5),
+    ],
+)
+def test_sample_model_examples(example, check, tmp_path, monkeypatch):
+    """Examples that use examples/sample_model.ifc run in a fresh workspace."""
+    import shutil
+
+    shutil.copy(EXAMPLES[0].parent / "sample_model.ifc", tmp_path)
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    results = Engine(registry).run(Graph.load(EXAMPLES[0].parent / example))
+    assert all(r.status == "ok" for r in results.values()), {
+        k: r.error for k, r in results.items() if r.error
+    }
+    assert check(results)
+    assert any(p.suffix == ".xlsx" for p in tmp_path.iterdir())

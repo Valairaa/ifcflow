@@ -1,0 +1,92 @@
+{
+  "edges": [
+    {
+      "source": "load",
+      "source_port": "file",
+      "target": "walls",
+      "target_port": "file"
+    },
+    {
+      "source": "walls",
+      "source_port": "elements",
+      "target": "table",
+      "target_port": "elements"
+    },
+    {
+      "source": "table",
+      "source_port": "rows",
+      "target": "export",
+      "target_port": "rows"
+    },
+    {
+      "source": "table",
+      "source_port": "rows",
+      "target": "panel",
+      "target_port": "data"
+    }
+  ],
+  "format_version": 1,
+  "nodes": [
+    {
+      "enabled": true,
+      "id": "load",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "type": "ifc.load",
+      "values": {
+        "path": "sample_model.ifc"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "walls",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "type": "ifc.select",
+      "values": {
+        "query": "IfcWall"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "table",
+      "position": {
+        "x": 600,
+        "y": 0
+      },
+      "type": "data.elements_to_table",
+      "values": {
+        "fields": [
+          "Pset_WallCommon.IsExternal",
+          "Pset_WallCommon.LoadBearing"
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "export",
+      "position": {
+        "x": 920,
+        "y": 0
+      },
+      "type": "data.write_table",
+      "values": {
+        "path": "walls.xlsx"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "panel",
+      "position": {
+        "x": 920,
+        "y": 160
+      },
+      "type": "params.panel",
+      "values": {}
+    }
+  ]
+}
