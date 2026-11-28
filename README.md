@@ -15,8 +15,12 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 
 ## Features
 
-- **Node editor in the browser** with typed, colour-coded ports, quick search
+- **Works like Grasshopper**: a tool ribbon with tabs, drag a tool onto the
+  canvas, connect output to input, results update live. Quick search
   (double-click), wire-drop to add connected nodes, undo/redo, copy/paste
+- **For beginners and professionals**: a *Simple* mode with the basic tools
+  and compact nodes, a *Professional* mode with everything; start screen
+  with one-click examples and a sample model
 - **Every IfcOpenShell function as a node**: about 650 nodes are generated
   automatically from `ifcopenshell.api` and `ifcopenshell.util`
   (see [docs/IFCOPENSHELL_COVERAGE.md](docs/IFCOPENSHELL_COVERAGE.md))
@@ -27,8 +31,13 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   longest-list matching, Flatten, Graft, Filter
 - **Incremental computation**: only the parts that changed are recomputed,
   and errors are shown on the node that failed
-- **Import / export**: IFC, Excel (.xlsx), CSV, JSON; match table rows to
-  elements by GlobalId or property; link PDFs and drawings as document references
+- **Import / export**: IFC, Excel (.xlsx), CSV, JSON; paste cells straight
+  from Excel; match table rows to elements by GlobalId or property; link PDFs
+  and drawings as document references
+- **No-code rules**: a table "Query | Pset | Property | Value" writes property
+  sets by if-then rules
+- **Clash check** between any two groups (e.g. pipes × walls), with clearance,
+  running in the browser
 - **No account needed**: autosave, download/upload graphs, share a graph as
   a link, copy/paste nodes between tabs
 - **Headless mode**: run graphs from the command line or in CI

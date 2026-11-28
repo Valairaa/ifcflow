@@ -13,15 +13,18 @@ Work top to bottom. Each item should become its own commit.
 - [x] Graph download/upload, autosave, share link, clipboard
 - [x] Embedding API (iframe + postMessage)
 - [ ] **Try it in a real browser** with real models (Chrome, Firefox, Safari)
-- [ ] Group nodes in the search by category; show the description on hover
+- [x] Tool ribbon with tabs (Grasshopper-like), simple / professional mode, start screen
+- [x] Paste cells from Excel; rules table → property sets; clash check (pipes × walls)
 - [ ] **3D preview**: render the model and highlight elements of the selected
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
 - [ ] glTF export node
 - [ ] IDS check node (`ifctester`, pure Python, works in Pyodide)
 - [ ] IFC2X3: "Owner History" node so new elements can be created
 - [ ] Copy-on-write for model edits (today edits change the loaded model in place)
-- [ ] 5–10 example graphs covering typical BIM tasks (with a small sample IFC)
-- [ ] Translate node names and descriptions (DE/FR), not only the UI
+- [x] Example graphs with a small sample IFC (Excel export, clash, rules, walls)
+- [ ] More examples: IDS check, quantities, classification, room book
+- [x] Translate built-in node names and descriptions (DE/FR)
+- [ ] Clash check: ignore touching elements (penetration depth), clash groups by storey
 - [ ] "Stop" button: end a long or endless run by restarting the worker (SECURITY.md T6/T9)
 - [ ] Self-hosting bundle of Pyodide + wheels, strict CSP (SECURITY.md §3)
 - [ ] Legal check of LICENSE/CLA/COMMERCIAL by a lawyer; set the contact addresses
