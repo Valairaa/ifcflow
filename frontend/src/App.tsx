@@ -51,6 +51,7 @@ import { createEngine, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
+import { nodeDescription, nodeLabel } from "./i18n/nodes";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 
@@ -586,8 +587,8 @@ function Editor() {
     [refreshFiles, runNow],
   );
   const context = useMemo(
-    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile }),
-    [setValue, connectedInputs, results, fileNames, pickFile],
+    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile, lang }),
+    [setValue, connectedInputs, results, fileNames, pickFile, lang],
   );
 
   // --- Render ------------------------------------------------------------------------------
@@ -647,8 +648,8 @@ function Editor() {
 
         <Ribbon
           specs={specs}
-          labelOf={(spec) => spec.label}
-          descriptionOf={(spec) => spec.description}
+          labelOf={(spec) => nodeLabel(spec, lang)}
+          descriptionOf={(spec) => nodeDescription(spec, lang)}
           tabLabel={(group) => t(group.label)}
           filterPlaceholder={t("filterTools")}
           onAdd={addNodeInView}
@@ -695,6 +696,7 @@ function Editor() {
                 filter={search.filter}
                 placeholder={t("searchPlaceholder")}
                 noResults={t("noResults")}
+                labelOf={(spec) => nodeLabel(spec, lang)}
                 onPick={addNodeFromSearch}
                 onClose={() => setSearch(null)}
               />

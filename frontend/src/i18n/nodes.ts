@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Lukas Stoeckli
+//
+// Translated names and descriptions of the built-in nodes and their ports.
+// Only the DISPLAY changes: saved graphs always use the English ids, so a
+// graph made in German opens fine in French.
+//
+// Nodes without an entry (e.g. the generated IfcOpenShell nodes) show their
+// English name from Python.
+import type { NodeSpec } from "../types";
+import type { Language } from "./index";
+
+type Text = { label: string; description: string };
+type NodeTexts = Record<string, Partial<Record<Language, Text>>>;
+
+const NODES: NodeTexts = {
+  "ifc.load": {
+    de: { label: "IFC laden", description: "Öffnet ein IFC-Modell. Datei mit 📂 wählen." },
+    fr: { label: "Charger IFC", description: "Ouvre un modèle IFC. Choisir le fichier avec 📂." },
+  },
+  "ifc.new": {
+    de: { label: "Neues IFC", description: "Erstellt ein leeres Modell im gewählten Schema." },
+    fr: { label: "Nouvel IFC", description: "Crée un modèle vide dans le schéma choisi." },
+  },
+  "ifc.save": {
+    de: {
+      label: "IFC speichern",
+      description: "Schreibt das Modell als .ifc-Datei (Dateiliste rechts).",
+    },
+    fr: {
+      label: "Enregistrer IFC",
+      description: "Écrit le modèle en fichier .ifc (liste à droite).",
+    },
+  },
+  "ifc.select": {
+    de: {
+      label: "Elemente auswählen",
+      description:
+        "Findet Elemente, z.B. 'IfcWall' oder 'IfcWall, Pset_WallCommon.IsExternal=TRUE'.",
+    },
+    fr: {
+      label: "Sélectionner",
+      description:
+        "Trouve des éléments, p.ex. 'IfcWall' ou 'IfcWall, Pset_WallCommon.IsExternal=TRUE'.",
+    },
+  },
+  "ifc.element_info": {
+    de: {
+      label: "Element-Info",
+      description: "GlobalId, IFC-Klasse, Name und Typ eines Elements.",
+    },
+    fr: { label: "Infos élément", description: "GlobalId, classe IFC, nom et type d'un élément." },
+  },
+  "ifc.global_ids": {
+    de: { label: "GlobalIds", description: "Die GlobalId jedes Elements." },
+    fr: { label: "GlobalIds", description: "Le GlobalId de chaque élément." },
+  },
+  "ifc.get_property": {
+    de: {
+      label: "Property lesen",
+      description: "Liest einen Wert aus einem Pset (auch vom Typ geerbt).",
+    },
+    fr: {
+      label: "Lire propriété",
+      description: "Lit une valeur d'un Pset (aussi héritée du type).",
+    },
+  },
+  "ifc.get_psets": {
+    de: { label: "Alle Psets", description: "Alle Property- und Mengen-Sets eines Elements." },
+    fr: {
+      label: "Tous les Psets",
+      description: "Tous les jeux de propriétés et quantités d'un élément.",
+    },
+  },
+  "ifc.set_property": {
+    de: {
+      label: "Property schreiben",
+      description:
+        "Schreibt einen Wert in ein Pset (wird bei Bedarf erstellt). Leere Werte werden übersprungen.",
+    },
+    fr: {
+      label: "Écrire propriété",
+      description:
+        "Écrit une valeur dans un Pset (créé si besoin). Les valeurs vides sont ignorées.",
+    },
+  },
+  "data.read_table": {
+    de: {
+      label: "Tabelle lesen",
+      description: "Liest Excel, CSV oder JSON. Erste Zeile = Spaltennamen.",
+    },
+    fr: {
+      label: "Lire tableau",
+      description: "Lit Excel, CSV ou JSON. Première ligne = en-têtes.",
+    },
+  },
+  "data.read_json": {
+    de: { label: "JSON lesen", description: "Liest eine beliebige JSON-Datei." },
+    fr: { label: "Lire JSON", description: "Lit un fichier JSON quelconque." },
+  },
+  "data.list_files": {
+    de: { label: "Dateien", description: "Dateinamen im Arbeitsbereich, z.B. Muster '*.pdf'." },
+    fr: {
+      label: "Fichiers",
+      description: "Noms de fichiers de l'espace de travail, p.ex. '*.pdf'.",
+    },
+  },
+  "data.column": {
+    de: { label: "Spalte", description: "Alle Werte einer Tabellenspalte." },
+    fr: { label: "Colonne", description: "Toutes les valeurs d'une colonne." },
+  },
+  "data.elements_to_table": {
+    de: {
+      label: "Elemente → Tabelle",
+      description: "Eine Zeile pro Element, mit gewünschten Properties.",
+    },
+    fr: {
+      label: "Éléments → tableau",
+      description: "Une ligne par élément, avec les propriétés voulues.",
+    },
+  },
+  "data.match_table": {
+    de: {
+      label: "Tabelle zuordnen",
+      description:
+        "Verbindet Tabellenzeilen (z.B. aus Excel) mit Elementen über GlobalId, Name oder Property.",
+    },
+    fr: {
+      label: "Associer tableau",
+      description: "Relie des lignes (p.ex. Excel) aux éléments par GlobalId, nom ou propriété.",
+    },
+  },
+  "data.write_table": {
+    de: {
+      label: "Tabelle exportieren",
+      description: "Speichert als Excel, CSV oder JSON (je nach Endung).",
+    },
+    fr: {
+      label: "Exporter tableau",
+      description: "Enregistre en Excel, CSV ou JSON (selon l'extension).",
+    },
+  },
+  "data.write_json": {
+    de: { label: "JSON exportieren", description: "Speichert beliebige Daten als JSON." },
+    fr: { label: "Exporter JSON", description: "Enregistre des données en JSON." },
+  },
+  "data.link_document": {
+    de: {
+      label: "Dokument verknüpfen",
+      description: "Verknüpft ein Dokument (PDF, Plan …) mit Elementen.",
+    },
+    fr: { label: "Lier document", description: "Lie un document (PDF, plan …) aux éléments." },
+  },
+  "params.number": {
+    de: { label: "Zahl (Slider)", description: "Eine Zahl, mit dem Schieberegler einstellbar." },
+    fr: { label: "Nombre (curseur)", description: "Un nombre réglable avec le curseur." },
+  },
+  "params.text": {
+    de: { label: "Text", description: "Ein Text, z.B. eine Abfrage oder ein Property-Name." },
+    fr: { label: "Texte", description: "Un texte, p.ex. une requête ou un nom de propriété." },
+  },
+  "params.boolean": {
+    de: { label: "Schalter", description: "Wahr / Falsch." },
+    fr: { label: "Interrupteur", description: "Vrai / Faux." },
+  },
+  "params.panel": {
+    de: { label: "Anzeige", description: "Zeigt an, was angeschlossen ist." },
+    fr: { label: "Panneau", description: "Affiche ce qui est connecté." },
+  },
+  "math.operation": {
+    de: { label: "Rechnen", description: "a + b, a − b, a × b, a ÷ b oder a ^ b." },
+    fr: { label: "Calcul", description: "a + b, a − b, a × b, a ÷ b ou a ^ b." },
+  },
+  "math.compare": {
+    de: { label: "Vergleichen", description: "Vergleicht a und b und gibt Wahr/Falsch zurück." },
+    fr: { label: "Comparer", description: "Compare a et b, renvoie vrai/faux." },
+  },
+  "list.length": {
+    de: { label: "Anzahl", description: "Wie viele Einträge eine Liste hat." },
+    fr: { label: "Longueur", description: "Nombre d'éléments d'une liste." },
+  },
+  "list.item": {
+    de: {
+      label: "Listeneintrag",
+      description: "Der Eintrag an einer Position (negativ = von hinten).",
+    },
+    fr: {
+      label: "Élément de liste",
+      description: "L'élément à une position (négatif = depuis la fin).",
+    },
+  },
+  "list.flatten": {
+    de: { label: "Flatten", description: "Macht aus verschachtelten Listen eine flache Liste." },
+    fr: { label: "Aplatir", description: "Transforme des listes imbriquées en une liste plate." },
+  },
+  "list.graft": {
+    de: { label: "Graft", description: "Steckt jeden Eintrag in eine eigene Liste." },
+    fr: { label: "Greffer", description: "Met chaque élément dans sa propre liste." },
+  },
+  "list.filter": {
+    de: { label: "Filtern", description: "Behält die Einträge, deren Maske Wahr ist." },
+    fr: { label: "Filtrer", description: "Garde les éléments dont le masque est vrai." },
+  },
+  "script.python": {
+    de: {
+      label: "Python-Script",
+      description: "Eigener Python-Code. Eingänge x, y, file; Ergebnis in `result`.",
+    },
+    fr: {
+      label: "Script Python",
+      description: "Code Python libre. Entrées x, y, file ; résultat dans `result`.",
+    },
+  },
+};
+
+const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  file: { de: "Modell", fr: "modèle" },
+  elements: { de: "Elemente", fr: "éléments" },
+  element: { de: "Element", fr: "élément" },
+  query: { de: "Abfrage", fr: "requête" },
+  path: { de: "Datei", fr: "fichier" },
+  value: { de: "Wert", fr: "valeur" },
+  values: { de: "Werte", fr: "valeurs" },
+  count: { de: "Anzahl", fr: "nombre" },
+  rows: { de: "Zeilen", fr: "lignes" },
+  columns: { de: "Spalten", fr: "colonnes" },
+  column: { de: "Spalte", fr: "colonne" },
+  list: { de: "Liste", fr: "liste" },
+  item: { de: "Eintrag", fr: "élément" },
+  tree: { de: "Baum", fr: "arbre" },
+  mask: { de: "Maske", fr: "masque" },
+  kept: { de: "behalten", fr: "gardés" },
+  removed: { de: "entfernt", fr: "retirés" },
+  data: { de: "Daten", fr: "données" },
+  result: { de: "Ergebnis", fr: "résultat" },
+  operation: { de: "Operation", fr: "opération" },
+  comparison: { de: "Vergleich", fr: "comparaison" },
+  minimum: { de: "Minimum", fr: "minimum" },
+  maximum: { de: "Maximum", fr: "maximum" },
+  ifc_class: { de: "IFC-Klasse", fr: "classe IFC" },
+  type: { de: "Typ", fr: "type" },
+  fields: { de: "Felder", fr: "champs" },
+  matched: { de: "Treffer", fr: "trouvés" },
+  found: { de: "gefunden", fr: "trouvé" },
+  unmatched_rows: { de: "ohne Treffer", fr: "sans élément" },
+  element_key: { de: "Element-Schlüssel", fr: "clé élément" },
+  sheet: { de: "Blatt", fr: "feuille" },
+  infer_types: { de: "Typen erkennen", fr: "détecter types" },
+  location: { de: "Dokument", fr: "document" },
+  identification: { de: "Nummer", fr: "numéro" },
+  reference: { de: "Referenz", fr: "référence" },
+  pattern: { de: "Muster", fr: "motif" },
+  names: { de: "Namen", fr: "noms" },
+  text: { de: "Text", fr: "texte" },
+};
+
+export function nodeLabel(spec: NodeSpec, lang: Language): string {
+  return NODES[spec.type_id]?.[lang]?.label ?? spec.label;
+}
+
+export function nodeDescription(spec: NodeSpec, lang: Language): string {
+  return NODES[spec.type_id]?.[lang]?.description ?? spec.description;
+}
+
+export function portLabel(name: string, lang: Language): string {
+  return PORTS[name]?.[lang] ?? name;
+}

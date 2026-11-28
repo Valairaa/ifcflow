@@ -90,8 +90,19 @@ body,
   justify-content: space-between;
   padding: 4px 8px;
   font-weight: 600;
-  background: var(--header);
+  /* tinted in the colour of the node's toolbar tab */
+  background: color-mix(in srgb, var(--group-color, #999) 22%, white);
+  border-left: 4px solid var(--group-color, #999);
   border-radius: 5px 5px 0 0;
+}
+.node-icon {
+  display: inline-block;
+  min-width: 1.2em;
+  text-align: center;
+}
+.item-count {
+  color: #888;
+  font-size: 11px;
 }
 .status-error .flow-node-header {
   background: var(--error);

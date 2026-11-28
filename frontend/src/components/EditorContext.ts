@@ -4,6 +4,7 @@
 // Shared state that every node on the canvas needs, without storing it inside
 // the nodes themselves (so running the graph does not touch the undo history).
 import { createContext, useContext } from "react";
+import type { Language } from "../i18n";
 import type { NodeResultJson } from "../types";
 
 export interface EditorContextValue {
@@ -17,6 +18,8 @@ export interface EditorContextValue {
   files: string[];
   /** Put a file chosen in a node's 📂 dialog into the workspace; returns its name. */
   pickFile: (file: File) => Promise<string>;
+  /** UI language, used for node and port names. */
+  lang: Language;
 }
 
 export const EditorContext = createContext<EditorContextValue>({
@@ -25,6 +28,7 @@ export const EditorContext = createContext<EditorContextValue>({
   results: {},
   files: [],
   pickFile: async (file) => file.name,
+  lang: "en",
 });
 
 export const useEditor = () => useContext(EditorContext);

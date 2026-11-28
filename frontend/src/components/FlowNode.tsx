@@ -3,13 +3,13 @@
 //
 // How one node looks on the canvas:
 //
-//   ┌──────────────────────────┐  header colour = status
-//   │ Select Elements          │  (grey ok, orange skipped, red error)
-//   ├──────────────────────────┤
-//   ● file                     │  inputs on the left (coloured by type)
+//   ┌──────────────────────────┐  header: symbol + name, tinted in the colour
+//   │ 🔍 Select Elements       │  of its toolbar tab; red = error, orange =
+//   ├──────────────────────────┤  skipped (an input is missing)
+//   ● model                    │  inputs on the left (dot colour = data type)
 //   ● query [IfcWall_______]   │  unconnected inputs show a widget
-//   │                elements ●│  outputs on the right; hover = value preview
-//   └──────────────────────────┘
+//   │           elements (12) ●│  outputs on the right with the item count;
+//   └──────────────────────────┘  hover a dot to preview the value
 //
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
@@ -17,20 +17,28 @@ import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { memo, useRef } from "react";
 import type { FlowNode } from "../api";
 import type { PortSpec } from "../types";
+import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
+import { groupOf, iconOf } from "../library";
 import { useEditor } from "./EditorContext";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
-  const { setValue, connectedInputs, results } = useEditor();
+  const { setValue, connectedInputs, results, lang } = useEditor();
   const { spec, values, enabled } = data;
   const result = results[id];
   const connected = connectedInputs.get(id) ?? new Set<string>();
   const status = enabled ? (result?.status ?? "idle") : "disabled";
   const isPanel = spec.type_id === "params.panel";
+  const group = groupOf(spec);
 
   return (
-    <div className={`flow-node status-${status} ${selected ? "selected" : ""}`}>
-      <div className="flow-node-header" title={spec.description}>
-        <span>{spec.label}</span>
+    <div
+      className={`flow-node status-${status} ${selected ? "selected" : ""}`}
+      style={{ "--group-color": group.color } as React.CSSProperties}
+    >
+      <div className="flow-node-header" title={nodeDescription(spec, lang)}>
+        <span>
+          <span className="node-icon">{iconOf(spec)}</span> {nodeLabel(spec, lang)}
+        </span>
         {result?.cached && (
           <span className="badge" title="from cache">
             ⚡
@@ -48,7 +56,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
               style={{ background: port.color }}
               title={`${port.name}: ${port.type}${port.access === "list" ? " (list)" : ""}\n${port.description}`}
             />
-            <span className="port-label">{port.name}</span>
+            <span className="port-label">{portLabel(port.name, lang)}</span>
             {!connected.has(port.name) && (
               <InputWidget
                 port={port}
@@ -62,7 +70,10 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
 
         {spec.outputs.map((port) => (
           <div className="port-row output" key={port.name}>
-            <span className="port-label">{port.name}</span>
+            <span className="port-label">
+              {portLabel(port.name, lang)}
+              <ItemCount value={result?.outputs[port.name]} />
+            </span>
             <Handle
               type="source"
               position={Position.Right}
@@ -85,6 +96,16 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       )}
     </div>
   );
+}
+
+/** "(12)" after an output that holds a list, like the item count in Grasshopper. */
+function ItemCount({ value }: { value: unknown }) {
+  if (!Array.isArray(value)) return null;
+  // Long lists arrive shortened with a last entry "… N more" (see serialize.py).
+  const last = value[value.length - 1];
+  const more = typeof last === "string" ? /^… (\d+) more$/.exec(last) : null;
+  const count = more ? value.length - 1 + Number(more[1]) : value.length;
+  return <span className="item-count"> ({count})</span>;
 }
 
 /** The input field shown for an unconnected input. */
