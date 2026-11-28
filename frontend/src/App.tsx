@@ -36,6 +36,14 @@ import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode 
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
 import { downloadFile } from "./download";
+import {
+  createShareLink,
+  loadAutosave,
+  looksLikeGraph,
+  readGraphFromLink,
+  saveAutosave,
+  withNewIds,
+} from "./graphTransfer";
 import { createEngine, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
@@ -49,6 +57,8 @@ let reportProgress: (text: string) => void = () => undefined;
 const engine = createEngine((text) => reportProgress(text));
 const nodeTypes = { ifc: FlowNodeView };
 const AUTO_RUN_DELAY_MS = 300;
+const AUTOSAVE_DELAY_MS = 500;
+const MAX_LINK_LENGTH = 8000; // longer links may be cut by chat or mail programs
 
 type Snapshot = { nodes: FlowNode[]; edges: Edge[] };
 
@@ -81,7 +91,6 @@ function Editor() {
   const { screenToFlowPosition } = useReactFlow();
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
   const shiftDown = useRef(false);
-  const clipboard = useRef<Snapshot | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const runCounter = useRef(0);
 
@@ -293,45 +302,47 @@ function Editor() {
     );
   };
 
-  const copy = () => {
+  /** The selected nodes (and the wires between them) as graph JSON. */
+  const selectionAsGraph = (): GraphJson | null => {
     const picked = nodes.filter((n) => n.selected);
+    if (picked.length === 0) return null;
     const ids = new Set(picked.map((n) => n.id));
-    clipboard.current = {
-      nodes: picked,
-      edges: edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
-    };
+    return toGraphJson(
+      picked,
+      edges.filter((e) => ids.has(e.source) && ids.has(e.target)),
+    );
   };
 
-  const paste = () => {
-    const clip = clipboard.current;
-    if (!clip || clip.nodes.length === 0) return;
+  const reportMissing = (missing: string[]) => {
+    if (missing.length) setMessage(`${t("missingNodes")} ${missing.join(", ")}`);
+  };
+
+  /** Add the nodes of a graph to the canvas, next to the originals (paste). */
+  const insertGraph = (graph: GraphJson) => {
+    const loaded = fromGraphJson(withNewIds(graph, newId), specMap);
+    reportMissing(loaded.missing);
+    if (loaded.nodes.length === 0) return;
     remember();
-    const idMap = new Map<string, string>();
-    const pasted: FlowNode[] = clip.nodes.map((n) => {
-      const id = newId();
-      idMap.set(n.id, id);
-      const position = { x: n.position.x + 40, y: n.position.y + 40 };
-      return {
-        ...n,
-        id,
-        position,
-        selected: true,
-        data: { ...n.data, values: { ...n.data.values } },
-      };
-    });
-    const pastedEdges = clip.edges.map((e) =>
-      edgeFromPorts(
-        idMap.get(e.source)!,
-        e.sourceHandle!,
-        idMap.get(e.target)!,
-        e.targetHandle!,
-        specMap,
-        pasted,
-      ),
-    );
+    const pasted = loaded.nodes.map((n) => ({ ...n, selected: true }));
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), ...pasted]);
-    setEdges((es) => [...es, ...pastedEdges]);
-    clipboard.current = { nodes: pasted, edges: pastedEdges }; // next paste goes further
+    setEdges((es) => [...es, ...loaded.edges]);
+  };
+
+  /** Replace the whole canvas with a graph (upload, share link, autosave). */
+  const loadGraph = (graph: GraphJson, withHistory = true) => {
+    const loaded = fromGraphJson(graph, specMap);
+    if (withHistory) remember();
+    setNodes(loaded.nodes);
+    setEdges(loaded.edges);
+    setMessage(null);
+    reportMissing(loaded.missing);
+  };
+
+  const newGraph = () => {
+    remember(); // "New" can be undone with Ctrl+Z
+    setNodes([]);
+    setEdges([]);
+    setResults({});
   };
 
   // --- Files -------------------------------------------------------------------------
@@ -343,13 +354,7 @@ function Editor() {
     try {
       const graph = JSON.parse(await file.text()) as GraphJson;
       if (!looksLikeGraph(graph)) throw new Error(`${file.name}: not an IfcFlow graph`);
-      const loaded = fromGraphJson(graph, specMap);
-      remember();
-      setNodes(loaded.nodes);
-      setEdges(loaded.edges);
-      setMessage(
-        loaded.missing.length ? `${t("missingNodes")} ${loaded.missing.join(", ")}` : null,
-      );
+      loadGraph(graph);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     }
@@ -389,6 +394,82 @@ function Editor() {
     await refreshFiles();
   };
 
+  const copyShareLink = async () => {
+    const link = await createShareLink(toGraphJson(nodes, edges));
+    try {
+      await navigator.clipboard.writeText(link);
+      setMessage(link.length > MAX_LINK_LENGTH ? t("linkTooLong") : t("linkCopied"));
+    } catch {
+      // Clipboard blocked (e.g. inside an iframe): show the link in the address bar instead.
+      window.history.replaceState(null, "", link);
+      setMessage(t("linkInAddressBar"));
+    }
+  };
+
+  // --- Keep the work: autosave + open from link ------------------------------------------
+  const restored = useRef(false);
+  useEffect(() => {
+    if (specs.length === 0 || restored.current) return;
+    restored.current = true;
+    void (async () => {
+      const linked = await readGraphFromLink();
+      const graph = linked ?? loadAutosave();
+      if (graph && looksLikeGraph(graph)) {
+        loadGraph(graph, false);
+        setMessage(linked ? t("linkOpened") : t("restored"));
+        // Remove the graph from the address bar: from now on autosave keeps the
+        // edits, and a reload must not bring back the old version from the link.
+        if (linked)
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    })();
+    // runs once, as soon as the node library is known
+  }, [specs]);
+
+  useEffect(() => {
+    if (!restored.current) return; // don't overwrite the autosave before it was restored
+    const timer = setTimeout(() => saveAutosave(toGraphJson(nodes, edges)), AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [nodes, edges]);
+
+  // --- Clipboard: copy / cut / paste nodes as JSON text --------------------------------------
+  // Uses the system clipboard, so nodes can be pasted into another tab, another
+  // IfcFlow instance (e.g. inside bimvibe), or sent to someone as text.
+  const onClipboard = useRef<(e: ClipboardEvent) => void>(() => undefined);
+  onClipboard.current = (e: ClipboardEvent) => {
+    const target = e.target instanceof Element ? e.target : null;
+    if (target?.closest("input, textarea, select")) return; // normal text copy/paste
+    if (e.type === "copy" || e.type === "cut") {
+      const graph = selectionAsGraph();
+      if (!graph) return;
+      e.clipboardData?.setData("text/plain", stableJson(graph));
+      e.preventDefault();
+      if (e.type === "cut") {
+        remember();
+        const ids = new Set(graph.nodes.map((n) => n.id));
+        setNodes((ns) => ns.filter((n) => !ids.has(n.id)));
+        setEdges((es) => es.filter((ed) => !ids.has(ed.source) && !ids.has(ed.target)));
+      }
+    } else if (e.type === "paste") {
+      try {
+        const data = JSON.parse(e.clipboardData?.getData("text/plain") ?? "");
+        if (!looksLikeGraph(data)) return;
+        e.preventDefault();
+        insertGraph(data);
+      } catch {
+        // not JSON: ignore
+      }
+    }
+  };
+  useEffect(() => {
+    const handler = (e: ClipboardEvent) => onClipboard.current(e);
+    for (const type of ["copy", "cut", "paste"] as const) document.addEventListener(type, handler);
+    return () => {
+      for (const type of ["copy", "cut", "paste"] as const)
+        document.removeEventListener(type, handler);
+    };
+  }, []);
+
   // --- Keyboard shortcuts ----------------------------------------------------------------
   const onKey = useRef<(e: KeyboardEvent) => void>(() => undefined);
   onKey.current = (e: KeyboardEvent) => {
@@ -405,8 +486,6 @@ function Editor() {
     if (mod && key === "z" && !e.shiftKey) restore(undo(current.current));
     else if (mod && (key === "y" || (key === "z" && e.shiftKey))) restore(redo(current.current));
     else if (mod && key === "e") toggleEnabled();
-    else if (mod && key === "c") copy();
-    else if (mod && key === "v") paste();
     else if (mod && key === "o") fileInput.current?.click();
     else if (e.key === "F1") {
       const url = nodes.find((n) => n.selected)?.data.spec.docs_url;
@@ -458,8 +537,14 @@ function Editor() {
           </label>
           <button onClick={() => restore(undo(current.current))}>↶ {t("undo")}</button>
           <button onClick={() => restore(redo(current.current))}>↷ {t("redo")}</button>
-          <button onClick={save}>{t("save")}</button>
-          <button onClick={() => fileInput.current?.click()}>{t("open")}</button>
+          <button onClick={newGraph}>{t("newGraph")}</button>
+          <button onClick={save} title="Ctrl+S">
+            ⬇ {t("save")}
+          </button>
+          <button onClick={() => fileInput.current?.click()} title="Ctrl+O">
+            ⬆ {t("open")}
+          </button>
+          <button onClick={() => void copyShareLink()}>🔗 {t("shareLink")}</button>
           <input
             ref={fileInput}
             type="file"
@@ -560,11 +645,6 @@ function Editor() {
       </div>
     </EditorContext.Provider>
   );
-}
-
-function looksLikeGraph(data: unknown): data is GraphJson {
-  const graph = data as GraphJson | null;
-  return Boolean(graph && Array.isArray(graph.nodes) && Array.isArray(graph.edges));
 }
 
 async function readJson(file: File): Promise<unknown> {

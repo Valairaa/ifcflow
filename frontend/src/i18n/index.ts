@@ -7,6 +7,13 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  newGraph: "New",
+  shareLink: "Copy link",
+  linkCopied: "Link copied. The graph is inside the link, nothing is stored on a server.",
+  linkTooLong: "Link copied, but it is very long. For big graphs use 'Download graph'.",
+  linkInAddressBar: "The share link is now in the address bar.",
+  linkOpened: "Graph opened from the link",
+  restored: "Your last session was restored",
   files: "Files",
   upload: "Upload",
   download: "Download",
@@ -15,8 +22,8 @@ const en = {
   uploaded: "Added",
   run: "Run",
   autoRun: "Auto-run",
-  save: "Save",
-  open: "Open",
+  save: "Download graph",
+  open: "Upload graph",
   undo: "Undo",
   redo: "Redo",
   help: "Help",
@@ -30,13 +37,20 @@ const en = {
   shortcuts:
     "Double-click: add node · Drag a wire into empty space: add a connected node · " +
     "Shift while connecting: add a wire (keep the old ones) · Delete: remove · " +
-    "Ctrl+E: enable/disable · Ctrl+C/V: copy/paste · Ctrl+Z / Ctrl+Shift+Z: undo/redo · " +
+    "Ctrl+E: enable/disable · Ctrl+C/X/V: copy/cut/paste (also between tabs) · Ctrl+Z / Ctrl+Shift+Z: undo/redo · " +
     "Ctrl+S: save · F1: node help · Right or middle mouse: pan",
 };
 
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  newGraph: "Neu",
+  shareLink: "Link kopieren",
+  linkCopied: "Link kopiert. Der Graph steckt im Link, nichts wird auf einem Server gespeichert.",
+  linkTooLong: "Link kopiert, aber sehr lang. Für grosse Graphen 'Graph herunterladen' nutzen.",
+  linkInAddressBar: "Der Teilen-Link steht jetzt in der Adresszeile.",
+  linkOpened: "Graph aus dem Link geöffnet",
+  restored: "Deine letzte Sitzung wurde wiederhergestellt",
   files: "Dateien",
   upload: "Hochladen",
   download: "Herunterladen",
@@ -45,8 +59,8 @@ const de: Dictionary = {
   uploaded: "Hinzugefügt",
   run: "Ausführen",
   autoRun: "Automatisch",
-  save: "Speichern",
-  open: "Öffnen",
+  save: "Graph herunterladen",
+  open: "Graph hochladen",
   undo: "Rückgängig",
   redo: "Wiederholen",
   help: "Hilfe",
@@ -60,12 +74,19 @@ const de: Dictionary = {
   shortcuts:
     "Doppelklick: Node hinzufügen · Kabel ins Leere ziehen: verbundenen Node hinzufügen · " +
     "Shift beim Verbinden: Kabel hinzufügen (alte bleiben) · Entf: löschen · " +
-    "Ctrl+E: aktivieren/deaktivieren · Ctrl+C/V: kopieren/einfügen · " +
+    "Ctrl+E: aktivieren/deaktivieren · Ctrl+C/X/V: kopieren/ausschneiden/einfügen (auch zwischen Tabs) · " +
     "Ctrl+Z / Ctrl+Shift+Z: rückgängig/wiederholen · Ctrl+S: speichern · F1: Node-Hilfe · " +
     "Rechte oder mittlere Maustaste: verschieben",
 };
 
 const fr: Dictionary = {
+  newGraph: "Nouveau",
+  shareLink: "Copier le lien",
+  linkCopied: "Lien copié. Le graphe est dans le lien, rien n'est stocké sur un serveur.",
+  linkTooLong: "Lien copié, mais très long. Pour les grands graphes, utilisez 'Télécharger'.",
+  linkInAddressBar: "Le lien de partage est maintenant dans la barre d'adresse.",
+  linkOpened: "Graphe ouvert depuis le lien",
+  restored: "Votre dernière session a été restaurée",
   files: "Fichiers",
   upload: "Importer",
   download: "Télécharger",
@@ -74,8 +95,8 @@ const fr: Dictionary = {
   uploaded: "Ajouté",
   run: "Exécuter",
   autoRun: "Automatique",
-  save: "Enregistrer",
-  open: "Ouvrir",
+  save: "Télécharger le graphe",
+  open: "Importer un graphe",
   undo: "Annuler",
   redo: "Rétablir",
   help: "Aide",
@@ -89,7 +110,7 @@ const fr: Dictionary = {
   shortcuts:
     "Double-clic : ajouter un nœud · Tirer un fil dans le vide : ajouter un nœud connecté · " +
     "Maj en connectant : ajouter un fil (garder les anciens) · Suppr : supprimer · " +
-    "Ctrl+E : activer/désactiver · Ctrl+C/V : copier/coller · " +
+    "Ctrl+E : activer/désactiver · Ctrl+C/X/V : copier/couper/coller (aussi entre onglets) · " +
     "Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir · Ctrl+S : enregistrer · F1 : aide du nœud · " +
     "Bouton droit ou milieu : déplacer",
 };
