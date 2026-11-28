@@ -7,6 +7,7 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  tablePasted: "Table pasted from the clipboard, rows",
   modeSimple: "Simple",
   modePro: "Professional",
   modeSimpleHint: "The basic tools, small nodes. Ideal to get started.",
@@ -54,13 +55,14 @@ const en = {
   shortcuts:
     "Double-click: add node · Drag a wire into empty space: add a connected node · " +
     "Shift while connecting: add a wire (keep the old ones) · Delete: remove · " +
-    "Ctrl+E: enable/disable · Ctrl+C/X/V: copy/cut/paste (also between tabs) · Ctrl+Z / Ctrl+Shift+Z: undo/redo · " +
+    "Ctrl+E: enable/disable · Ctrl+C/X/V: copy/cut/paste (also between tabs; Excel cells become a table) · Ctrl+Z / Ctrl+Shift+Z: undo/redo · " +
     "Ctrl+S: save · F1: node help · Right or middle mouse: pan",
 };
 
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  tablePasted: "Tabelle aus der Zwischenablage eingefügt, Zeilen",
   modeSimple: "Einfach",
   modePro: "Profi",
   modeSimpleHint: "Die Grundwerkzeuge, kompakte Nodes. Ideal für den Einstieg.",
@@ -109,12 +111,13 @@ const de: Dictionary = {
   shortcuts:
     "Doppelklick: Node hinzufügen · Kabel ins Leere ziehen: verbundenen Node hinzufügen · " +
     "Shift beim Verbinden: Kabel hinzufügen (alte bleiben) · Entf: löschen · " +
-    "Ctrl+E: aktivieren/deaktivieren · Ctrl+C/X/V: kopieren/ausschneiden/einfügen (auch zwischen Tabs) · " +
+    "Ctrl+E: aktivieren/deaktivieren · Ctrl+C/X/V: kopieren/ausschneiden/einfügen (auch zwischen Tabs; Excel-Zellen werden zur Tabelle) · " +
     "Ctrl+Z / Ctrl+Shift+Z: rückgängig/wiederholen · Ctrl+S: speichern · F1: Node-Hilfe · " +
     "Rechte oder mittlere Maustaste: verschieben",
 };
 
 const fr: Dictionary = {
+  tablePasted: "Tableau collé depuis le presse-papiers, lignes",
   modeSimple: "Simple",
   modePro: "Expert",
   modeSimpleHint: "Les outils de base, nœuds compacts. Idéal pour débuter.",

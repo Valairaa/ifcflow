@@ -94,6 +94,30 @@ const NODES: NodeTexts = {
       description: "Lit Excel, CSV ou JSON. Première ligne = en-têtes.",
     },
   },
+  "data.table": {
+    de: {
+      label: "Tabelle",
+      description:
+        "Eine Tabelle direkt im Graph. In Excel Zellen kopieren und mit Ctrl+V einfügen.",
+    },
+    fr: {
+      label: "Tableau",
+      description:
+        "Un tableau dans le graphe. Copier des cellules dans Excel et coller avec Ctrl+V.",
+    },
+  },
+  "data.apply_rules": {
+    de: {
+      label: "Regeln anwenden",
+      description:
+        "Jede Zeile ist eine Regel: Abfrage | Pset | Eigenschaft | Wert. Wenn Elemente zur Abfrage passen, wird der Wert geschrieben (Pset wird bei Bedarf erstellt).",
+    },
+    fr: {
+      label: "Appliquer règles",
+      description:
+        "Chaque ligne est une règle : Requête | Pset | Propriété | Valeur. Les éléments trouvés reçoivent la valeur (le Pset est créé si besoin).",
+    },
+  },
   "data.read_json": {
     de: { label: "JSON lesen", description: "Liest eine beliebige JSON-Datei." },
     fr: { label: "Lire JSON", description: "Lit un fichier JSON quelconque." },
@@ -252,6 +276,8 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   pattern: { de: "Muster", fr: "motif" },
   names: { de: "Namen", fr: "noms" },
   text: { de: "Text", fr: "texte" },
+  rules: { de: "Regeln", fr: "règles" },
+  report: { de: "Protokoll", fr: "rapport" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {

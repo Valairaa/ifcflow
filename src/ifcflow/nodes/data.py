@@ -24,6 +24,7 @@ from typing import Any
 import ifcopenshell
 import ifcopenshell.api.document
 import ifcopenshell.util.element
+import ifcopenshell.util.selector
 
 from ifcflow import tables
 from ifcflow.core.node import Node, Port
@@ -109,6 +110,32 @@ class ListFiles(Node):
 
 
 # --- Tables -----------------------------------------------------------------------
+
+
+@register_node
+class TableInput(Node):
+    """A table typed or pasted into the editor (e.g. cells copied from Excel)."""
+
+    type_id = "data.table"
+    label = "Table"
+    category = "Data / Import"
+    description = (
+        "A small table inside the graph. Copy cells in Excel and press Ctrl+V on "
+        "the canvas (or on this node) to fill it. The first row is the header."
+    )
+    inputs = [
+        Port("rows", PortType.ANY, access=Access.LIST, default=[], widget="table"),
+        Port("infer_types", PortType.BOOLEAN, default=True, optional=True),
+    ]
+    outputs = [Port("rows", PortType.ANY), Port("columns", PortType.STRING)]
+
+    def run(self, rows: Any, infer_types: bool) -> dict[str, Any]:
+        cleaned = [
+            {str(k): (tables.infer_value(v) if infer_types else v) for k, v in row.items()}
+            for row in _as_list(rows)
+            if isinstance(row, dict)
+        ]
+        return {"rows": cleaned, "columns": tables.columns_of(cleaned)}
 
 
 @register_node
@@ -219,6 +246,74 @@ class MatchTable(Node):
                 used.add(str(value))
         unmatched = [row for key, row in index.items() if key not in used]
         return {"matched": matched, "found": found, "unmatched_rows": unmatched}
+
+
+# --- Rules (no code) ---------------------------------------------------------------
+
+# Accepted column names (lower case) for the rules table, in DE / EN / FR.
+RULE_COLUMNS = {
+    "query": ("query", "abfrage", "selector", "requête", "requete", "wenn", "if"),
+    "class": ("class", "ifcclass", "ifc class", "klasse", "ifc-klasse", "classe"),
+    "pset": ("pset", "property set", "propertyset"),
+    "property": ("property", "eigenschaft", "propriété", "propriete"),
+    "value": ("value", "wert", "valeur", "dann", "then"),
+}
+
+
+def _rule_field(row: dict[str, Any], field: str) -> Any:
+    for key, value in row.items():
+        if str(key).strip().lower() in RULE_COLUMNS[field]:
+            return value
+    return None
+
+
+@register_node
+class ApplyRules(Node):
+    """Write properties by rules from a table: IF elements match THEN set Pset.Property."""
+
+    type_id = "data.apply_rules"
+    label = "Apply Rules"
+    category = "IFC / Properties"
+    description = (
+        "Each row is a rule: Query (or Class) | Pset | Property | Value. Example: "
+        "'IfcWall, Pset_WallCommon.IsExternal=TRUE' | Pset_WallCommon | FireRating | EI60. "
+        "Missing property sets are created. Rows run from top to bottom."
+    )
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("rules", PortType.ANY, access=Access.LIST, description="Table with the rules"),
+    ]
+    outputs = [
+        Port("file", PortType.IFC_FILE, passthrough=True),
+        Port("report", PortType.ANY, description="What each rule did (as a table)"),
+    ]
+
+    def run(self, file: ifcopenshell.file, rules: Any) -> dict[str, Any]:
+        from ifcflow.nodes.ifc import write_property
+
+        report = []
+        for number, row in enumerate(_as_list(rules), start=1):
+            if not isinstance(row, dict):
+                continue
+            query = _rule_field(row, "query") or _rule_field(row, "class")
+            pset, prop = _rule_field(row, "pset"), _rule_field(row, "property")
+            value = tables.infer_value(_rule_field(row, "value"))
+            entry = {"Rule": number, "Query": query, "Pset": pset, "Property": prop}
+            if not (query and pset and prop):
+                report.append(
+                    {**entry, "Elements": 0, "Status": "skipped: Query/Pset/Property missing"}
+                )
+                continue
+            try:
+                elements = ifcopenshell.util.selector.filter_elements(file, str(query))
+            except Exception as exc:  # a typo in one rule must not stop the others
+                report.append({**entry, "Elements": 0, "Status": f"invalid query: {exc}"})
+                continue
+            for element in sorted(elements, key=lambda e: e.id()):
+                write_property(file, element, str(pset), str(prop), value)
+            report.append({**entry, "Elements": len(elements), "Status": "ok"})
+        return {"file": file, "report": report}
 
 
 # --- Export -------------------------------------------------------------------------

@@ -422,3 +422,35 @@ body,
   border: none;
   cursor: pointer;
 }
+
+/* --- Pasted table preview --------------------------------------------------------- */
+.table-widget {
+  flex: 1;
+  max-width: 260px;
+  max-height: 150px;
+  overflow: auto;
+  padding: 2px;
+  font-size: 11px;
+  border: 1px dashed #bbb;
+  border-radius: 3px;
+  outline: none;
+}
+.table-widget:focus {
+  border-color: #1e88e5;
+  background: #f5faff;
+}
+.table-widget table {
+  border-collapse: collapse;
+}
+.table-widget th,
+.table-widget td {
+  padding: 1px 4px;
+  border: 1px solid #e0e0e0;
+  white-space: nowrap;
+}
+.table-widget th {
+  background: #f4f4f4;
+}
+.table-empty {
+  color: #888;
+}

@@ -19,6 +19,7 @@ import type { FlowNode } from "../api";
 import type { PortSpec } from "../types";
 import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
 import { groupOf, iconOf } from "../library";
+import { looksLikeTable, parseTsv, rowsFromMatrix } from "../tsv";
 import { useEditor } from "./EditorContext";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
@@ -205,6 +206,9 @@ function InputWidget({
       />
     );
   }
+  if (port.widget === "table") {
+    return <TableWidget value={current} onChange={onChange} />;
+  }
   if (port.widget === "file") {
     // 📂 opens the file dialog; the file goes into the workspace and its name
     // is filled in. Typing a name also works (suggestions: see <datalist> in App.tsx).
@@ -241,6 +245,64 @@ function InputWidget({
       value={typeof current === "string" ? current : current == null ? "" : JSON.stringify(current)}
       onChange={(e) => onChange(parseText(e.target.value, port.type))}
     />
+  );
+}
+
+/**
+ * Preview of a pasted table. Click it and press Ctrl+V to replace the data
+ * with cells copied from Excel.
+ */
+function TableWidget({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+  const { lang } = useEditor();
+  const rows = (Array.isArray(value) ? value : []) as Record<string, unknown>[];
+  const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+  const hint =
+    lang === "de"
+      ? "Hier klicken, dann Ctrl+V: Zellen aus Excel einfügen"
+      : lang === "fr"
+        ? "Cliquer ici puis Ctrl+V : coller des cellules Excel"
+        : "Click here, then Ctrl+V: paste cells from Excel";
+  return (
+    <div
+      className="table-widget nodrag nowheel"
+      tabIndex={0}
+      title={hint}
+      onPaste={(e) => {
+        const text = e.clipboardData.getData("text/plain");
+        if (!looksLikeTable(text)) return;
+        e.preventDefault();
+        e.stopPropagation(); // don't also create a new table node
+        onChange(rowsFromMatrix(parseTsv(text)));
+      }}
+    >
+      {rows.length === 0 ? (
+        <span className="table-empty">📋 {hint}</span>
+      ) : (
+        <>
+          <table>
+            <thead>
+              <tr>
+                {columns.slice(0, 5).map((c) => (
+                  <th key={c}>{c}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 6).map((row, i) => (
+                <tr key={i}>
+                  {columns.slice(0, 5).map((c) => (
+                    <td key={c}>{String(row[c] ?? "")}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <small>
+            {rows.length} × {columns.length}
+          </small>
+        </>
+      )}
+    </div>
   );
 }
 

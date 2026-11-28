@@ -1,0 +1,171 @@
+{
+  "edges": [
+    {
+      "source": "new",
+      "source_port": "file",
+      "target": "walls",
+      "target_port": "file"
+    },
+    {
+      "source": "walls",
+      "source_port": "file",
+      "target": "apply",
+      "target_port": "file"
+    },
+    {
+      "source": "rules",
+      "source_port": "rows",
+      "target": "apply",
+      "target_port": "rules"
+    },
+    {
+      "source": "apply",
+      "source_port": "report",
+      "target": "report",
+      "target_port": "data"
+    },
+    {
+      "source": "apply",
+      "source_port": "file",
+      "target": "select",
+      "target_port": "file"
+    },
+    {
+      "source": "select",
+      "source_port": "elements",
+      "target": "check",
+      "target_port": "elements"
+    },
+    {
+      "source": "check",
+      "source_port": "rows",
+      "target": "result",
+      "target_port": "data"
+    }
+  ],
+  "format_version": 1,
+  "nodes": [
+    {
+      "enabled": true,
+      "id": "new",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "type": "ifc.new",
+      "values": {
+        "schema": "IFC4"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "walls",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "type": "api.root.create_entity",
+      "values": {
+        "ifc_class": "IfcWall",
+        "name": [
+          "Wall A",
+          "Wall B"
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "rules",
+      "position": {
+        "x": 260,
+        "y": 220
+      },
+      "type": "data.table",
+      "values": {
+        "rows": [
+          {
+            "Abfrage": "IfcWall",
+            "Eigenschaft": "IsExternal",
+            "Pset": "Pset_WallCommon",
+            "Wert": "FALSE"
+          },
+          {
+            "Abfrage": "IfcWall, Name=\"Wall A\"",
+            "Eigenschaft": "IsExternal",
+            "Pset": "Pset_WallCommon",
+            "Wert": "TRUE"
+          },
+          {
+            "Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE",
+            "Eigenschaft": "FireRating",
+            "Pset": "Pset_WallCommon",
+            "Wert": "EI60"
+          },
+          {
+            "Abfrage": "IfcWall",
+            "Eigenschaft": "Length",
+            "Pset": "Qto_WallBaseQuantities",
+            "Wert": "5"
+          }
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "apply",
+      "position": {
+        "x": 620,
+        "y": 60
+      },
+      "type": "data.apply_rules",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "report",
+      "position": {
+        "x": 900,
+        "y": 60
+      },
+      "type": "params.panel",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "check",
+      "position": {
+        "x": 900,
+        "y": 260
+      },
+      "type": "data.elements_to_table",
+      "values": {
+        "fields": [
+          "Pset_WallCommon.IsExternal",
+          "Pset_WallCommon.FireRating"
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "select",
+      "position": {
+        "x": 900,
+        "y": 420
+      },
+      "type": "ifc.select",
+      "values": {
+        "query": "IfcWall"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "result",
+      "position": {
+        "x": 1180,
+        "y": 260
+      },
+      "type": "params.panel",
+      "values": {}
+    }
+  ]
+}

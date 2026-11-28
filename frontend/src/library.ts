@@ -96,6 +96,8 @@ export const NODE_ICONS: Record<string, string> = {
   "ifc.get_psets": "🗂",
   "ifc.set_property": "✎",
   "data.read_table": "📥",
+  "data.table": "📋",
+  "data.apply_rules": "⚖",
   "data.read_json": "{ }",
   "data.list_files": "🗃",
   "data.column": "▥",

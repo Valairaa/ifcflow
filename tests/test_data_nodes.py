@@ -150,3 +150,39 @@ def test_exports_do_not_create_spreadsheet_formulas(workspace):
     assert cell.data_type == "s" and cell.value.startswith("=")
     csv_text = tables.write_table(rows, workspace / "t.csv").read_text(encoding="utf-8-sig")
     assert "'=HYPERLINK" in csv_text and ";-5" in csv_text
+
+
+def test_rules_table_writes_psets_without_code(small_model):
+    rules = [
+        {
+            "Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE",
+            "Pset": "Pset_WallCommon",
+            "Eigenschaft": "FireRating",
+            "Wert": "EI60",
+        },
+        {"Klasse": "IfcSlab", "Pset": "Pset_Custom", "Eigenschaft": "Checked", "Wert": "TRUE"},
+        {"Abfrage": "IfcWall,,,", "Pset": "P", "Eigenschaft": "X", "Wert": "1"},
+    ]
+    graph = Graph(
+        nodes=[
+            NodeInstance("load", "ifc.load", values={"path": str(small_model)}),
+            NodeInstance("table", "data.table", values={"rows": rules}),
+            NodeInstance("apply", "data.apply_rules"),
+        ],
+        edges=[
+            Edge("load", "file", "apply", "file"),
+            Edge("table", "rows", "apply", "rules"),
+        ],
+    )
+    result = Engine().run(graph)["apply"]
+    assert result.status == "ok", result.error
+    report = result.outputs["report"]
+    assert [r["Elements"] for r in report[:2]] == [1, 1]
+    assert report[2]["Status"].startswith("invalid query")
+    model = result.outputs["file"]
+    wall_a = next(w for w in model.by_type("IfcWall") if w.Name == "Wall A")
+    wall_b = next(w for w in model.by_type("IfcWall") if w.Name == "Wall B")
+    assert ifcopenshell.util.element.get_pset(wall_a, "Pset_WallCommon", "FireRating") == "EI60"
+    assert ifcopenshell.util.element.get_pset(wall_b, "Pset_WallCommon", "FireRating") is None
+    slab = model.by_type("IfcSlab")[0]
+    assert ifcopenshell.util.element.get_pset(slab, "Pset_Custom", "Checked") is True

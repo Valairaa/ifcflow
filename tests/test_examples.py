@@ -31,3 +31,11 @@ def test_create_walls_example_runs():
     results = Engine(registry).run(Graph.load(EXAMPLES[0].parent / "create_walls.json"))
     assert all(r.status == "ok" for r in results.values()), results
     assert results["panel"].outputs["data"] == [True, False, True]
+
+
+def test_rules_example_applies_rules_top_to_bottom():
+    results = Engine(registry).run(Graph.load(EXAMPLES[0].parent / "rules_from_table.json"))
+    assert all(r.status == "ok" for r in results.values())
+    rows = {r["Name"]: r for r in results["result"].outputs["data"]}
+    assert rows["Wall A"]["Pset_WallCommon.FireRating"] == "EI60"
+    assert rows["Wall B"]["Pset_WallCommon.FireRating"] is None

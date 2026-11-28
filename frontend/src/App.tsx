@@ -37,6 +37,7 @@ import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
 import Ribbon, { DRAG_TYPE } from "./components/Ribbon";
 import { downloadFile } from "./download";
+import { looksLikeTable, parseTsv, rowsFromMatrix } from "./tsv";
 import { listenToHost, notifyHost, type EmbedHandlers } from "./embed";
 import packageInfo from "../package.json";
 import {
@@ -285,14 +286,18 @@ function Editor() {
 
   // --- Editing ----------------------------------------------------------------------
   /** Place a new node on the canvas (from the toolbar, a drop or the quick search). */
-  const addNodeAt = (spec: NodeSpec, position: { x: number; y: number }): FlowNode => {
+  const addNodeAt = (
+    spec: NodeSpec,
+    position: { x: number; y: number },
+    values: Record<string, unknown> = {},
+  ): FlowNode => {
     remember();
     const node: FlowNode = {
       id: newId(),
       type: "ifc",
       position,
       selected: true,
-      data: { spec, values: {}, enabled: true },
+      data: { spec, values, enabled: true },
     };
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
     return node;
@@ -316,7 +321,7 @@ function Editor() {
    * further click moves a bit down-right, so new nodes don't hide each other.
    */
   const clickCount = useRef(0);
-  const addNodeInView = (spec: NodeSpec) => {
+  const addNodeInView = (spec: NodeSpec, values: Record<string, unknown> = {}) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     if (!rect) return;
     const step = (clickCount.current++ % 8) * 30;
@@ -324,7 +329,7 @@ function Editor() {
       x: rect.left + rect.width / 2 - 90 + step,
       y: rect.top + rect.height / 3 + step,
     });
-    addNodeAt(spec, center);
+    addNodeAt(spec, center, values);
   };
 
   /** Drop on the canvas: a tool from the toolbar, or files from the computer. */
@@ -543,8 +548,19 @@ function Editor() {
         setEdges((es) => es.filter((ed) => !ids.has(ed.source) && !ids.has(ed.target)));
       }
     } else if (e.type === "paste") {
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      // 1) Cells copied from Excel -> a new table node with that data
+      const tableSpec = specMap.get("data.table");
+      if (tableSpec && looksLikeTable(text)) {
+        e.preventDefault();
+        const rows = rowsFromMatrix(parseTsv(text));
+        addNodeInView(tableSpec, { rows });
+        setMessage(`${t("tablePasted")}: ${rows.length}`);
+        return;
+      }
+      // 2) Nodes copied from IfcFlow (JSON)
       try {
-        const data = JSON.parse(e.clipboardData?.getData("text/plain") ?? "");
+        const data = JSON.parse(text);
         if (!looksLikeGraph(data)) return;
         e.preventDefault();
         insertGraph(data);

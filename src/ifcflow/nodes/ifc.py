@@ -27,6 +27,30 @@ SCHEMAS = ("IFC2X3", "IFC4", "IFC4X3")
 DOCS = "https://docs.ifcopenshell.org/autoapi/ifcopenshell"
 
 
+def write_property(
+    file: ifcopenshell.file,
+    element: ifcopenshell.entity_instance,
+    pset: str,
+    prop: str,
+    value: Any,
+) -> None:
+    """Set one property, creating the property set on the element if needed.
+
+    ``Qto_...`` names are quantity sets and are written as quantities.
+    """
+    existing = ifcopenshell.util.element.get_pset(element, pset, should_inherit=False)
+    if existing:
+        pset_entity = file.by_id(existing["id"])
+    elif pset.startswith("Qto_"):
+        pset_entity = ifcopenshell.api.pset.add_qto(file, product=element, name=pset)
+    else:
+        pset_entity = ifcopenshell.api.pset.add_pset(file, product=element, name=pset)
+    if pset_entity.is_a("IfcElementQuantity"):
+        ifcopenshell.api.pset.edit_qto(file, qto=pset_entity, properties={prop: value})
+    else:
+        ifcopenshell.api.pset.edit_pset(file, pset=pset_entity, properties={prop: value})
+
+
 # --- Files --------------------------------------------------------------------
 
 
@@ -223,14 +247,7 @@ class SetProperty(Node):
                 # Empty cell (e.g. element not found in Excel): leave the
                 # property untouched instead of deleting it.
                 continue
-            existing = ifcopenshell.util.element.get_pset(element, pset, should_inherit=False)
-            if existing:
-                pset_entity = file.by_id(existing["id"])
-            else:
-                pset_entity = ifcopenshell.api.pset.add_pset(file, product=element, name=pset)
-            ifcopenshell.api.pset.edit_pset(
-                file, pset=pset_entity, properties={property: item_value}
-            )
+            write_property(file, element, pset, property, item_value)
         return {"elements": items, "file": file}
 
 
