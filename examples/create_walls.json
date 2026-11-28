@@ -1,0 +1,125 @@
+{
+  "edges": [
+    {
+      "source": "new",
+      "source_port": "file",
+      "target": "walls",
+      "target_port": "file"
+    },
+    {
+      "source": "select",
+      "source_port": "elements",
+      "target": "set",
+      "target_port": "elements"
+    },
+    {
+      "source": "set",
+      "source_port": "elements",
+      "target": "get",
+      "target_port": "element"
+    },
+    {
+      "source": "get",
+      "source_port": "value",
+      "target": "panel",
+      "target_port": "data"
+    },
+    {
+      "source": "walls",
+      "source_port": "file",
+      "target": "select",
+      "target_port": "file"
+    },
+    {
+      "source": "walls",
+      "source_port": "file",
+      "target": "set",
+      "target_port": "file"
+    }
+  ],
+  "format_version": 1,
+  "nodes": [
+    {
+      "enabled": true,
+      "id": "new",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "type": "ifc.new",
+      "values": {
+        "schema": "IFC4"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "walls",
+      "position": {
+        "x": 260,
+        "y": 0
+      },
+      "type": "api.root.create_entity",
+      "values": {
+        "ifc_class": "IfcWall",
+        "name": [
+          "Wall A",
+          "Wall B",
+          "Wall C"
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "select",
+      "position": {
+        "x": 560,
+        "y": 0
+      },
+      "type": "ifc.select",
+      "values": {
+        "query": "IfcWall"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "set",
+      "position": {
+        "x": 820,
+        "y": 0
+      },
+      "type": "ifc.set_property",
+      "values": {
+        "property": "IsExternal",
+        "pset": "Pset_WallCommon",
+        "value": [
+          true,
+          false,
+          true
+        ]
+      }
+    },
+    {
+      "enabled": true,
+      "id": "get",
+      "position": {
+        "x": 1100,
+        "y": 0
+      },
+      "type": "ifc.get_property",
+      "values": {
+        "property": "IsExternal",
+        "pset": "Pset_WallCommon"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "panel",
+      "position": {
+        "x": 1360,
+        "y": 0
+      },
+      "type": "params.panel",
+      "values": {}
+    }
+  ]
+}

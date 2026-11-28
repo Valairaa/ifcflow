@@ -1,0 +1,85 @@
+{
+  "edges": [
+    {
+      "source": "load",
+      "source_port": "file",
+      "target": "select",
+      "target_port": "file"
+    },
+    {
+      "source": "query",
+      "source_port": "text",
+      "target": "select",
+      "target_port": "query"
+    },
+    {
+      "source": "select",
+      "source_port": "elements",
+      "target": "info",
+      "target_port": "element"
+    },
+    {
+      "source": "info",
+      "source_port": "name",
+      "target": "names",
+      "target_port": "data"
+    }
+  ],
+  "format_version": 1,
+  "nodes": [
+    {
+      "enabled": true,
+      "id": "load",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "type": "ifc.load",
+      "values": {
+        "path": "path/to/model.ifc"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "query",
+      "position": {
+        "x": 0,
+        "y": 160
+      },
+      "type": "params.text",
+      "values": {
+        "text": "IfcWall, Pset_WallCommon.IsExternal=TRUE"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "select",
+      "position": {
+        "x": 300,
+        "y": 0
+      },
+      "type": "ifc.select",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "info",
+      "position": {
+        "x": 580,
+        "y": 0
+      },
+      "type": "ifc.element_info",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "names",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "type": "params.panel",
+      "values": {}
+    }
+  ]
+}
