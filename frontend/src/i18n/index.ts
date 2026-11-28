@@ -7,6 +7,11 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  codeWarningTitle: "This graph contains {n} Python script(s) from another source.",
+  codeWarningText:
+    "Scripts can read your models and files in this browser and send them elsewhere. They are switched off. Only enable them if you trust the source.",
+  codeShow: "Show code",
+  codeEnable: "I trust it: enable",
   tabIfc: "IFC",
   tabData: "Data",
   tabParams: "Params",
@@ -52,6 +57,11 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  codeWarningTitle: "Dieser Graph enthält {n} Python-Script(s) aus einer fremden Quelle.",
+  codeWarningText:
+    "Scripts können deine Modelle und Dateien in diesem Browser lesen und weitersenden. Sie sind ausgeschaltet. Nur aktivieren, wenn du der Quelle vertraust.",
+  codeShow: "Code ansehen",
+  codeEnable: "Ich vertraue: aktivieren",
   tabIfc: "IFC",
   tabData: "Daten",
   tabParams: "Parameter",
@@ -96,6 +106,11 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  codeWarningTitle: "Ce graphe contient {n} script(s) Python d'une source externe.",
+  codeWarningText:
+    "Les scripts peuvent lire vos modèles et fichiers dans ce navigateur et les envoyer ailleurs. Ils sont désactivés. Activez-les seulement si vous faites confiance à la source.",
+  codeShow: "Voir le code",
+  codeEnable: "J'ai confiance : activer",
   tabIfc: "IFC",
   tabData: "Données",
   tabParams: "Paramètres",

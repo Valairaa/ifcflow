@@ -26,6 +26,7 @@ export interface NodeSpec {
   category: string;
   description: string;
   docs_url: string | null;
+  runs_code: boolean; // executes user code -> disabled when loaded from elsewhere
   inputs: PortSpec[];
   outputs: PortSpec[];
 }
@@ -57,4 +58,6 @@ export interface FlowNodeData extends Record<string, unknown> {
   spec: NodeSpec;
   values: Record<string, unknown>; // what the user typed into unconnected inputs
   enabled: boolean;
+  /** Set when a code node came from someone else and the user hasn't approved it yet. */
+  quarantined?: boolean;
 }

@@ -69,3 +69,10 @@ def test_missing_file_gives_clear_error(tmp_path):
     results = Engine().run(select_graph(tmp_path / "nope.ifc", "IfcWall"))
     assert results["load"].status == "error"
     assert "File not found" in results["load"].error
+
+
+def test_only_the_script_node_is_marked_as_running_code():
+    from ifcflow.core.registry import registry
+
+    flagged = [spec["type_id"] for spec in registry.specs() if spec["runs_code"]]
+    assert flagged == ["script.python"]

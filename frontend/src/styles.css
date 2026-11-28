@@ -380,3 +380,17 @@ body,
   padding: 0 4px;
   cursor: pointer;
 }
+
+/* Shown when a graph from elsewhere contains code nodes (see quarantine() in App.tsx). */
+.security-banner {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  background: #fff3e0;
+  border-bottom: 1px solid #ffb74d;
+  font-size: 12px;
+}
+.security-banner span {
+  flex: 1;
+}

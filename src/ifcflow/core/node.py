@@ -97,6 +97,10 @@ class Node(ABC):
     # Names of inputs that hold a file path this node READS. The engine then
     # notices when the file changes (e.g. uploaded again) and recomputes.
     file_inputs: ClassVar[tuple[str, ...]] = ()
+    # True for nodes that execute code written by a user (Python Script).
+    # The editor loads such nodes DISABLED when a graph comes from someone
+    # else (link, file, clipboard) and asks before running them.
+    runs_code: ClassVar[bool] = False
 
     def __init__(self, node_id: str) -> None:
         self.node_id = node_id
@@ -114,6 +118,7 @@ class Node(ABC):
             "category": cls.category,
             "description": cls.description,
             "docs_url": cls.docs_url,
+            "runs_code": cls.runs_code,
             "inputs": [p.spec() for p in cls.inputs],
             "outputs": [p.spec() for p in cls.outputs],
         }

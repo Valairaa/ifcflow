@@ -2,9 +2,14 @@
 # Copyright (c) 2026 Lukas Stoeckli
 """Python Script node for advanced users (like the GhPython component).
 
-SECURITY: the code runs with full Python rights, exactly like a normal Python
-script. That is fine on your own computer or in the browser (Pyodide), but
-NEVER expose the IfcFlow server to the internet. It listens on 127.0.0.1 only.
+SECURITY (see docs/SECURITY.md): the code runs with full rights, like any
+Python script. In the browser it can read everything the IfcFlow page can
+(models, files, localStorage) and send requests from it. Therefore:
+
+* graphs from other people load this node DISABLED (``runs_code = True``),
+  the user must look at the code and enable it on purpose;
+* NEVER expose the optional IfcFlow server to the internet (127.0.0.1 only):
+  there this node means remote code execution on the server.
 """
 
 from __future__ import annotations
@@ -29,6 +34,7 @@ class PythonScript(Node):
     category = "Script"
     description = "Runs your own Python code. Inputs are x, y and file; set `result`."
     has_side_effects = True  # we can't know what the code does, so never cache
+    runs_code = True
     inputs = [
         Port("code", PortType.STRING, default=EXAMPLE, widget="code"),
         # LIST access: x and y arrive exactly as connected (whole lists).

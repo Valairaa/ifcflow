@@ -78,6 +78,16 @@ interface SearchState {
 
 const newId = () => `n${Math.random().toString(36).slice(2, 9)}`;
 
+/**
+ * Disable nodes that run user code (Python Script) and mark them for review.
+ * Security: a shared graph must never run code before the user has seen it.
+ */
+function quarantine(nodes: FlowNode[]): FlowNode[] {
+  return nodes.map((n) =>
+    n.data.spec.runs_code ? { ...n, data: { ...n.data, enabled: false, quarantined: true } } : n,
+  );
+}
+
 function Editor() {
   // --- State ------------------------------------------------------------------
   const [lang, setLang] = useState<Language>(detectLanguage);
@@ -94,7 +104,7 @@ function Editor() {
   const [search, setSearch] = useState<SearchState | null>(null);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
 
-  const { screenToFlowPosition } = useReactFlow();
+  const { screenToFlowPosition, fitView } = useReactFlow();
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
   const shiftDown = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -368,19 +378,42 @@ function Editor() {
     reportMissing(loaded.missing);
     if (loaded.nodes.length === 0) return;
     remember();
-    const pasted = loaded.nodes.map((n) => ({ ...n, selected: true }));
+    // The clipboard may contain anything: code nodes need the user's approval.
+    const pasted = quarantine(loaded.nodes).map((n) => ({ ...n, selected: true }));
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), ...pasted]);
     setEdges((es) => [...es, ...loaded.edges]);
   };
 
-  /** Replace the whole canvas with a graph (upload, share link, autosave). */
-  const loadGraph = (graph: GraphJson, withHistory = true) => {
+  /**
+   * Replace the whole canvas with a graph (upload, share link, host, autosave).
+   * `trusted` is only true for the user's own autosave. From any other source,
+   * code nodes are loaded disabled until the user approves them.
+   */
+  const loadGraph = (
+    graph: GraphJson,
+    options: { withHistory?: boolean; trusted?: boolean } = {},
+  ) => {
     const loaded = fromGraphJson(graph, specMap);
-    if (withHistory) remember();
-    setNodes(loaded.nodes);
+    if (options.withHistory ?? true) remember();
+    setNodes(options.trusted ? loaded.nodes : quarantine(loaded.nodes));
     setEdges(loaded.edges);
     setMessage(null);
     reportMissing(loaded.missing);
+  };
+
+  /** Code nodes from the user's approval banner: enable them, or just show them. */
+  const quarantinedNodes = nodes.filter((n) => n.data.quarantined);
+  const approveCode = () => {
+    remember();
+    setNodes((ns) =>
+      ns.map((n) =>
+        n.data.quarantined ? { ...n, data: { ...n.data, quarantined: false, enabled: true } } : n,
+      ),
+    );
+  };
+  const showCode = () => {
+    setNodes((ns) => ns.map((n) => ({ ...n, selected: Boolean(n.data.quarantined) })));
+    void fitView({ nodes: quarantinedNodes.map((n) => ({ id: n.id })), duration: 300 });
   };
 
   const newGraph = () => {
@@ -460,7 +493,8 @@ function Editor() {
       const linked = await readGraphFromLink();
       const graph = linked ?? loadAutosave();
       if (graph && looksLikeGraph(graph)) {
-        loadGraph(graph, false);
+        // Only the user's own autosave is trusted, a link may come from anyone.
+        loadGraph(graph, { withHistory: false, trusted: !linked });
         setMessage(linked ? t("linkOpened") : t("restored"));
         // Remove the graph from the address bar: from now on autosave keeps the
         // edits, and a reload must not bring back the old version from the link.
@@ -654,6 +688,17 @@ function Editor() {
           filterPlaceholder={t("filterTools")}
           onAdd={addNodeInView}
         />
+
+        {quarantinedNodes.length > 0 && (
+          <div className="security-banner" role="alert">
+            <strong>
+              ⚠ {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
+            </strong>
+            <span>{t("codeWarningText")}</span>
+            <button onClick={showCode}>{t("codeShow")}</button>
+            <button onClick={approveCode}>{t("codeEnable")}</button>
+          </div>
+        )}
 
         <div className="workspace-row">
           <main
