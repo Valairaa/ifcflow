@@ -17,7 +17,7 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 
 - **Node editor in the browser** with typed, colour-coded ports, quick search
   (double-click), wire-drop to add connected nodes, undo/redo, copy/paste
-- **Every IfcOpenShell function as a node**: about 670 nodes are generated
+- **Every IfcOpenShell function as a node**: about 650 nodes are generated
   automatically from `ifcopenshell.api` and `ifcopenshell.util`
   (see [docs/IFCOPENSHELL_COVERAGE.md](docs/IFCOPENSHELL_COVERAGE.md))
 - **Friendly core nodes**: Load/Save IFC, Select (selector syntax such as
