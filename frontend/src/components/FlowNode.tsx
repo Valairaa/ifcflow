@@ -31,7 +31,11 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
     <div className={`flow-node status-${status} ${selected ? "selected" : ""}`}>
       <div className="flow-node-header" title={spec.description}>
         <span>{spec.label}</span>
-        {result?.cached && <span className="badge" title="from cache">⚡</span>}
+        {result?.cached && (
+          <span className="badge" title="from cache">
+            ⚡
+          </span>
+        )}
       </div>
 
       <div className="flow-node-body">

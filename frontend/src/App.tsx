@@ -108,7 +108,9 @@ function Editor() {
         setMessage(null);
         void refreshFiles();
       })
-      .catch((err) => setMessage(`${languages[detectLanguage()].backendDown} (${err.message ?? err})`));
+      .catch((err) =>
+        setMessage(`${languages[detectLanguage()].backendDown} (${err.message ?? err})`),
+      );
   }, [refreshFiles]);
 
   // --- Running ------------------------------------------------------------------
@@ -163,7 +165,9 @@ function Editor() {
 
   const findPort = useCallback(
     (nodeId: string, port: string | null | undefined, side: "inputs" | "outputs") =>
-      current.current.nodes.find((n) => n.id === nodeId)?.data.spec[side].find((p) => p.name === port),
+      current.current.nodes
+        .find((n) => n.id === nodeId)
+        ?.data.spec[side].find((p) => p.name === port),
     [],
   );
 
@@ -179,7 +183,13 @@ function Editor() {
   );
 
   const connect = useCallback(
-    (source: string, sourcePort: string, target: string, targetPort: string, extraNodes: FlowNode[] = []) => {
+    (
+      source: string,
+      sourcePort: string,
+      target: string,
+      targetPort: string,
+      extraNodes: FlowNode[] = [],
+    ) => {
       const edge = edgeFromPorts(source, sourcePort, target, targetPort, specMap, [
         ...current.current.nodes,
         ...extraNodes,
@@ -261,7 +271,9 @@ function Editor() {
       remember();
       setNodes((ns) =>
         ns.map((n) =>
-          n.id === nodeId ? { ...n, data: { ...n.data, values: { ...n.data.values, [port]: value } } } : n,
+          n.id === nodeId
+            ? { ...n, data: { ...n.data, values: { ...n.data.values, [port]: value } } }
+            : n,
         ),
       );
     },
@@ -299,10 +311,23 @@ function Editor() {
       const id = newId();
       idMap.set(n.id, id);
       const position = { x: n.position.x + 40, y: n.position.y + 40 };
-      return { ...n, id, position, selected: true, data: { ...n.data, values: { ...n.data.values } } };
+      return {
+        ...n,
+        id,
+        position,
+        selected: true,
+        data: { ...n.data, values: { ...n.data.values } },
+      };
     });
     const pastedEdges = clip.edges.map((e) =>
-      edgeFromPorts(idMap.get(e.source)!, e.sourceHandle!, idMap.get(e.target)!, e.targetHandle!, specMap, pasted),
+      edgeFromPorts(
+        idMap.get(e.source)!,
+        e.sourceHandle!,
+        idMap.get(e.target)!,
+        e.targetHandle!,
+        specMap,
+        pasted,
+      ),
     );
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), ...pasted]);
     setEdges((es) => [...es, ...pastedEdges]);
@@ -322,7 +347,9 @@ function Editor() {
       remember();
       setNodes(loaded.nodes);
       setEdges(loaded.edges);
-      setMessage(loaded.missing.length ? `${t("missingNodes")} ${loaded.missing.join(", ")}` : null);
+      setMessage(
+        loaded.missing.length ? `${t("missingNodes")} ${loaded.missing.join(", ")}` : null,
+      );
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
     }
@@ -422,7 +449,11 @@ function Editor() {
             ▶ {t("run")}
           </button>
           <label>
-            <input type="checkbox" checked={autoRun} onChange={(e) => setAutoRun(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={autoRun}
+              onChange={(e) => setAutoRun(e.target.checked)}
+            />
             {t("autoRun")}
           </label>
           <button onClick={() => restore(undo(current.current))}>↶ {t("undo")}</button>
@@ -453,68 +484,68 @@ function Editor() {
             <option value="fr">FR</option>
           </select>
           <span className="status">
-            {running ? t("running") : message ?? `${specs.length} ${t("nodesLoaded")}`}
+            {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
           </span>
         </header>
 
         <div className="workspace-row">
-        <main
-          className="canvas"
-          onDoubleClick={onDoubleClick}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
-          }}
-        >
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            nodeTypes={nodeTypes}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onConnectEnd={onConnectEnd}
-            isValidConnection={isValidConnection}
-            onNodeDragStart={remember}
-            onPaneContextMenu={(e) => e.preventDefault()}
-            zoomOnDoubleClick={false}
-            panOnDrag={[1, 2]}
-            selectionOnDrag
-            deleteKeyCode={["Backspace", "Delete"]}
-            minZoom={0.1}
-            fitView
+          <main
+            className="canvas"
+            onDoubleClick={onDoubleClick}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
+            }}
           >
-            <Background variant={BackgroundVariant.Dots} gap={16} />
-            <Controls />
-            <MiniMap pannable zoomable />
-          </ReactFlow>
-          {nodes.length === 0 && <div className="empty-hint">{t("emptyHint")}</div>}
-          {search && (
-            <NodeSearch
-              specs={specs}
-              screenPosition={search.screen}
-              filter={search.filter}
-              placeholder={t("searchPlaceholder")}
-              noResults={t("noResults")}
-              onPick={addNode}
-              onClose={() => setSearch(null)}
-            />
-          )}
-        </main>
-        <FilesPanel
-          files={files}
-          labels={{
-            files: t("files"),
-            upload: t("upload"),
-            download: t("download"),
-            remove: t("remove"),
-            dropHint: t("dropHint"),
-          }}
-          onUpload={(list) => void uploadFiles(list)}
-          onDownload={(name) => void downloadWorkspaceFile(name)}
-          onDelete={(name) => void deleteWorkspaceFile(name)}
-        />
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              nodeTypes={nodeTypes}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onConnectEnd={onConnectEnd}
+              isValidConnection={isValidConnection}
+              onNodeDragStart={remember}
+              onPaneContextMenu={(e) => e.preventDefault()}
+              zoomOnDoubleClick={false}
+              panOnDrag={[1, 2]}
+              selectionOnDrag
+              deleteKeyCode={["Backspace", "Delete"]}
+              minZoom={0.1}
+              fitView
+            >
+              <Background variant={BackgroundVariant.Dots} gap={16} />
+              <Controls />
+              <MiniMap pannable zoomable />
+            </ReactFlow>
+            {nodes.length === 0 && <div className="empty-hint">{t("emptyHint")}</div>}
+            {search && (
+              <NodeSearch
+                specs={specs}
+                screenPosition={search.screen}
+                filter={search.filter}
+                placeholder={t("searchPlaceholder")}
+                noResults={t("noResults")}
+                onPick={addNode}
+                onClose={() => setSearch(null)}
+              />
+            )}
+          </main>
+          <FilesPanel
+            files={files}
+            labels={{
+              files: t("files"),
+              upload: t("upload"),
+              download: t("download"),
+              remove: t("remove"),
+              dropHint: t("dropHint"),
+            }}
+            onUpload={(list) => void uploadFiles(list)}
+            onDownload={(name) => void downloadWorkspaceFile(name)}
+            onDelete={(name) => void deleteWorkspaceFile(name)}
+          />
         </div>
         {/* Suggestions for every file-path input of the nodes */}
         <datalist id="ifcflow-files">

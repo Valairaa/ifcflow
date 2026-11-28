@@ -52,7 +52,10 @@ type Request = DistributiveOmit<WorkerRequest, "id">;
 export class BrowserEngine implements EngineClient {
   private worker: Worker;
   private nextId = 1;
-  private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  private pending = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: Error) => void }
+  >();
   private ready: Promise<NodeSpec[]>;
 
   constructor(

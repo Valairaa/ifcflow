@@ -3,7 +3,11 @@
 //
 // Let the browser save data as a file ("Download"). Nothing is sent to a server.
 
-export function downloadFile(name: string, data: Uint8Array | string, type = "application/octet-stream") {
+export function downloadFile(
+  name: string,
+  data: Uint8Array | string,
+  type = "application/octet-stream",
+) {
   const part = typeof data === "string" ? data : new Uint8Array(data);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([part], { type }));

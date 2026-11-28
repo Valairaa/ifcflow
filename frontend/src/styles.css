@@ -11,7 +11,11 @@
   --error: #e57373;
   --text: #222;
   --accent: #1e88e5;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   font-size: 13px;
   color: var(--text);
 }
