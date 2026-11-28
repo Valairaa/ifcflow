@@ -94,6 +94,18 @@ const NODES: NodeTexts = {
       description: "Lit Excel, CSV ou JSON. Première ligne = en-têtes.",
     },
   },
+  "check.clash": {
+    de: {
+      label: "Kollisionsprüfung",
+      description:
+        "Findet Elemente aus Gruppe A, die Elemente aus Gruppe B schneiden (z.B. Leitungen durch Wände). Mindestabstand in m meldet auch zu nahe Elemente.",
+    },
+    fr: {
+      label: "Détection de conflits",
+      description:
+        "Trouve les éléments du groupe A qui coupent ceux du groupe B (p.ex. conduites à travers les murs). La distance minimale (m) signale aussi les éléments trop proches.",
+    },
+  },
   "data.table": {
     de: {
       label: "Tabelle",
@@ -277,6 +289,12 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   names: { de: "Namen", fr: "noms" },
   text: { de: "Text", fr: "texte" },
   rules: { de: "Regeln", fr: "règles" },
+  group_a: { de: "Gruppe A", fr: "groupe A" },
+  group_b: { de: "Gruppe B", fr: "groupe B" },
+  clearance: { de: "Mindestabstand", fr: "distance min." },
+  clashes: { de: "Kollisionen", fr: "conflits" },
+  elements_a: { de: "Elemente A", fr: "éléments A" },
+  elements_b: { de: "Elemente B", fr: "éléments B" },
   report: { de: "Protokoll", fr: "rapport" },
 };
 

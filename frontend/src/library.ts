@@ -30,7 +30,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: "tabIfc",
     icon: "🏢",
     color: "#e53935",
-    categories: ["IFC / File", "IFC / Query", "IFC / Properties"],
+    categories: ["IFC / File", "IFC / Query", "IFC / Properties", "IFC / Check"],
   },
   {
     id: "data",
@@ -95,6 +95,7 @@ export const NODE_ICONS: Record<string, string> = {
   "ifc.get_property": "🏷",
   "ifc.get_psets": "🗂",
   "ifc.set_property": "✎",
+  "check.clash": "💥",
   "data.read_table": "📥",
   "data.table": "📋",
   "data.apply_rules": "⚖",

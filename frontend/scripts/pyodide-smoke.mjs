@@ -46,4 +46,28 @@ ok = all(tables.read_table(tables.write_table(rows, Path(f"/tmp/t{s}"))) == rows
 ok
 `);
 if (!roundtrip) throw new Error("Excel/CSV roundtrip failed");
-console.log("OK: the engine works inside Pyodide (incl. Excel/CSV)");
+
+// Clash check with real geometry (must work single-threaded in WebAssembly)
+const clashes = py.runPython(`
+import numpy as np, ifcopenshell
+import ifcopenshell.api.root, ifcopenshell.api.unit, ifcopenshell.api.context, ifcopenshell.api.geometry
+from ifcflow.nodes.checks import find_clashes
+f = ifcopenshell.file(schema="IFC4")
+ifcopenshell.api.root.create_entity(f, ifc_class="IfcProject")
+ifcopenshell.api.unit.assign_unit(f)
+ctx = ifcopenshell.api.context.add_context(f, context_type="Model")
+body = ifcopenshell.api.context.add_context(f, context_type="Model", context_identifier="Body", target_view="MODEL_VIEW", parent=ctx)
+def box(cls, x, y, rot):
+    e = ifcopenshell.api.root.create_entity(f, ifc_class=cls)
+    r = ifcopenshell.api.geometry.add_wall_representation(f, context=body, length=5, height=3, thickness=0.3)
+    ifcopenshell.api.geometry.assign_representation(f, product=e, representation=r)
+    m = np.eye(4); m[0, 3] = x; m[1, 3] = y
+    if rot: m[:3, :3] = [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    ifcopenshell.api.geometry.edit_object_placement(f, product=e, matrix=m)
+    return e
+wall = box("IfcWall", 0, 0, False)
+pipes = [box("IfcPipeSegment", 2, -1, True), box("IfcPipeSegment", 20, 20, False)]
+len(find_clashes(f, pipes, [wall]))
+`);
+if (clashes !== 1) throw new Error(`Clash check found ${clashes} clashes, expected 1`);
+console.log("OK: the engine works inside Pyodide (incl. Excel/CSV and clash check)");
