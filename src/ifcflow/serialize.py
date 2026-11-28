@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Turn node results into JSON for the editor and the CLI.
+
+IFC objects can't be sent as JSON, so we send a short description instead
+(for elements: GlobalId, class and name, which the 3D view uses for highlighting).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import ifcopenshell
+
+from ifcflow.core.engine import NodeResult
+
+MAX_ITEMS = 200  # long lists are cut so the editor stays fast
+
+
+def to_json(value: Any, depth: int = 0) -> Any:
+    """Convert any node output into JSON-compatible data."""
+    if value is None or isinstance(value, str | int | float | bool):
+        return value
+    if isinstance(value, ifcopenshell.file):
+        return {"kind": "ifc_file", "schema": value.schema}
+    if isinstance(value, ifcopenshell.entity_instance):
+        return {
+            "kind": "element",
+            "id": value.id(),
+            "ifc_class": value.is_a(),
+            "global_id": getattr(value, "GlobalId", None),
+            "name": getattr(value, "Name", None),
+        }
+    if depth > 10:
+        return "…"
+    if isinstance(value, dict):
+        return {str(k): to_json(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, list | tuple | set):
+        items = list(value)
+        data = [to_json(v, depth + 1) for v in items[:MAX_ITEMS]]
+        if len(items) > MAX_ITEMS:
+            data.append(f"… {len(items) - MAX_ITEMS} more")
+        return data
+    return repr(value)
+
+
+def result_to_json(result: NodeResult) -> dict[str, Any]:
+    """JSON form of one node result."""
+    return {
+        "status": result.status,
+        "error": result.error,
+        "duration_ms": result.duration_ms,
+        "cached": result.cached,
+        "outputs": {name: to_json(value) for name, value in result.outputs.items()},
+    }
