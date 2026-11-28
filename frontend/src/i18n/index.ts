@@ -7,6 +7,14 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  tabIfc: "IFC",
+  tabData: "Data",
+  tabParams: "Params",
+  tabMath: "Math",
+  tabLists: "Lists",
+  tabScript: "Script",
+  tabAdvanced: "Advanced",
+  filterTools: "Filter tools…",
   newGraph: "New",
   shareLink: "Copy link",
   linkCopied: "Link copied. The graph is inside the link, nothing is stored on a server.",
@@ -44,6 +52,14 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  tabIfc: "IFC",
+  tabData: "Daten",
+  tabParams: "Parameter",
+  tabMath: "Mathe",
+  tabLists: "Listen",
+  tabScript: "Script",
+  tabAdvanced: "Erweitert",
+  filterTools: "Werkzeuge filtern…",
   newGraph: "Neu",
   shareLink: "Link kopieren",
   linkCopied: "Link kopiert. Der Graph steckt im Link, nichts wird auf einem Server gespeichert.",
@@ -80,6 +96,14 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  tabIfc: "IFC",
+  tabData: "Données",
+  tabParams: "Paramètres",
+  tabMath: "Maths",
+  tabLists: "Listes",
+  tabScript: "Script",
+  tabAdvanced: "Avancé",
+  filterTools: "Filtrer les outils…",
   newGraph: "Nouveau",
   shareLink: "Copier le lien",
   linkCopied: "Lien copié. Le graphe est dans le lien, rien n'est stocké sur un serveur.",

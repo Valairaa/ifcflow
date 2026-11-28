@@ -7,6 +7,7 @@
 // When opened from a wire, only nodes with a compatible port are shown.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isCompatible } from "../api";
+import { isAdvanced } from "../library";
 import type { NodeSpec } from "../types";
 
 /** Set when the search was opened by dropping a wire. */
@@ -91,6 +92,8 @@ function rankSpecs(specs: NodeSpec[], query: string, filter: WireFilter | null):
   const scored: { spec: NodeSpec; score: number }[] = [];
   for (const spec of specs) {
     if (filter && !hasCompatiblePort(spec, filter)) continue;
+    // Keep it simple: the ~650 advanced IfcOpenShell nodes only show up when typing.
+    if (!q && isAdvanced(spec)) continue;
     const label = spec.label.toLowerCase();
     const haystack = `${spec.type_id} ${spec.category} ${spec.description}`.toLowerCase();
     let score: number;
@@ -100,7 +103,7 @@ function rankSpecs(specs: NodeSpec[], query: string, filter: WireFilter | null):
     else if (spec.type_id.toLowerCase().includes(q)) score = 2;
     else if (haystack.includes(q)) score = 1;
     else continue;
-    if (!spec.category.startsWith("IfcOpenShell")) score += 0.5;
+    if (!isAdvanced(spec)) score += 0.5;
     scored.push({ spec, score });
   }
   scored.sort((a, b) => b.score - a.score || a.spec.label.localeCompare(b.spec.label));

@@ -35,6 +35,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
+import Ribbon, { DRAG_TYPE } from "./components/Ribbon";
 import { downloadFile } from "./download";
 import { listenToHost, notifyHost, type EmbedHandlers } from "./embed";
 import packageInfo from "../package.json";
@@ -96,6 +97,7 @@ function Editor() {
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
   const shiftDown = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const canvasRef = useRef<HTMLElement>(null);
   const runCounter = useRef(0);
 
   // Always-current copy of the graph for callbacks (avoids stale closures).
@@ -262,18 +264,24 @@ function Editor() {
   };
 
   // --- Editing ----------------------------------------------------------------------
-  const addNode = (spec: NodeSpec) => {
-    if (!search) return;
+  /** Place a new node on the canvas (from the toolbar, a drop or the quick search). */
+  const addNodeAt = (spec: NodeSpec, position: { x: number; y: number }): FlowNode => {
     remember();
     const node: FlowNode = {
       id: newId(),
       type: "ifc",
-      position: search.flow,
+      position,
       selected: true,
       data: { spec, values: {}, enabled: true },
     };
     setNodes((ns) => [...ns.map((n) => ({ ...n, selected: false })), node]);
-    // Opened from a wire? Then connect the new node to it.
+    return node;
+  };
+
+  /** Quick search result picked. If it was opened from a wire, connect the new node. */
+  const addNodeFromSearch = (spec: NodeSpec) => {
+    if (!search) return;
+    const node = addNodeAt(spec, search.flow);
     const { filter, fromNode, fromPort } = search;
     if (filter && fromNode && fromPort) {
       const port = firstCompatiblePort(spec, filter);
@@ -281,6 +289,34 @@ function Editor() {
       if (port && filter.from === "target") connect(node.id, port, fromNode, fromPort, [node]);
     }
     setSearch(null);
+  };
+
+  /**
+   * Toolbar click: put the node in the middle of the visible canvas. Each
+   * further click moves a bit down-right, so new nodes don't hide each other.
+   */
+  const clickCount = useRef(0);
+  const addNodeInView = (spec: NodeSpec) => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const step = (clickCount.current++ % 8) * 30;
+    const center = screenToFlowPosition({
+      x: rect.left + rect.width / 2 - 90 + step,
+      y: rect.top + rect.height / 3 + step,
+    });
+    addNodeAt(spec, center);
+  };
+
+  /** Drop on the canvas: a tool from the toolbar, or files from the computer. */
+  const onCanvasDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    const typeId = e.dataTransfer.getData(DRAG_TYPE);
+    const spec = typeId ? specMap.get(typeId) : undefined;
+    if (spec) {
+      addNodeAt(spec, screenToFlowPosition({ x: e.clientX - 90, y: e.clientY - 15 }));
+    } else if (e.dataTransfer.files.length) {
+      void uploadFiles(e.dataTransfer.files);
+    }
   };
 
   const setValue = useCallback(
@@ -600,15 +636,25 @@ function Editor() {
           </span>
         </header>
 
+        <Ribbon
+          specs={specs}
+          labelOf={(spec) => spec.label}
+          descriptionOf={(spec) => spec.description}
+          tabLabel={(group) => t(group.label)}
+          filterPlaceholder={t("filterTools")}
+          onAdd={addNodeInView}
+        />
+
         <div className="workspace-row">
           <main
+            ref={canvasRef}
             className="canvas"
             onDoubleClick={onDoubleClick}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
+            onDragOver={(e) => {
               e.preventDefault();
-              if (e.dataTransfer.files.length) void uploadFiles(e.dataTransfer.files);
+              e.dataTransfer.dropEffect = "copy";
             }}
+            onDrop={onCanvasDrop}
           >
             <ReactFlow
               nodes={nodes}
@@ -640,7 +686,7 @@ function Editor() {
                 filter={search.filter}
                 placeholder={t("searchPlaceholder")}
                 noResults={t("noResults")}
-                onPick={addNode}
+                onPick={addNodeFromSearch}
                 onClose={() => setSearch(null)}
               />
             )}
