@@ -7,6 +7,10 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  modeSimple: "Simple",
+  modePro: "Professional",
+  modeSimpleHint: "The basic tools, small nodes. Ideal to get started.",
+  modeProHint: "All tools: Python scripts, lists/data trees and ~650 IfcOpenShell functions.",
   codeWarningTitle: "This graph contains {n} Python script(s) from another source.",
   codeWarningText:
     "Scripts can read your models and files in this browser and send them elsewhere. They are switched off. Only enable them if you trust the source.",
@@ -57,6 +61,11 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  modeSimple: "Einfach",
+  modePro: "Profi",
+  modeSimpleHint: "Die Grundwerkzeuge, kompakte Nodes. Ideal für den Einstieg.",
+  modeProHint:
+    "Alle Werkzeuge: Python-Scripts, Listen/Datenbäume und ~650 IfcOpenShell-Funktionen.",
   codeWarningTitle: "Dieser Graph enthält {n} Python-Script(s) aus einer fremden Quelle.",
   codeWarningText:
     "Scripts können deine Modelle und Dateien in diesem Browser lesen und weitersenden. Sie sind ausgeschaltet. Nur aktivieren, wenn du der Quelle vertraust.",
@@ -106,6 +115,10 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  modeSimple: "Simple",
+  modePro: "Expert",
+  modeSimpleHint: "Les outils de base, nœuds compacts. Idéal pour débuter.",
+  modeProHint: "Tous les outils : scripts Python, listes/arbres et ~650 fonctions IfcOpenShell.",
   codeWarningTitle: "Ce graphe contient {n} script(s) Python d'une source externe.",
   codeWarningText:
     "Les scripts peuvent lire vos modèles et fichiers dans ce navigateur et les envoyer ailleurs. Ils sont désactivés. Activez-les seulement si vous faites confiance à la source.",

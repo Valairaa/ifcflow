@@ -14,7 +14,7 @@
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { memo, useRef } from "react";
+import { memo, useRef, useState } from "react";
 import type { FlowNode } from "../api";
 import type { PortSpec } from "../types";
 import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
@@ -22,7 +22,8 @@ import { groupOf, iconOf } from "../library";
 import { useEditor } from "./EditorContext";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
-  const { setValue, connectedInputs, results, lang } = useEditor();
+  const { setValue, connectedInputs, results, lang, mode } = useEditor();
+  const [showAll, setShowAll] = useState(false);
   const { spec, values, enabled } = data;
   const result = results[id];
   const connected = connectedInputs.get(id) ?? new Set<string>();
@@ -47,7 +48,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       </div>
 
       <div className="flow-node-body">
-        {spec.inputs.map((port) => (
+        {visibleInputs(spec.inputs, mode, showAll, values, connected).map((port) => (
           <div className="port-row" key={port.name}>
             <Handle
               type="target"
@@ -67,6 +68,13 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
             )}
           </div>
         ))}
+
+        {hiddenCount(spec.inputs, mode, showAll, values, connected) > 0 && (
+          <button className="more-inputs nodrag" onClick={() => setShowAll(true)}>
+            ⋯ {hiddenCount(spec.inputs, mode, showAll, values, connected)}{" "}
+            {lang === "de" ? "Optionen" : "options"}
+          </button>
+        )}
 
         {spec.outputs.map((port) => (
           <div className="port-row output" key={port.name}>
@@ -96,6 +104,25 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       )}
     </div>
   );
+}
+
+/**
+ * Simple mode keeps nodes small: optional inputs that are not connected and
+ * still have their default are folded away behind "⋯ N options".
+ */
+function visibleInputs(
+  inputs: PortSpec[],
+  mode: string,
+  showAll: boolean,
+  values: Record<string, unknown>,
+  connected: Set<string>,
+): PortSpec[] {
+  if (mode === "pro" || showAll) return inputs;
+  return inputs.filter((p) => !p.optional || connected.has(p.name) || values[p.name] != null);
+}
+
+function hiddenCount(...args: Parameters<typeof visibleInputs>): number {
+  return args[0].length - visibleInputs(...args).length;
 }
 
 /** "(12)" after an output that holds a list, like the item count in Grasshopper. */

@@ -7,7 +7,7 @@
 // When opened from a wire, only nodes with a compatible port are shown.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isCompatible } from "../api";
-import { iconOf, isAdvanced } from "../library";
+import { iconOf, isAdvanced, isAvailable, type Mode } from "../library";
 import type { NodeSpec } from "../types";
 
 /** Set when the search was opened by dropping a wire. */
@@ -24,6 +24,7 @@ interface Props {
   placeholder: string;
   noResults: string;
   labelOf: (spec: NodeSpec) => string;
+  mode: Mode;
   onPick: (spec: NodeSpec) => void;
   onClose: () => void;
 }
@@ -40,8 +41,8 @@ export default function NodeSearch(props: Props) {
 
   const { labelOf } = props;
   const matches = useMemo(
-    () => rankSpecs(specs, query, filter, labelOf),
-    [specs, query, filter, labelOf],
+    () => rankSpecs(specs, query, filter, labelOf, props.mode),
+    [specs, query, filter, labelOf, props.mode],
   );
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -99,6 +100,7 @@ function rankSpecs(
   query: string,
   filter: WireFilter | null,
   labelOf: (spec: NodeSpec) => string,
+  mode: Mode,
 ): NodeSpec[] {
   const q = query.trim().toLowerCase();
   const scored: { spec: NodeSpec; score: number }[] = [];
@@ -106,6 +108,7 @@ function rankSpecs(
     if (filter && !hasCompatiblePort(spec, filter)) continue;
     // Keep it simple: the ~650 advanced IfcOpenShell nodes only show up when typing.
     if (!q && isAdvanced(spec)) continue;
+    if (!isAvailable(spec, mode)) continue; // simple mode: basic tools only
     // Search the translated AND the English name, so "wand" and "wall" both work.
     const label = `${labelOf(spec)} ${spec.label}`.toLowerCase();
     const haystack = `${spec.type_id} ${spec.category} ${spec.description}`.toLowerCase();

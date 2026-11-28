@@ -10,8 +10,13 @@
 import type { NodeSpec } from "./types";
 import type { TranslationKey } from "./i18n";
 
+/** "simple" = beginner mode with the basic tools, "pro" = everything. */
+export type Mode = "simple" | "pro";
+
 export interface ToolGroup {
   id: string;
+  /** Only shown in professional mode. */
+  proOnly?: boolean;
   label: TranslationKey; // tab name (translated)
   icon: string;
   color: string; // used for the tab and the node header
@@ -37,7 +42,14 @@ export const TOOL_GROUPS: ToolGroup[] = [
   { id: "params", label: "tabParams", icon: "🎚", color: "#1e88e5", categories: ["Params"] },
   { id: "math", label: "tabMath", icon: "∑", color: "#5e35b1", categories: ["Math"] },
   { id: "lists", label: "tabLists", icon: "☰", color: "#6d4c41", categories: ["Lists"] },
-  { id: "script", label: "tabScript", icon: "⌨", color: "#455a64", categories: ["Script"] },
+  {
+    id: "script",
+    label: "tabScript",
+    icon: "⌨",
+    color: "#455a64",
+    categories: ["Script"],
+    proOnly: true,
+  },
 ];
 
 /** Tab for the ~650 generated IfcOpenShell nodes (for advanced users). */
@@ -47,7 +59,30 @@ export const ADVANCED_GROUP: ToolGroup = {
   icon: "⚙",
   color: "#757575",
   categories: [],
+  proOnly: true,
 };
+
+/** Single nodes that only professional mode offers (their tab stays visible). */
+const PRO_NODES = new Set([
+  "ifc.get_psets",
+  "ifc.global_ids",
+  "data.read_json",
+  "data.write_json",
+  "data.list_files",
+  "list.flatten",
+  "list.graft",
+]);
+
+/** Is this node offered in the given mode? */
+export function isAvailable(spec: NodeSpec, mode: Mode): boolean {
+  if (mode === "pro") return true;
+  return !PRO_NODES.has(spec.type_id) && !groupOf(spec).proOnly;
+}
+
+/** Tabs shown in the given mode. */
+export function groupsFor(mode: Mode): ToolGroup[] {
+  return [...TOOL_GROUPS, ADVANCED_GROUP].filter((g) => mode === "pro" || !g.proOnly);
+}
 
 /** Symbols for single nodes. Nodes without an entry use their tab's symbol. */
 export const NODE_ICONS: Record<string, string> = {

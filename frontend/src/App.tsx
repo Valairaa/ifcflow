@@ -52,6 +52,7 @@ import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
 import { nodeDescription, nodeLabel } from "./i18n/nodes";
+import type { Mode } from "./library";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 
@@ -91,6 +92,14 @@ function quarantine(nodes: FlowNode[]): FlowNode[] {
 function Editor() {
   // --- State ------------------------------------------------------------------
   const [lang, setLang] = useState<Language>(detectLanguage);
+  // Beginners start in simple mode; the choice is remembered in this browser.
+  const [mode, setMode] = useState<Mode>(() =>
+    localStorage.getItem("ifcflow.mode") === "pro" ? "pro" : "simple",
+  );
+  const changeMode = (next: Mode) => {
+    setMode(next);
+    localStorage.setItem("ifcflow.mode", next);
+  };
   const t = (key: TranslationKey) => languages[lang][key];
   const [specs, setSpecs] = useState<NodeSpec[]>([]);
   const specMap = useMemo(() => new Map(specs.map((s) => [s.type_id, s])), [specs]);
@@ -621,8 +630,8 @@ function Editor() {
     [refreshFiles, runNow],
   );
   const context = useMemo(
-    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile, lang }),
-    [setValue, connectedInputs, results, fileNames, pickFile, lang],
+    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile, lang, mode }),
+    [setValue, connectedInputs, results, fileNames, pickFile, lang, mode],
   );
 
   // --- Render ------------------------------------------------------------------------------
@@ -631,6 +640,20 @@ function Editor() {
       <div className="app">
         <header className="toolbar">
           <strong className="logo">IfcFlow</strong>
+          <div className="mode-switch" role="radiogroup" aria-label="Mode">
+            {(["simple", "pro"] as const).map((m) => (
+              <button
+                key={m}
+                role="radio"
+                aria-checked={mode === m}
+                className={mode === m ? "active" : ""}
+                title={t(m === "simple" ? "modeSimpleHint" : "modeProHint")}
+                onClick={() => changeMode(m)}
+              >
+                {t(m === "simple" ? "modeSimple" : "modePro")}
+              </button>
+            ))}
+          </div>
           <button onClick={runNow} disabled={specs.length === 0}>
             ▶ {t("run")}
           </button>
@@ -682,6 +705,7 @@ function Editor() {
 
         <Ribbon
           specs={specs}
+          mode={mode}
           labelOf={(spec) => nodeLabel(spec, lang)}
           descriptionOf={(spec) => nodeDescription(spec, lang)}
           tabLabel={(group) => t(group.label)}
@@ -742,6 +766,7 @@ function Editor() {
                 placeholder={t("searchPlaceholder")}
                 noResults={t("noResults")}
                 labelOf={(spec) => nodeLabel(spec, lang)}
+                mode={mode}
                 onPick={addNodeFromSearch}
                 onClose={() => setSearch(null)}
               />

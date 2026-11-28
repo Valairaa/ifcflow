@@ -12,7 +12,15 @@
 // Click a tool to place it in the middle of the canvas, or drag it to where
 // you want it. Hover a tool to read what it does.
 import { useMemo, useState } from "react";
-import { ADVANCED_GROUP, TOOL_GROUPS, iconOf, nodesOfGroup, type ToolGroup } from "../library";
+import {
+  TOOL_GROUPS,
+  groupsFor,
+  iconOf,
+  isAvailable,
+  nodesOfGroup,
+  type Mode,
+  type ToolGroup,
+} from "../library";
 import type { NodeSpec } from "../types";
 
 /** Data type used when a tool is dragged onto the canvas. */
@@ -20,6 +28,7 @@ export const DRAG_TYPE = "application/x-ifcflow-node";
 
 interface Props {
   specs: NodeSpec[];
+  mode: Mode;
   labelOf: (spec: NodeSpec) => string;
   descriptionOf: (spec: NodeSpec) => string;
   tabLabel: (group: ToolGroup) => string;
@@ -31,11 +40,14 @@ export default function Ribbon(props: Props) {
   const { specs, labelOf, descriptionOf, tabLabel, onAdd } = props;
   const [active, setActive] = useState(TOOL_GROUPS[0].id);
   const [filter, setFilter] = useState("");
-  const groups = [...TOOL_GROUPS, ADVANCED_GROUP];
+  const groups = groupsFor(props.mode);
   const group = groups.find((g) => g.id === active) ?? TOOL_GROUPS[0];
 
   const sections = useMemo(() => {
-    const all = nodesOfGroup(specs, group);
+    const all = nodesOfGroup(
+      specs.filter((s) => isAvailable(s, props.mode)),
+      group,
+    );
     const q = filter.trim().toLowerCase();
     if (!q) return all;
     return all
@@ -47,7 +59,7 @@ export default function Ribbon(props: Props) {
         return [name, hits] as [string, NodeSpec[]];
       })
       .filter(([, list]) => list.length > 0);
-  }, [specs, group, filter]);
+  }, [specs, group, filter, props.mode]);
 
   return (
     <nav className="ribbon">

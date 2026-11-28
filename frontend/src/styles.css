@@ -394,3 +394,31 @@ body,
 .security-banner span {
   flex: 1;
 }
+
+/* --- Simple / professional switch ------------------------------------------------ */
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid #bbb;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.mode-switch button {
+  padding: 3px 12px;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+}
+.mode-switch button.active {
+  background: #1e88e5;
+  color: #fff;
+}
+.more-inputs {
+  display: block;
+  margin: 2px 12px;
+  padding: 0;
+  font-size: 11px;
+  color: #1e88e5;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
