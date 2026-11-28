@@ -17,6 +17,8 @@ export default defineConfig({
   base: "./",
   worker: { format: "es" },
   server: {
+    // the start screen bundles the example graphs from ../examples
+    fs: { allow: [".."] },
     proxy: {
       "/api": "http://127.0.0.1:8000",
     },

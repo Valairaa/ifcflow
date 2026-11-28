@@ -7,6 +7,20 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  welcomeTitle: "Welcome to IfcFlow: connect tools instead of writing code",
+  step1: "Drag a tool from the bar above onto the canvas, e.g. 🏢 IFC → 📂 Load IFC.",
+  step2: "On the node, click 📂 and choose your .ifc file (it stays on your computer).",
+  step3:
+    "Drag from an output (right ●) to an input (left ●) of the next tool, e.g. Select Elements. The result updates automatically.",
+  examplesTitle: "Or start with an example",
+  exExcelTitle: "IFC → Excel",
+  exExcelText: "List all walls with their properties and export them as an Excel file.",
+  exClashTitle: "Clash check",
+  exClashText: "Find pipes that go through walls, with a clash list for Excel.",
+  exRulesTitle: "Rules from a table",
+  exRulesText: "Write property sets with if-then rules, no code needed.",
+  exWallsTitle: "Create walls",
+  exWallsText: "Make a new model, add walls and set properties.",
   tablePasted: "Table pasted from the clipboard, rows",
   modeSimple: "Simple",
   modePro: "Professional",
@@ -62,6 +76,20 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  welcomeTitle: "Willkommen bei IfcFlow: Werkzeuge verbinden statt programmieren",
+  step1: "Ziehe ein Werkzeug aus der Leiste oben auf die Fläche, z.B. 🏢 IFC → 📂 IFC laden.",
+  step2: "Klicke am Node auf 📂 und wähle deine .ifc-Datei (sie bleibt auf deinem Computer).",
+  step3:
+    "Ziehe von einem Ausgang (rechts ●) zu einem Eingang (links ●) des nächsten Werkzeugs, z.B. Elemente auswählen. Das Ergebnis aktualisiert sich automatisch.",
+  examplesTitle: "Oder starte mit einem Beispiel",
+  exExcelTitle: "IFC → Excel",
+  exExcelText: "Alle Wände mit ihren Eigenschaften auflisten und als Excel-Datei exportieren.",
+  exClashTitle: "Kollisionsprüfung",
+  exClashText: "Leitungen finden, die durch Wände gehen, mit Kollisionsliste für Excel.",
+  exRulesTitle: "Regeln aus einer Tabelle",
+  exRulesText: "Psets mit Wenn-dann-Regeln schreiben, ganz ohne Code.",
+  exWallsTitle: "Wände erstellen",
+  exWallsText: "Neues Modell anlegen, Wände hinzufügen und Eigenschaften setzen.",
   tablePasted: "Tabelle aus der Zwischenablage eingefügt, Zeilen",
   modeSimple: "Einfach",
   modePro: "Profi",
@@ -117,6 +145,21 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  welcomeTitle: "Bienvenue dans IfcFlow : reliez des outils au lieu de coder",
+  step1: "Glissez un outil de la barre du haut sur le canevas, p.ex. 🏢 IFC → 📂 Charger IFC.",
+  step2:
+    "Sur le nœud, cliquez 📂 et choisissez votre fichier .ifc (il reste sur votre ordinateur).",
+  step3:
+    "Tirez d'une sortie (● à droite) vers une entrée (● à gauche) de l'outil suivant, p.ex. Sélectionner. Le résultat se met à jour tout seul.",
+  examplesTitle: "Ou commencez avec un exemple",
+  exExcelTitle: "IFC → Excel",
+  exExcelText: "Lister tous les murs avec leurs propriétés et les exporter en Excel.",
+  exClashTitle: "Détection de conflits",
+  exClashText: "Trouver les conduites qui traversent des murs, avec liste pour Excel.",
+  exRulesTitle: "Règles depuis un tableau",
+  exRulesText: "Écrire des Psets avec des règles si-alors, sans code.",
+  exWallsTitle: "Créer des murs",
+  exWallsText: "Créer un modèle, ajouter des murs et définir des propriétés.",
   tablePasted: "Tableau collé depuis le presse-papiers, lignes",
   modeSimple: "Simple",
   modePro: "Expert",

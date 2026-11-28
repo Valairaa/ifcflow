@@ -35,6 +35,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
+import StartScreen from "./components/StartScreen";
+import { SAMPLE_MODEL, type Example } from "./examples";
 import Ribbon, { DRAG_TYPE } from "./components/Ribbon";
 import { downloadFile } from "./download";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "./tsv";
@@ -430,6 +432,17 @@ function Editor() {
     void fitView({ nodes: quarantinedNodes.map((n) => ({ id: n.id })), duration: 300 });
   };
 
+  /** Start screen: open an example (ours, so it is trusted) with the sample model. */
+  const openExample = async (example: Example) => {
+    if (example.needsSampleModel) {
+      const bytes = new Uint8Array(await (await fetch(SAMPLE_MODEL.url)).arrayBuffer());
+      await engine.writeFile(SAMPLE_MODEL.name, bytes);
+      await refreshFiles();
+    }
+    loadGraph(example.graph, { trusted: true });
+    window.setTimeout(() => void fitView({ duration: 300 }), 50);
+  };
+
   const newGraph = () => {
     remember(); // "New" can be undone with Ctrl+Z
     setNodes([]);
@@ -773,7 +786,9 @@ function Editor() {
               <Controls />
               <MiniMap pannable zoomable />
             </ReactFlow>
-            {nodes.length === 0 && <div className="empty-hint">{t("emptyHint")}</div>}
+            {nodes.length === 0 && specs.length > 0 && (
+              <StartScreen t={t} onOpenExample={(example) => void openExample(example)} />
+            )}
             {search && (
               <NodeSearch
                 specs={specs}
