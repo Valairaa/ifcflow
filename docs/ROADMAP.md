@@ -1,0 +1,37 @@
+# Roadmap
+
+Work top to bottom. Each item should become its own commit.
+
+## MVP: before the repository goes public
+
+- [x] Core engine: topological run, caching, errors per node
+- [x] Lists / data trees: item/list access, longest list, Flatten, Graft, Filter
+- [x] Node generator for all IfcOpenShell `api` + `util` functions
+- [x] Hand-written core nodes: Load/New/Save IFC, Select, Get/Set Property
+- [x] Engine in the browser (Pyodide), optional local server
+- [x] Import/export: CSV, Excel, JSON, IFC; Match Table ↔ Elements; Link Document
+- [x] Graph download/upload, autosave, share link, clipboard
+- [x] Embedding API (iframe + postMessage)
+- [ ] **Try it in a real browser** with real models (Chrome, Firefox, Safari)
+- [ ] Group nodes in the search by category; show the description on hover
+- [ ] **3D preview**: render the model and highlight elements of the selected
+      node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
+- [ ] glTF export node
+- [ ] IDS check node (`ifctester`, pure Python, works in Pyodide)
+- [ ] IFC2X3: "Owner History" node so new elements can be created
+- [ ] Copy-on-write for model edits (today edits change the loaded model in place)
+- [ ] 5–10 example graphs covering typical BIM tasks (with a small sample IFC)
+- [ ] Translate node names and descriptions (DE/FR), not only the UI
+- [ ] Legal check of LICENSE/CLA/COMMERCIAL by a lawyer; set the contact address
+- [ ] Set up CLA Assistant on GitHub; make the repository public
+
+## After the MVP
+
+- [ ] Work through [IFCOPENSHELL_COVERAGE.md](IFCOPENSHELL_COVERAGE.md) module by
+      module: test generated nodes, write friendly versions of popular ones
+- [ ] Group / cluster nodes (save a sub-graph as a reusable node, as a file)
+- [ ] Startup speed: generate nodes lazily, cache Pyodide packages offline (service worker)
+- [ ] Progress and cancel for long runs
+- [ ] Node packages that users can download/upload (plugins for the browser)
+- [ ] "Bundle" download: graph + workspace files as one .zip
+- [ ] Publish to PyPI (`pip install ifcflow`)

@@ -3,8 +3,13 @@
 **Visual node-based programming for IFC, powered by [IfcOpenShell](https://ifcopenshell.org).**
 
 Build BIM workflows by connecting nodes instead of writing scripts: select
-elements, read and write properties, check and export models. It runs
-standalone in the browser, so you don't need Blender or Rhino.
+elements, read and write properties, combine IFC with Excel and documents,
+and export the results. You don't need Blender or Rhino.
+
+**Everything runs on your own computer.** The editor loads Python and
+IfcOpenShell into the browser as WebAssembly. Your models never leave your
+machine, and the website hosting IfcFlow only serves static files. That
+makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md)).
 
 > **Status:** pre-alpha, under active development. Not ready for production use.
 
@@ -22,6 +27,10 @@ standalone in the browser, so you don't need Blender or Rhino.
   longest-list matching, Flatten, Graft, Filter
 - **Incremental computation**: only the parts that changed are recomputed,
   and errors are shown on the node that failed
+- **Import / export**: IFC, Excel (.xlsx), CSV, JSON; match table rows to
+  elements by GlobalId or property; link PDFs and drawings as document references
+- **No account needed**: autosave, download/upload graphs, share a graph as
+  a link, copy/paste nodes between tabs
 - **Headless mode**: run graphs from the command line or in CI
 - **Plugins**: add your own nodes as a separate Python package
 - **Graphs saved as plain JSON**, so you can version them with Git
@@ -29,26 +38,30 @@ standalone in the browser, so you don't need Blender or Rhino.
 
 ## Quick start
 
-You need Python ≥ 3.11 and Node.js ≥ 20. [uv](https://docs.astral.sh/uv/) is recommended.
+You need Node.js ≥ 20, Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-# 1. Backend (Python engine + local server)
-uv venv && uv pip install -e ".[server,dev]"
-uv run ifcflow serve            # http://127.0.0.1:8000
-
-# 2. Editor (second terminal)
+# Editor (Python runs in the browser, no backend needed)
 cd frontend
 npm install
 npm run dev                     # open http://localhost:5173
 ```
 
-Without the editor:
+The first start downloads Pyodide and IfcOpenShell (about 30 MB). After
+that, the browser caches them.
+
+Python package, tests and headless mode:
 
 ```bash
+uv venv && uv pip install -e ".[dev]"
+uv run pytest
 uv run ifcflow run examples/create_walls.json
 uv run ifcflow run examples/external_walls.json --set load.path=my_model.ifc
 uv run ifcflow nodes --search pset
 ```
+
+Optional local server (instead of the browser engine): run `uv run ifcflow serve`,
+then open the editor with `http://localhost:5173/?engine=server`.
 
 ## Project layout
 
@@ -56,10 +69,12 @@ uv run ifcflow nodes --search pset
 src/ifcflow/
   core/          engine, graph model, node base class, list matching (no IFC code)
   nodes/         built-in nodes + generator for IfcOpenShell nodes
-  server/        local HTTP API for the editor (FastAPI)
+  server/        optional local HTTP API (FastAPI)
+  web.py         bridge for the in-browser engine (Pyodide)
+  tables.py      CSV / Excel / JSON tables
   introspect.py  reads IfcOpenShell function signatures
   cli.py         `ifcflow` command
-frontend/        browser editor (React + React Flow + TypeScript)
+frontend/        browser editor (React + React Flow + TypeScript, Pyodide worker)
 examples/        example graphs
 tools/           developer scripts (e.g. IfcOpenShell coverage list)
 docs/            architecture, roadmap, coverage
@@ -67,7 +82,7 @@ tests/           pytest tests
 ```
 
 More: [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) ·
-[Contributing](CONTRIBUTING.md)
+[Embedding](docs/EMBEDDING.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 

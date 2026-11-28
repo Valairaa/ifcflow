@@ -1,0 +1,101 @@
+# Architecture
+
+## The big picture
+
+```
+┌───────────────────────── user's browser ─────────────────────────┐
+│                                                                  │
+│  Editor (React + React Flow)          Web Worker (Pyodide)       │
+│  ┌───────────────────────────┐        ┌───────────────────────┐  │
+│  │ canvas, search, files,    │ JSON   │ Python 3.13 (WASM)    │  │
+│  │ undo, autosave, share link├───────►│ ifcflow engine        │  │
+│  │                           │◄───────┤ IfcOpenShell (WASM)   │  │
+│  └───────────────────────────┘        │ /workspace (files)    │  │
+│                                       └───────────────────────┘  │
+└──────────────────────────────────────────────────────────────────┘
+          ▲ static files only (HTML, JS, wheels)
+          │
+   any web host / bimvibe / GitHub Pages        (no computation here)
+```
+
+The **same Python engine** also runs:
+
+- on the command line: `ifcflow run graph.json` (headless, CI)
+- behind a local server: `ifcflow serve` + editor with `?engine=server`
+  (development, or very large models on a strong local machine)
+
+## Folders and responsibilities
+
+| Part | Responsibility | Depends on |
+|---|---|---|
+| `core/` | graph model, node base class, registry, engine, list matching | nothing (pure Python) |
+| `nodes/` | the node library (hand-written + generated) | core, IfcOpenShell |
+| `introspect.py` | reads IfcOpenShell signatures/docstrings | IfcOpenShell |
+| `tables.py`, `workspace.py` | CSV/Excel/JSON and file locations | openpyxl (optional) |
+| `web.py` | JSON bridge for the browser worker | core, nodes |
+| `server/` | optional HTTP API | FastAPI |
+| `frontend/src/engine/` | starts the worker, `EngineClient` interface | Pyodide |
+| `frontend/src/` | editor UI | React Flow |
+
+## How a run works
+
+1. The editor converts the canvas to **graph JSON** (`api.ts → toGraphJson`).
+   It's the same format as the saved files.
+2. The engine sorts the nodes topologically. Wires must not form loops.
+3. For each node it collects the inputs (wire or typed value), then builds a
+   **fingerprint** (node type + values + upstream fingerprints + file change
+   times). If the fingerprint is unchanged, the cached result is reused.
+   Nodes with side effects (save, edit model, script) always run.
+4. Inputs with **item access** that receive a list run the node once per item
+   (**longest-list matching**, recursive for nested lists = data trees).
+   Outputs marked `passthrough` (e.g. the IFC file) stay a single value.
+5. Errors are stored on the node. Downstream nodes become `skipped`, and
+   independent branches still run.
+
+## Nodes
+
+- **Hand-written** (`nodes/*.py`): friendly names, defaults and help.
+- **Generated** (`nodes/generated.py`): one node per IfcOpenShell `api`/`util`
+  function. Port types come from the type hints, `Literal[...]` becomes a
+  dropdown, and api nodes pass the `file` through for chaining.
+  Coverage: [IFCOPENSHELL_COVERAGE.md](IFCOPENSHELL_COVERAGE.md).
+- **Plugins**: separate packages with the entry point group `ifcflow.nodes`.
+
+`type_id`s are permanent: saved graphs reference them.
+
+## Files and the workspace
+
+Input files (IFC, Excel, CSV, JSON, PDF, ...) are uploaded into the
+workspace. In the browser that's a virtual folder that only exists in the
+tab's memory. Nodes use plain file names, and export nodes write into the
+same folder. The editor lists the files there for download.
+
+## Keeping work without accounts
+
+| Way | Where it lives |
+|---|---|
+| Autosave | browser `localStorage` (same browser) |
+| Download / upload graph | `.json` file |
+| Share link | gzip + base64 in the URL **fragment** (`#g=…`), never sent to a server |
+| Copy / paste | system clipboard as JSON (between tabs and instances) |
+
+## IFC schemas
+
+IFC2X3, IFC4 and IFC4X3 are supported by IfcOpenShell. IfcFlow **never
+converts schemas silently**: Load/New IFC output the schema, and nodes that
+depend on the schema use the attribute names of the file's own schema.
+Known limitation: creating new rooted elements in IFC2X3 needs an
+IfcOwnerHistory setup (on the roadmap).
+
+## Legal notes on the design
+
+- The interaction design follows **common visual-programming conventions**
+  (as known from Grasshopper, Dynamo, Blender nodes): double-click search,
+  wire-drop search, typed coloured ports, item/list access, longest list,
+  flatten/graft. These are functional ideas, which copyright does not
+  protect. IfcFlow copies **no** code, icons, names, artwork or
+  documentation from those products. Keep it that way: draw your own
+  icons, and don't name nodes after another product's trademarked
+  components.
+- IfcOpenShell (LGPL-3.0) is used as a library and never copied.
+- No code from GPL projects (Bonsai, IfcSverchok).
