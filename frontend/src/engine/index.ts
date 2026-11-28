@@ -1,0 +1,165 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Lukas Stoeckli
+//
+// The editor talks to the Python engine only through `EngineClient`.
+// Two implementations:
+//
+//   BrowserEngine (default)  Python runs in the user's browser (Pyodide).
+//                            No server work at all -> free hosting, data stays local.
+//   HttpEngine               Python runs in `ifcflow serve` on this computer.
+//                            Useful for development: open the editor with ?engine=server
+import type { GraphJson, NodeResultJson, NodeSpec } from "../types";
+import type { WorkerRequest, WorkerResponse } from "./pyodide.worker";
+
+export interface WorkspaceFile {
+  name: string;
+  size: number;
+}
+
+export interface EngineClient {
+  listNodes(): Promise<NodeSpec[]>;
+  run(graph: GraphJson): Promise<Record<string, NodeResultJson>>;
+  writeFile(name: string, data: Uint8Array): Promise<void>;
+  readFile(name: string): Promise<Uint8Array>;
+  deleteFile(name: string): Promise<void>;
+  listFiles(): Promise<WorkspaceFile[]>;
+}
+
+// --- Configuration -------------------------------------------------------------------
+// Can be changed with URL parameters, e.g. when embedding into another website:
+//   ?engine=server            use the local Python server instead of the browser
+//   ?pyodide=https://.../     load Pyodide from your own server (self-hosting)
+export const PYODIDE_VERSION = "0.29.5"; // must match the ABI of the IfcOpenShell wheel
+const DEFAULT_PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+const DEFAULT_IFCOPENSHELL_WHEEL =
+  "https://ifcopenshell.github.io/wasm-wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl";
+
+export function createEngine(onProgress: (text: string) => void): EngineClient {
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("engine") === "server") return new HttpEngine();
+  return new BrowserEngine(onProgress, {
+    pyodideUrl: params.get("pyodide") ?? DEFAULT_PYODIDE_URL,
+    ifcopenshellWheel: params.get("ifcopenshell") ?? DEFAULT_IFCOPENSHELL_WHEEL,
+  });
+}
+
+// --- Browser engine (Pyodide in a web worker) ------------------------------------------
+
+// A worker request without its id (the id is added by `call`).
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+type Request = DistributiveOmit<WorkerRequest, "id">;
+
+export class BrowserEngine implements EngineClient {
+  private worker: Worker;
+  private nextId = 1;
+  private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  private ready: Promise<NodeSpec[]>;
+
+  constructor(
+    onProgress: (text: string) => void,
+    options: { pyodideUrl: string; ifcopenshellWheel: string },
+  ) {
+    this.worker = new Worker(new URL("./pyodide.worker.ts", import.meta.url), { type: "module" });
+    this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      const msg = event.data;
+      if ("type" in msg) return onProgress(msg.text);
+      const waiting = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      if (msg.ok) waiting?.resolve(msg.result);
+      else waiting?.reject(new Error(msg.error));
+    };
+    // The wheel of IfcFlow itself is served next to the editor (public/wheels/).
+    const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
+    this.ready = this.call({ type: "init", baseUrl, ...options }) as Promise<NodeSpec[]>;
+  }
+
+  private call(request: Request, transfer: Transferable[] = []): Promise<unknown> {
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.worker.postMessage({ ...request, id }, transfer);
+    });
+  }
+
+  listNodes() {
+    return this.ready;
+  }
+
+  async run(graph: GraphJson) {
+    await this.ready;
+    const answer = (await this.call({ type: "run", graph: JSON.stringify(graph) })) as {
+      results?: Record<string, NodeResultJson>;
+      error?: string;
+    };
+    if (answer.error) throw new Error(answer.error);
+    return answer.results ?? {};
+  }
+
+  async writeFile(name: string, data: Uint8Array) {
+    await this.ready;
+    await this.call({ type: "writeFile", name, data }, [data.buffer]);
+  }
+
+  async readFile(name: string) {
+    await this.ready;
+    return (await this.call({ type: "readFile", name })) as Uint8Array;
+  }
+
+  async deleteFile(name: string) {
+    await this.ready;
+    await this.call({ type: "deleteFile", name });
+  }
+
+  async listFiles() {
+    await this.ready;
+    return (await this.call({ type: "listFiles" })) as WorkspaceFile[];
+  }
+}
+
+// --- HTTP engine (local Python server, for development) ------------------------------------
+
+export class HttpEngine implements EngineClient {
+  constructor(private baseUrl = "") {}
+
+  private async request(path: string, init?: RequestInit): Promise<Response> {
+    const response = await fetch(`${this.baseUrl}${path}`, init);
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(body.detail ?? `Server error ${response.status}`);
+    }
+    return response;
+  }
+
+  async listNodes(): Promise<NodeSpec[]> {
+    return (await this.request("/api/nodes")).json();
+  }
+
+  async run(graph: GraphJson): Promise<Record<string, NodeResultJson>> {
+    const response = await this.request("/api/run", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(graph),
+    });
+    return (await response.json()).results;
+  }
+
+  async writeFile(name: string, data: Uint8Array) {
+    await this.request(`/api/files/${encodeURIComponent(name)}`, {
+      method: "PUT",
+      body: new Blob([new Uint8Array(data)]),
+    });
+  }
+
+  async readFile(name: string) {
+    const response = await this.request(`/api/files/${encodeURIComponent(name)}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+
+  async deleteFile(name: string) {
+    await this.request(`/api/files/${encodeURIComponent(name)}`, { method: "DELETE" });
+  }
+
+  async listFiles(): Promise<WorkspaceFile[]> {
+    return (await this.request("/api/files")).json();
+  }
+}

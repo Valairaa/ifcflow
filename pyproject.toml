@@ -23,14 +23,26 @@ classifiers = [
 dependencies = [
     # IfcOpenShell is LGPL-3.0. We only import it (no copied code), which is
     # compatible with AGPL. See THIRD_PARTY_NOTICES.md.
-    "ifcopenshell>=0.8.0",
+    # Keep the same minor version as the WebAssembly build used in the browser
+    # (frontend/src/engine/index.ts), so graphs behave the same everywhere.
+    # 0.9.x WebAssembly wheels are modular and don't load schemas yet.
+    "ifcopenshell>=0.8.5,<0.9",
 ]
 
 [project.optional-dependencies]
-# Local web server that the browser editor talks to.
+# Excel import/export (also installed automatically in the browser).
+excel = ["openpyxl>=3.1"]
+# Optional local web server (development mode, ?engine=server in the editor).
 server = ["fastapi>=0.110", "uvicorn>=0.29"]
 # Tools for developers (tests + linting).
-dev = ["pytest>=8", "ruff>=0.4", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.29"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.4",
+    "httpx>=0.27",
+    "openpyxl>=3.1",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
 
 [project.scripts]
 # Creates the `ifcflow` command (see src/ifcflow/cli.py).

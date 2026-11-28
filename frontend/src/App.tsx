@@ -32,24 +32,19 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  HttpEngine,
-  edgeFromPorts,
-  fromGraphJson,
-  isCompatible,
-  toGraphJson,
-  type EngineClient,
-  type FlowNode,
-} from "./api";
+import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
+import { createEngine } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 
-// Swap this for a Pyodide engine later; nothing else has to change.
-const engine: EngineClient = new HttpEngine();
+// Python runs in the browser by default (see engine/index.ts). Progress
+// messages while it starts are shown in the toolbar.
+let reportProgress: (text: string) => void = () => undefined;
+const engine = createEngine((text) => reportProgress(text));
 const nodeTypes = { ifc: FlowNodeView };
 const AUTO_RUN_DELAY_MS = 300;
 
@@ -77,6 +72,7 @@ function Editor() {
   const [autoRun, setAutoRun] = useState(true);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  reportProgress = setMessage;
   const [search, setSearch] = useState<SearchState | null>(null);
 
   const { screenToFlowPosition } = useReactFlow();
@@ -95,8 +91,11 @@ function Editor() {
   useEffect(() => {
     engine
       .listNodes()
-      .then(setSpecs)
-      .catch(() => setMessage(languages[detectLanguage()].backendDown));
+      .then((list) => {
+        setSpecs(list);
+        setMessage(null);
+      })
+      .catch((err) => setMessage(`${languages[detectLanguage()].backendDown} (${err.message ?? err})`));
   }, []);
 
   // --- Running ------------------------------------------------------------------

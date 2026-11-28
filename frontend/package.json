@@ -6,10 +6,14 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
+    "wheel": "cd .. && python3 tools/build_web_wheel.py",
+    "predev": "npm run wheel",
     "dev": "vite",
+    "prebuild": "npm run wheel",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:pyodide": "node scripts/pyodide-smoke.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.3.0",
@@ -20,6 +24,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "pyodide": "^0.29.5",
     "typescript": "^5.5.4",
     "vite": "^5.4.0"
   }

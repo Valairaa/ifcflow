@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Lukas Stoeckli
+//
+// Smoke test for the in-browser engine, run in Node.js (same Pyodide as the
+// browser): installs IfcOpenShell (WebAssembly) + the ifcflow wheel and runs
+// examples/create_walls.json.
+//
+//   npm run wheel && npm run test:pyodide
+import { readFile } from "node:fs/promises";
+import { loadPyodide } from "pyodide";
+
+const IFCOPENSHELL_WHEEL =
+  "https://ifcopenshell.github.io/wasm-wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl";
+
+const root = new URL("../../", import.meta.url);
+const manifest = JSON.parse(await readFile(new URL("frontend/public/wheels/manifest.json", root)));
+
+const started = Date.now();
+const py = await loadPyodide();
+await py.loadPackage(["micropip", "numpy", "shapely"]);
+
+// Put the local wheel into Pyodide's virtual file system and install it from there.
+const wheelBytes = await readFile(new URL(`frontend/public/wheels/${manifest.ifcflow}`, root));
+py.FS.writeFile(`/tmp/${manifest.ifcflow}`, wheelBytes);
+const micropip = py.pyimport("micropip");
+await micropip.install([IFCOPENSHELL_WHEEL, `emfs:/tmp/${manifest.ifcflow}`, "openpyxl"]);
+
+const specs = JSON.parse(py.runPython("import ifcflow.web; ifcflow.web.init()"));
+console.log(`Nodes: ${specs.length} (startup ${((Date.now() - started) / 1000).toFixed(1)} s)`);
+
+const graph = await readFile(new URL("examples/create_walls.json", root), "utf8");
+const answer = JSON.parse(py.pyimport("ifcflow.web").run(graph));
+if (answer.error) throw new Error(answer.error);
+for (const [id, r] of Object.entries(answer.results)) {
+  console.log(`${id.padEnd(8)} ${r.status}${r.error ? `  ${r.error}` : ""}`);
+}
+const panel = JSON.stringify(answer.results.panel.outputs.data);
+if (panel !== "[true,false,true]") throw new Error(`Unexpected panel output: ${panel}`);
+console.log("OK: the engine works inside Pyodide");

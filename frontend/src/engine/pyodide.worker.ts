@@ -1,0 +1,117 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Lukas Stoeckli
+//
+// Web worker that runs the Python engine in the browser with Pyodide.
+//
+// Why a worker? Python runs in a background thread, so the editor stays
+// responsive while a big IFC model is processed.
+//
+// Everything runs on the user's computer. The host website (e.g. bimvibe)
+// only serves static files. Pyodide and the IfcOpenShell WebAssembly build
+// are downloaded once and then cached by the browser.
+//
+// Files: the worker keeps a small virtual folder "/workspace". Uploaded files
+// (IFC, Excel, CSV, PDF, ...) are written there, and export nodes write their
+// results there. The editor lists the files for download.
+import type { PyodideInterface } from "pyodide";
+
+/** Messages from the editor to the worker. */
+export type WorkerRequest =
+  | { id: number; type: "init"; baseUrl: string; pyodideUrl: string; ifcopenshellWheel: string }
+  | { id: number; type: "run"; graph: string }
+  | { id: number; type: "writeFile"; name: string; data: Uint8Array }
+  | { id: number; type: "readFile"; name: string }
+  | { id: number; type: "deleteFile"; name: string }
+  | { id: number; type: "listFiles" };
+
+/** Messages from the worker back to the editor. */
+export type WorkerResponse =
+  | { id: number; ok: true; result: unknown }
+  | { id: number; ok: false; error: string }
+  | { type: "progress"; text: string };
+
+const WORKSPACE = "/workspace";
+let pyodide: PyodideInterface | null = null;
+
+const progress = (text: string) => postMessage({ type: "progress", text } satisfies WorkerResponse);
+
+/** Only plain file names are allowed (no folders, no "..") to keep the workspace tidy. */
+function workspacePath(name: string): string {
+  const clean = name.split(/[\\/]/).pop() ?? "";
+  if (!clean || clean === "." || clean === "..") throw new Error(`Invalid file name: ${name}`);
+  return `${WORKSPACE}/${clean}`;
+}
+
+async function init(baseUrl: string, pyodideUrl: string, ifcopenshellWheel: string) {
+  progress("Loading Python (Pyodide)…");
+  // Load Pyodide from the configured URL (CDN by default, can be self-hosted).
+  const { loadPyodide } = await import(/* @vite-ignore */ `${pyodideUrl}pyodide.mjs`);
+  const py: PyodideInterface = await loadPyodide({ indexURL: pyodideUrl });
+
+  progress("Loading IfcOpenShell…");
+  await py.loadPackage(["micropip", "numpy", "shapely"]);
+  const manifest = await (await fetch(new URL("wheels/manifest.json", baseUrl))).json();
+  const ifcflowWheel = new URL(`wheels/${manifest.ifcflow}`, baseUrl).href;
+  const micropip = py.pyimport("micropip");
+  // openpyxl = Excel support (pure Python, from PyPI)
+  await micropip.install([ifcopenshellWheel, ifcflowWheel, "openpyxl"]);
+
+  py.FS.mkdirTree(WORKSPACE);
+  progress("Preparing nodes…");
+  const specs = py.runPython(`
+import os
+os.chdir("${WORKSPACE}")
+os.environ["IFCFLOW_WORKSPACE"] = "${WORKSPACE}"
+import ifcflow.web
+ifcflow.web.init()
+`) as string;
+  pyodide = py;
+  return JSON.parse(specs);
+}
+
+function requirePyodide(): PyodideInterface {
+  if (!pyodide) throw new Error("Engine is not ready yet");
+  return pyodide;
+}
+
+async function handle(request: WorkerRequest): Promise<unknown> {
+  switch (request.type) {
+    case "init":
+      return init(request.baseUrl, request.pyodideUrl, request.ifcopenshellWheel);
+    case "run": {
+      const py = requirePyodide();
+      const run = py.pyimport("ifcflow.web").run;
+      return JSON.parse(run(request.graph) as string);
+    }
+    case "writeFile":
+      requirePyodide().FS.writeFile(workspacePath(request.name), request.data);
+      return null;
+    case "readFile":
+      return requirePyodide().FS.readFile(workspacePath(request.name));
+    case "deleteFile":
+      requirePyodide().FS.unlink(workspacePath(request.name));
+      return null;
+    case "listFiles": {
+      const fs = requirePyodide().FS;
+      return (fs.readdir(WORKSPACE) as string[])
+        .filter((n) => n !== "." && n !== "..")
+        .map((name) => ({ name, size: fs.stat(`${WORKSPACE}/${name}`).size as number }));
+    }
+  }
+}
+
+// Requests are handled one after another (Python is single-threaded anyway).
+let queue: Promise<unknown> = Promise.resolve();
+self.onmessage = (event: MessageEvent<WorkerRequest>) => {
+  const request = event.data;
+  queue = queue.then(async () => {
+    try {
+      const result = await handle(request);
+      const transfer = result instanceof Uint8Array ? [result.buffer] : [];
+      postMessage({ id: request.id, ok: true, result } satisfies WorkerResponse, { transfer });
+    } catch (err) {
+      const error = err instanceof Error ? err.message : String(err);
+      postMessage({ id: request.id, ok: false, error } satisfies WorkerResponse);
+    }
+  });
+};

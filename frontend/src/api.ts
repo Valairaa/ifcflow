@@ -1,42 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Lukas Stoeckli
 //
-// Talks to the Python engine, and converts between the React Flow state and
-// the graph JSON file format.
-//
-// The editor only uses the `EngineClient` interface. Today it is implemented
-// over HTTP (`ifcflow serve`). Later a Pyodide version can run the same
-// Python engine inside the browser, without any server (e.g. for bimvibe):
-// just write a second class with the same two methods.
+// Converts between the React Flow state (what the canvas shows) and the
+// graph JSON file format (what Python runs and what is saved/downloaded).
+// The engine itself lives in ./engine/.
 import type { Edge, Node } from "@xyflow/react";
-import type { FlowNodeData, GraphJson, NodeResultJson, NodeSpec } from "./types";
-
-export interface EngineClient {
-  listNodes(): Promise<NodeSpec[]>;
-  run(graph: GraphJson): Promise<Record<string, NodeResultJson>>;
-}
-
-/** Engine running in Python behind the local web server. */
-export class HttpEngine implements EngineClient {
-  constructor(private baseUrl = "") {}
-
-  async listNodes(): Promise<NodeSpec[]> {
-    const response = await fetch(`${this.baseUrl}/api/nodes`);
-    if (!response.ok) throw new Error(`Server error ${response.status}`);
-    return response.json();
-  }
-
-  async run(graph: GraphJson): Promise<Record<string, NodeResultJson>> {
-    const response = await fetch(`${this.baseUrl}/api/run`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(graph),
-    });
-    const body = await response.json();
-    if (!response.ok) throw new Error(body.detail ?? `Server error ${response.status}`);
-    return body.results;
-  }
-}
+import type { FlowNodeData, GraphJson, NodeSpec } from "./types";
 
 export type FlowNode = Node<FlowNodeData, "ifc">;
 
