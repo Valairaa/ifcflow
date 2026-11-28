@@ -576,9 +576,18 @@ function Editor() {
     return map;
   }, [edges]);
   const fileNames = useMemo(() => files.map((f) => f.name), [files]);
+  const pickFile = useCallback(
+    async (file: File) => {
+      await engine.writeFile(file.name, new Uint8Array(await file.arrayBuffer()));
+      await refreshFiles();
+      void runNow(); // same name, new content: recompute
+      return file.name;
+    },
+    [refreshFiles, runNow],
+  );
   const context = useMemo(
-    () => ({ setValue, connectedInputs, results, files: fileNames }),
-    [setValue, connectedInputs, results, fileNames],
+    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile }),
+    [setValue, connectedInputs, results, fileNames, pickFile],
   );
 
   // --- Render ------------------------------------------------------------------------------

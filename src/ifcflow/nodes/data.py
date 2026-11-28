@@ -57,7 +57,13 @@ class ReadTable(Node):
     description = "Reads a CSV, Excel (.xlsx) or JSON file. The first row is the header."
     file_inputs = ("path",)
     inputs = [
-        Port("path", PortType.STRING, description="File in the workspace", widget="file"),
+        Port(
+            "path",
+            PortType.STRING,
+            description="CSV, Excel or JSON file (pick it with 📂)",
+            widget="file",
+            accept=".csv,.tsv,.txt,.xlsx,.xlsm,.json",
+        ),
         Port("sheet", PortType.STRING, optional=True, description="Excel sheet (default: first)"),
         Port(
             "infer_types", PortType.BOOLEAN, default=True, description="'12' -> 12, 'TRUE' -> True"
@@ -77,7 +83,7 @@ class ReadJson(Node):
     category = "Data / Import"
     description = "Reads any JSON file."
     file_inputs = ("path",)
-    inputs = [Port("path", PortType.STRING, widget="file")]
+    inputs = [Port("path", PortType.STRING, widget="file", accept=".json")]
     outputs = [Port("data", PortType.ANY)]
 
     def run(self, path: str) -> dict[str, Any]:
@@ -227,7 +233,7 @@ class WriteTable(Node):
     has_side_effects = True
     inputs = [
         Port("rows", PortType.ANY, access=Access.LIST),
-        Port("path", PortType.STRING, default="export.xlsx", widget="file"),
+        Port("path", PortType.STRING, default="export.xlsx", widget="output_file"),
     ]
     outputs = [Port("path", PortType.STRING)]
 
@@ -245,7 +251,7 @@ class WriteJson(Node):
     has_side_effects = True
     inputs = [
         Port("data", PortType.ANY, access=Access.LIST),
-        Port("path", PortType.STRING, default="export.json", widget="file"),
+        Port("path", PortType.STRING, default="export.json", widget="output_file"),
     ]
     outputs = [Port("path", PortType.STRING)]
 

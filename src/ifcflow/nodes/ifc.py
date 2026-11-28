@@ -38,7 +38,15 @@ class LoadIfc(Node):
     description = "Opens an .ifc file from disk."
     docs_url = f"{DOCS}/index.html"
     file_inputs = ("path",)
-    inputs = [Port("path", PortType.STRING, description="Path to the .ifc file", widget="file")]
+    inputs = [
+        Port(
+            "path",
+            PortType.STRING,
+            description="The .ifc file (pick it with 📂)",
+            widget="file",
+            accept=".ifc",
+        )
+    ]
     outputs = [Port("file", PortType.IFC_FILE), Port("schema", PortType.STRING)]
 
     def run(self, path: str) -> dict[str, Any]:
@@ -72,7 +80,7 @@ class SaveIfc(Node):
     has_side_effects = True  # always run, never take the result from the cache
     inputs = [
         Port("file", PortType.IFC_FILE),
-        Port("path", PortType.STRING, widget="file"),
+        Port("path", PortType.STRING, default="model.ifc", widget="output_file"),
     ]
     outputs = [Port("path", PortType.STRING)]
 

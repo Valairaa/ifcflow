@@ -14,7 +14,7 @@
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { memo } from "react";
+import { memo, useRef } from "react";
 import type { FlowNode } from "../api";
 import type { PortSpec } from "../types";
 import { useEditor } from "./EditorContext";
@@ -158,13 +158,17 @@ function InputWidget({
     );
   }
   if (port.widget === "file") {
-    // Free text with suggestions from the workspace (see <datalist> in App.tsx)
+    // 📂 opens the file dialog; the file goes into the workspace and its name
+    // is filled in. Typing a name also works (suggestions: see <datalist> in App.tsx).
+    return <FilePicker port={port} value={current} onChange={onChange} />;
+  }
+  if (port.widget === "output_file") {
+    // Name of the file this node writes (it appears in the files panel).
     return (
       <input
         className="nodrag"
         type="text"
-        list="ifcflow-files"
-        placeholder="file name"
+        placeholder="export.xlsx"
         value={String(current ?? "")}
         onChange={(e) => onChange(e.target.value || null)}
       />
@@ -189,6 +193,44 @@ function InputWidget({
       value={typeof current === "string" ? current : current == null ? "" : JSON.stringify(current)}
       onChange={(e) => onChange(parseText(e.target.value, port.type))}
     />
+  );
+}
+
+function FilePicker({
+  port,
+  value,
+  onChange,
+}: {
+  port: PortSpec;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const { pickFile } = useEditor();
+  const dialog = useRef<HTMLInputElement>(null);
+  return (
+    <span className="file-picker nodrag">
+      <button type="button" title="Choose file" onClick={() => dialog.current?.click()}>
+        📂
+      </button>
+      <input
+        type="text"
+        list="ifcflow-files"
+        placeholder={port.accept ?? "file"}
+        value={String(value ?? "")}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+      <input
+        ref={dialog}
+        type="file"
+        hidden
+        accept={port.accept ?? undefined}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) onChange(await pickFile(file));
+        }}
+      />
+    </span>
   );
 }
 

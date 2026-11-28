@@ -15,6 +15,8 @@ export interface EditorContextValue {
   results: Record<string, NodeResultJson>;
   /** Names of the files in the workspace (suggested in file-path inputs). */
   files: string[];
+  /** Put a file chosen in a node's 📂 dialog into the workspace; returns its name. */
+  pickFile: (file: File) => Promise<string>;
 }
 
 export const EditorContext = createContext<EditorContextValue>({
@@ -22,6 +24,7 @@ export const EditorContext = createContext<EditorContextValue>({
   connectedInputs: new Map(),
   results: {},
   files: [],
+  pickFile: async (file) => file.name,
 });
 
 export const useEditor = () => useContext(EditorContext);

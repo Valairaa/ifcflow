@@ -15,7 +15,8 @@ export interface PortSpec {
   optional: boolean;
   access: "item" | "list";
   options: string[] | null; // -> dropdown
-  widget: string | null; // "slider" | "toggle" | "code" | "file" | null
+  widget: string | null; // "slider" | "toggle" | "code" | "file" | "output_file" | null
+  accept: string | null; // file types for widget "file", e.g. ".ifc"
 }
 
 /** A node type (from Node.spec() in Python). */

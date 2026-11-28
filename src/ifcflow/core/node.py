@@ -45,7 +45,10 @@ class Port:
         optional: If True, the node also runs when the input is empty.
         access: ITEM (one value per run) or LIST (whole list), see types.Access.
         options: Allowed values -> the editor shows a dropdown.
-        widget: Optional editor hint, e.g. "slider", "textarea", "file".
+        widget: Optional editor hint: "slider", "toggle", "code",
+            "file" (pick a file to read, shows a 📂 button) or
+            "output_file" (name of a file the node writes).
+        accept: For widget "file": allowed file types, e.g. ".ifc" or ".csv,.xlsx".
         passthrough: Outputs only: hands on an input unchanged (e.g. the IFC
             file after an edit). See core/matching.py.
     """
@@ -59,6 +62,7 @@ class Port:
     options: tuple[str, ...] | None = None
     widget: str | None = None
     passthrough: bool = False
+    accept: str | None = None
 
     def spec(self) -> dict[str, Any]:
         """JSON description of this port for the editor."""
@@ -72,6 +76,7 @@ class Port:
             "access": self.access.value,
             "options": list(self.options) if self.options else None,
             "widget": self.widget,
+            "accept": self.accept,
         }
 
 
