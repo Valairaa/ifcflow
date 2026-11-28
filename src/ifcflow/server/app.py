@@ -26,6 +26,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import FileResponse
 
 from ifcflow import __version__
@@ -39,6 +40,10 @@ from ifcflow.workspace import safe_name, workspace_dir
 load_builtin_nodes()
 
 app = FastAPI(title="IfcFlow", version=__version__)
+# SECURITY: only answer requests addressed to this computer. Without this, a
+# malicious website could use "DNS rebinding" (its domain suddenly pointing to
+# 127.0.0.1) to send graphs with a Python Script node = run code on your PC.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 # Allow the Vite dev server (another port on localhost) to call the API.
 app.add_middleware(
     CORSMiddleware,

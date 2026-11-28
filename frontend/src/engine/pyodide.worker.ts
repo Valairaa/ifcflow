@@ -53,8 +53,9 @@ async function init(baseUrl: string, pyodideUrl: string, ifcopenshellWheel: stri
   const manifest = await (await fetch(new URL("wheels/manifest.json", baseUrl))).json();
   const ifcflowWheel = new URL(`wheels/${manifest.ifcflow}`, baseUrl).href;
   const micropip = py.pyimport("micropip");
-  // openpyxl = Excel support (pure Python, from PyPI)
-  await micropip.install([ifcopenshellWheel, ifcflowWheel, "openpyxl"]);
+  // openpyxl = Excel support (pure Python, from PyPI). Pinned on purpose: an
+  // unpinned package would load whatever version PyPI serves today (supply chain).
+  await micropip.install([ifcopenshellWheel, ifcflowWheel, "openpyxl==3.1.5"]);
 
   py.FS.mkdirTree(WORKSPACE);
   progress("Preparing nodes…");

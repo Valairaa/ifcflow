@@ -137,6 +137,22 @@ def read_table(path: Path, sheet: str | None = None, infer_types: bool = True) -
 # --- Writing ------------------------------------------------------------------
 
 
+# Text starting with one of these is run as a FORMULA by Excel / LibreOffice
+# ("CSV injection", e.g. =HYPERLINK(...) leaking data). Exports neutralise it.
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _is_formula_like(value: Any) -> bool:
+    if not isinstance(value, str) or not value.startswith(FORMULA_START):
+        return False
+    return infer_value(value) == value  # "-5" is a number, not a formula
+
+
+def _csv_safe(value: Any) -> Any:
+    """Prefix formula-like text with ' so spreadsheet programs show it as text."""
+    return f"'{value}" if _is_formula_like(value) else value
+
+
 def _cell(value: Any) -> Any:
     """Values that CSV/Excel can't store (lists, dicts, IFC objects) become text."""
     if value is None or isinstance(value, str | int | float | bool):
@@ -155,7 +171,7 @@ def write_table(rows: list[Row], path: Path) -> Path:
         with path.open("w", newline="", encoding="utf-8-sig") as handle:  # BOM: Excel opens UTF-8
             writer = csv.DictWriter(handle, fieldnames=columns, delimiter=";")
             writer.writeheader()
-            writer.writerows({k: _cell(v) for k, v in row.items()} for row in rows)
+            writer.writerows({k: _csv_safe(_cell(v)) for k, v in row.items()} for row in rows)
     elif suffix == ".xlsx":
         try:
             import openpyxl
@@ -166,6 +182,10 @@ def write_table(rows: list[Row], path: Path) -> Path:
         sheet.append(columns)
         for row in rows:
             sheet.append([_cell(row.get(c)) for c in columns])
+            for cell in sheet[sheet.max_row]:
+                # openpyxl turns text starting with "=" into a formula: force text.
+                if _is_formula_like(cell.value):
+                    cell.data_type = "s"
         workbook.save(path)
     elif suffix == ".json":
         cleaned = [{k: _cell(v) for k, v in row.items()} for row in rows]

@@ -139,3 +139,14 @@ def test_link_document(schema):
     assert reference.Location == "plan.pdf"
     wall = results["wall"].outputs["result"]
     assert any(rel.RelatingDocument == reference for rel in wall.HasAssociations)
+
+
+def test_exports_do_not_create_spreadsheet_formulas(workspace):
+    import openpyxl
+
+    rows = [{"Name": '=HYPERLINK("https://evil.example","x")', "Offset": "-5"}]
+    xlsx = tables.write_table(rows, workspace / "t.xlsx")
+    cell = openpyxl.load_workbook(xlsx).active["A2"]
+    assert cell.data_type == "s" and cell.value.startswith("=")
+    csv_text = tables.write_table(rows, workspace / "t.csv").read_text(encoding="utf-8-sig")
+    assert "'=HYPERLINK" in csv_text and ";-5" in csv_text

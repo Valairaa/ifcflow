@@ -23,7 +23,7 @@ await py.loadPackage(["micropip", "numpy", "shapely"]);
 const wheelBytes = await readFile(new URL(`frontend/public/wheels/${manifest.ifcflow}`, root));
 py.FS.writeFile(`/tmp/${manifest.ifcflow}`, wheelBytes);
 const micropip = py.pyimport("micropip");
-await micropip.install([IFCOPENSHELL_WHEEL, `emfs:/tmp/${manifest.ifcflow}`, "openpyxl"]);
+await micropip.install([IFCOPENSHELL_WHEEL, `emfs:/tmp/${manifest.ifcflow}`, "openpyxl==3.1.5"]);
 
 const specs = JSON.parse(py.runPython("import ifcflow.web; ifcflow.web.init()"));
 console.log(`Nodes: ${specs.length} (startup ${((Date.now() - started) / 1000).toFixed(1)} s)`);

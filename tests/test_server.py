@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from ifcflow.server.app import app  # noqa: E402
 
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1")
 
 
 def test_nodes_endpoint_lists_ports_with_colors():
@@ -55,3 +55,9 @@ def test_file_names_cannot_leave_the_workspace(tmp_path, monkeypatch):
     monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
     assert client.put("/api/files/..%5Csecret.txt", content=b"x").status_code == 400
     assert client.get("/api/files/..").status_code in (400, 404)
+
+
+def test_requests_for_foreign_hosts_are_rejected():
+    """Protection against DNS rebinding (a website pretending to be localhost)."""
+    response = client.get("/api/health", headers={"Host": "evil.example"})
+    assert response.status_code == 400
