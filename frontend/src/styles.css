@@ -1,0 +1,213 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Copyright (c) 2026 Lukas Stoeckli */
+
+/* Layout: toolbar on top, canvas in the middle, help line at the bottom. */
+:root {
+  --bg: #f4f4f2;
+  --node-bg: #ffffff;
+  --node-border: #b0b0b0;
+  --header: #d6d6d6; /* status: ok / idle */
+  --skipped: #ffb74d;
+  --error: #e57373;
+  --text: #222;
+  --accent: #1e88e5;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  color: var(--text);
+}
+
+html,
+body,
+#root,
+.app {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border-bottom: 1px solid #ccc;
+  background: #fafafa;
+}
+.toolbar .logo {
+  margin-right: 8px;
+}
+.toolbar .status {
+  margin-left: auto;
+  color: #666;
+}
+
+.canvas {
+  position: relative;
+  flex: 1;
+  background: var(--bg);
+}
+
+.help {
+  padding: 4px 10px;
+  font-size: 11px;
+  color: #666;
+  border-top: 1px solid #ddd;
+  background: #fafafa;
+}
+
+.empty-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #999;
+  pointer-events: none;
+}
+
+/* --- Node ------------------------------------------------------------------- */
+.flow-node {
+  min-width: 170px;
+  max-width: 320px;
+  background: var(--node-bg);
+  border: 1px solid var(--node-border);
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 15%);
+}
+.flow-node.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgb(30 136 229 / 35%);
+}
+.flow-node-header {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  font-weight: 600;
+  background: var(--header);
+  border-radius: 5px 5px 0 0;
+}
+.status-error .flow-node-header {
+  background: var(--error);
+}
+.status-skipped .flow-node-header {
+  background: var(--skipped);
+}
+.status-disabled {
+  opacity: 0.45;
+}
+.flow-node-body {
+  padding: 4px 0;
+}
+.flow-node-error {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #b71c1c;
+  border-top: 1px solid #f3c1c1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.port-row {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 12px;
+}
+.port-row.output {
+  justify-content: flex-end;
+}
+.port-label {
+  color: #444;
+  white-space: nowrap;
+}
+.port-row .react-flow__handle {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #fff;
+}
+.port-row input[type="text"],
+.port-row input[type="number"],
+.port-row select {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.port-row textarea.code {
+  flex: 1;
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+}
+.slider {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  align-items: center;
+}
+.slider input {
+  flex: 1;
+}
+
+.panel {
+  max-height: 200px;
+  margin: 4px 8px;
+  padding: 4px;
+  overflow: auto;
+  font-size: 11px;
+  background: #fffde7;
+  border: 1px solid #eee;
+}
+
+.badge {
+  font-size: 11px;
+}
+
+/* --- Quick search ------------------------------------------------------------- */
+.node-search {
+  position: fixed;
+  z-index: 10;
+  width: 320px;
+  background: #fff;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 20%);
+}
+.node-search input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  font-size: 14px;
+  border: none;
+  border-bottom: 1px solid #ddd;
+  outline: none;
+}
+.node-search ul {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.node-search li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  cursor: pointer;
+}
+.node-search li small {
+  color: #888;
+  white-space: nowrap;
+}
+.node-search li.active {
+  background: #e3f2fd;
+}
+.node-search li.empty {
+  color: #999;
+  cursor: default;
+}

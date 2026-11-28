@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Copyright (c) 2026 Lukas Stoeckli
+//
+// How one node looks on the canvas:
+//
+//   ┌──────────────────────────┐  header colour = status
+//   │ Select Elements          │  (grey ok, orange skipped, red error)
+//   ├──────────────────────────┤
+//   ● file                     │  inputs on the left (coloured by type)
+//   ● query [IfcWall_______]   │  unconnected inputs show a widget
+//   │                elements ●│  outputs on the right; hover = value preview
+//   └──────────────────────────┘
+//
+// CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
+// zoom the canvas while the user types or scrolls inside a widget.
+import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { memo } from "react";
+import type { FlowNode } from "../api";
+import type { PortSpec } from "../types";
+import { useEditor } from "./EditorContext";
+
+function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
+  const { setValue, connectedInputs, results } = useEditor();
+  const { spec, values, enabled } = data;
+  const result = results[id];
+  const connected = connectedInputs.get(id) ?? new Set<string>();
+  const status = enabled ? (result?.status ?? "idle") : "disabled";
+  const isPanel = spec.type_id === "params.panel";
+
+  return (
+    <div className={`flow-node status-${status} ${selected ? "selected" : ""}`}>
+      <div className="flow-node-header" title={spec.description}>
+        <span>{spec.label}</span>
+        {result?.cached && <span className="badge" title="from cache">⚡</span>}
+      </div>
+
+      <div className="flow-node-body">
+        {spec.inputs.map((port) => (
+          <div className="port-row" key={port.name}>
+            <Handle
+              type="target"
+              position={Position.Left}
+              id={port.name}
+              style={{ background: port.color }}
+              title={`${port.name}: ${port.type}${port.access === "list" ? " (list)" : ""}\n${port.description}`}
+            />
+            <span className="port-label">{port.name}</span>
+            {!connected.has(port.name) && (
+              <InputWidget
+                port={port}
+                value={values[port.name]}
+                nodeValues={values}
+                onChange={(v) => setValue(id, port.name, v)}
+              />
+            )}
+          </div>
+        ))}
+
+        {spec.outputs.map((port) => (
+          <div className="port-row output" key={port.name}>
+            <span className="port-label">{port.name}</span>
+            <Handle
+              type="source"
+              position={Position.Right}
+              id={port.name}
+              style={{ background: port.color }}
+              title={preview(result?.outputs[port.name])}
+            />
+          </div>
+        ))}
+
+        {isPanel && result?.status === "ok" && (
+          <pre className="panel nowheel nodrag">{preview(result.outputs.data, 4000)}</pre>
+        )}
+      </div>
+
+      {result?.error && (
+        <div className="flow-node-error" title={result.error}>
+          {result.error}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The input field shown for an unconnected input. */
+function InputWidget({
+  port,
+  value,
+  nodeValues,
+  onChange,
+}: {
+  port: PortSpec;
+  value: unknown;
+  nodeValues: Record<string, unknown>;
+  onChange: (value: unknown) => void;
+}) {
+  const current = value ?? port.default;
+
+  // IFC files and elements can only come from a wire.
+  if (port.type === "ifc_file" || port.type === "element") return null;
+
+  if (port.options) {
+    return (
+      <select
+        className="nodrag"
+        value={String(current ?? "")}
+        onChange={(e) => onChange(e.target.value || null)}
+      >
+        {port.optional && <option value="">—</option>}
+        {port.options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    );
+  }
+  if (port.type === "boolean" || port.widget === "toggle") {
+    return (
+      <input
+        className="nodrag"
+        type="checkbox"
+        checked={Boolean(current)}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    );
+  }
+  if (port.widget === "slider") {
+    // The slider range comes from the node's "minimum"/"maximum" inputs.
+    const min = Number(nodeValues.minimum ?? 0);
+    const max = Number(nodeValues.maximum ?? 10);
+    return (
+      <span className="slider nodrag">
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={(max - min) / 100 || 0.1}
+          value={Number(current ?? 0)}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+        <span>{Number(current ?? 0)}</span>
+      </span>
+    );
+  }
+  if (port.widget === "code") {
+    return (
+      <textarea
+        className="code nodrag nowheel"
+        rows={5}
+        value={String(current ?? "")}
+        onChange={(e) => onChange(e.target.value)}
+        spellCheck={false}
+      />
+    );
+  }
+  if (port.type === "number") {
+    return (
+      <input
+        className="nodrag"
+        type="number"
+        value={current === null || current === undefined ? "" : Number(current)}
+        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      />
+    );
+  }
+  // Text, dict and "any": plain text. JSON like [1,2] or {"a":1} is parsed.
+  return (
+    <input
+      className="nodrag"
+      type="text"
+      placeholder={port.optional ? "optional" : ""}
+      value={typeof current === "string" ? current : current == null ? "" : JSON.stringify(current)}
+      onChange={(e) => onChange(parseText(e.target.value, port.type))}
+    />
+  );
+}
+
+function parseText(text: string, type: string): unknown {
+  if (text === "") return null;
+  if (type === "string") return text;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+/** Short text version of an output value for tooltips and panels. */
+function preview(value: unknown, maxLength = 300): string {
+  if (value === undefined) return "";
+  const text = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text;
+}
+
+export default memo(FlowNodeView);
