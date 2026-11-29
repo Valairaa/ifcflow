@@ -39,6 +39,10 @@ FRIENDLY_NODES = {
     "util.element.get_container": "ifc.deconstruct",
     "util.element.get_materials": "ifc.deconstruct",
     "util.element.get_predefined_type": "ifc.deconstruct",
+    "api.attribute.edit_attributes": "ifc.set_attribute",
+    "api.spatial.assign_container": "ifc.assign_container",
+    "util.element.get_decomposition": "ifc.contents",
+    "util.element.get_contained": "ifc.contents",
 }
 
 

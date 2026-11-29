@@ -120,7 +120,7 @@ people use most.
 
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
-| `edit_attributes`<br>Edit the attributes of a product | `api.attribute.edit_attributes` | file:ifc_file, product:element, attributes:dict |  | generated |
+| `edit_attributes`<br>Edit the attributes of a product | `api.attribute.edit_attributes` | file:ifc_file, product:element, attributes:dict |  | friendly: `ifc.set_attribute` |
 
 ## api.boundary
 
@@ -508,7 +508,7 @@ people use most.
 
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
-| `assign_container`<br>Assigns products to be contained hierarchically in a space | `api.spatial.assign_container` | file:ifc_file, products:element[], relating_structure:element |  | generated |
+| `assign_container`<br>Assigns products to be contained hierarchically in a space | `api.spatial.assign_container` | file:ifc_file, products:element[], relating_structure:element |  | friendly: `ifc.assign_container` |
 | `dereference_structure`<br>Dereferences a list of products and space | `api.spatial.dereference_structure` | file:ifc_file, products:element[], relating_structure:element |  | generated |
 | `reference_structure`<br>Denote that a list products is related to a list of spatial structures | `api.spatial.reference_structure` | file:ifc_file, products:element[], relating_structure:element |  | generated |
 | `unassign_container`<br>Unassigns a container from products. | `api.spatial.unassign_container` | file:ifc_file, products:element[] |  | generated |
@@ -685,10 +685,10 @@ people use most.
 | `copy_deep`<br>Recursively copy an element and all of its directly related subelements. | `util.element.copy_deep` | ifc_file:ifc_file, element:element, exclude:any[], exclude_callback:element, copied_entities:dict | 1 | generated |
 | `get_aggregate`<br>Retrieves the aggregate parent of an element. | `util.element.get_aggregate` | element:element |  | generated |
 | `get_components`<br>Retrieves the components of an element that have an nest relationship. | `util.element.get_components` | element:element, include_ports:boolean |  | generated |
-| `get_contained`<br>Retrieves the contained elements of spatial element. | `util.element.get_contained` | element:element |  | generated |
+| `get_contained`<br>Retrieves the contained elements of spatial element. | `util.element.get_contained` | element:element |  | friendly: `ifc.contents` |
 | `get_container`<br>Retrieves the spatial structure container of an element. | `util.element.get_container` | element:element, should_get_direct:boolean, ifc_class:string |  | friendly: `ifc.deconstruct` |
 | `get_controls`<br>Retrieves the controls of an element. | `util.element.get_controls` | element:element |  | generated |
-| `get_decomposition`<br>Retrieves all subelements of an element based on the spatial decomposition hierarchy. This | `util.element.get_decomposition` | element:element, is_recursive:any | 1 | generated |
+| `get_decomposition`<br>Retrieves all subelements of an element based on the spatial decomposition hierarchy. This | `util.element.get_decomposition` | element:element, is_recursive:any | 1 | friendly: `ifc.contents` |
 | `get_element_mass_density`<br>Calculate object mass density based on material's Pset_MaterialCommon.MassDensity. | `util.element.get_element_mass_density` | element:element |  | generated |
 | `get_elements_by_layer`<br>Get all the elements that are used by a presentation layer | `util.element.get_elements_by_layer` | ifc_file:ifc_file, layer:element |  | generated |
 | `get_elements_by_material`<br>Retrieves the elements related to a material. | `util.element.get_elements_by_material` | ifc_file:ifc_file, material:element |  | generated |

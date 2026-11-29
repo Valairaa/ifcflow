@@ -330,6 +330,70 @@ const NODES: NodeTexts = {
       description: "Volume (m³), surface (m²), boîte englobante et centre (m).",
     },
   },
+  "ifc.get_attribute": {
+    de: {
+      label: "Attribut lesen",
+      description: "Liest ein IFC-Attribut, z.B. Name, Description, ObjectType, Tag.",
+    },
+    fr: {
+      label: "Lire attribut",
+      description: "Lit un attribut IFC, p.ex. Name, Description, ObjectType, Tag.",
+    },
+  },
+  "ifc.set_attribute": {
+    de: {
+      label: "Attribut schreiben",
+      description:
+        "Schreibt ein IFC-Attribut (Name, Description, Tag …) auf alle Elemente. Leere Werte werden übersprungen.",
+    },
+    fr: {
+      label: "Écrire attribut",
+      description:
+        "Écrit un attribut IFC (Name, Description, Tag …) sur tous les éléments. Les valeurs vides sont ignorées.",
+    },
+  },
+  "ifc.create_project": {
+    de: {
+      label: "Projekt anlegen",
+      description:
+        "Richtet ein leeres Modell ein: Projekt, Einheiten, Grundstück, Gebäude, Geschosse (z.B. 'EG, OG1') mit Höhen in m.",
+    },
+    fr: {
+      label: "Créer projet",
+      description:
+        "Prépare un modèle vide : projet, unités, terrain, bâtiment, étages (p.ex. 'RDC, 1er') avec altitudes en m.",
+    },
+  },
+  "ifc.storeys": {
+    de: {
+      label: "Geschosse",
+      description: "Alle Geschosse des Modells, von unten nach oben, mit Namen und Höhen (m).",
+    },
+    fr: {
+      label: "Étages",
+      description: "Tous les étages du modèle, de bas en haut, avec noms et altitudes (m).",
+    },
+  },
+  "ifc.contents": {
+    de: {
+      label: "Elemente im Geschoss",
+      description: "Alle Elemente in einem Geschoss, Raum oder Gebäude.",
+    },
+    fr: {
+      label: "Éléments de l'étage",
+      description: "Tous les éléments d'un étage, d'un espace ou d'un bâtiment.",
+    },
+  },
+  "ifc.assign_container": {
+    de: {
+      label: "Ins Geschoss verschieben",
+      description: "Ordnet Elemente einem Geschoss oder Raum zu (und nimmt sie aus dem alten).",
+    },
+    fr: {
+      label: "Déplacer vers étage",
+      description: "Attribue des éléments à un étage ou espace (et les retire de l'ancien).",
+    },
+  },
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
@@ -396,6 +460,13 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   properties: { de: "Eigenschaften", fr: "propriétés" },
   materials: { de: "Materialien", fr: "matériaux" },
   global_id: { de: "GlobalId", fr: "GlobalId" },
+  attribute: { de: "Attribut", fr: "attribut" },
+  project: { de: "Projekt", fr: "projet" },
+  site: { de: "Grundstück", fr: "terrain" },
+  building: { de: "Gebäude", fr: "bâtiment" },
+  storeys: { de: "Geschosse", fr: "étages" },
+  elevations: { de: "Höhen", fr: "altitudes" },
+  recursive: { de: "mit Unterebenen", fr: "récursif" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {

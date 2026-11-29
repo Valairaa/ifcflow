@@ -43,6 +43,7 @@ def load_builtin_nodes(
         math,
         params,
         script,
+        structure,
     )
 
     if include_generated and "generated" not in _loaded:

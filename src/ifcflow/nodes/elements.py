@@ -48,7 +48,7 @@ def body_context(file: ifcopenshell.file) -> ifcopenshell.entity_instance:
         return context
     if not file.by_type("IfcProject"):
         # A brand-new empty model: add the minimum every IFC model needs.
-        ifcopenshell.api.root.create_entity(file, ifc_class="IfcProject", name="Project")
+        create_entity(file, "IfcProject", "Project")
         ifcopenshell.api.unit.assign_unit(file)  # metre-based SI units (length in mm)
     model = ifcopenshell.util.representation.get_context(file, "Model")
     model = model or ifcopenshell.api.context.add_context(file, context_type="Model")
@@ -59,6 +59,21 @@ def body_context(file: ifcopenshell.file) -> ifcopenshell.entity_instance:
         target_view="MODEL_VIEW",
         parent=model,
     )
+
+
+def create_entity(
+    file: ifcopenshell.file, ifc_class: str, name: str | None = None
+) -> ifcopenshell.entity_instance:
+    """``root.create_entity`` with a clear message for the IFC2X3 owner history."""
+    try:
+        return ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
+    except Exception as exc:
+        if file.schema == "IFC2X3" and "owner" in str(exc).lower():
+            raise ValueError(
+                "IFC2X3 needs an 'owner history' for new elements. That is not "
+                "supported yet; use an IFC4 model."
+            ) from exc
+        raise
 
 
 def iter_properties(properties: dict[str, Any] | None) -> Iterator[tuple[str, str, Any]]:
@@ -124,15 +139,7 @@ class CreateElement(Node):
         container: ifcopenshell.entity_instance | None,
         properties: dict[str, Any] | None,
     ) -> dict[str, Any]:
-        try:
-            element = ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
-        except Exception as exc:
-            if file.schema == "IFC2X3" and "owner" in str(exc).lower():
-                raise ValueError(
-                    "IFC2X3 needs an 'owner history' for new elements. That is not "
-                    "supported yet; use an IFC4 model."
-                ) from exc
-            raise
+        element = create_entity(file, ifc_class, name)
         if geometry is not None:
             if not element.is_a("IfcProduct"):
                 raise ValueError(f"{ifc_class} can't have a shape (it is not an IfcProduct)")

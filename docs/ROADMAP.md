@@ -18,8 +18,10 @@ Work top to bottom. Each item should become its own commit.
 - [x] Construct / Deconstruct Element, Remove Elements; geometry nodes with
       booleans (union / difference / intersection) back into new IFC elements
 - [x] A graph that edits a model starts from a freshly loaded model on every run
-- [ ] Friendly nodes for the most used IfcOpenShell modules, step by step
-      (attributes, spatial, types, materials, classification, quantities)
+- Friendly nodes for the most used IfcOpenShell modules, step by step:
+  - [x] attributes, spatial structure (Create Project, Storeys, Move to Storey)
+  - [ ] types, materials, classification
+  - [ ] quantities (volume, areas, lengths → Qto sets)
 - [ ] **3D preview**: render the model and highlight elements of the selected
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
 - [ ] glTF export node
