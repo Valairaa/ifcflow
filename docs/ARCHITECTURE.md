@@ -84,8 +84,24 @@ same folder. The editor lists the files there for download.
 IFC2X3, IFC4 and IFC4X3 are supported by IfcOpenShell. IfcFlow **never
 converts schemas silently**: Load/New IFC output the schema, and nodes that
 depend on the schema use the attribute names of the file's own schema.
-Known limitation: creating new rooted elements in IFC2X3 needs an
-IfcOwnerHistory setup (on the roadmap).
+
+All three are tested: `tests/test_schemas.py` runs every IFC node and the
+start-screen examples in IFC2X3, IFC4 and IFC4X3, saves the result and checks
+it with IfcOpenShell's validator **including the EXPRESS where rules**. A new
+IFC node that is not used there makes the test fail.
+
+Schema differences IfcFlow handles:
+
+| Topic | IFC2X3 | IFC4 / IFC4X3 |
+|---|---|---|
+| Owner history | required on every object: the model's own user/application is used, otherwise "IfcFlow" is added once (`ifcflow/owner.py`); Save IFC fills gaps left by IfcOpenShell | optional, not created |
+| Pipes | `IfcFlowSegment` (+ `IfcPipeSegmentType`) | `IfcPipeSegment` |
+| Shapes of new elements | `IfcFacetedBrep` | `IfcPolygonalFaceSet` |
+| Classification | `Source`/`Edition` required; system not linked to the project | system linked to the project |
+| Codes, document ids | `ItemReference`, `DocumentId` | `Identification` |
+
+A host such as bimvibe can write its logged-in user into IFC2X3 owner
+histories with `ifcflow.owner.set_user(given_name, family_name, organisation)`.
 
 ## Legal notes on the design
 

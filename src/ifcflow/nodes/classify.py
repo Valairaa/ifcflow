@@ -47,6 +47,22 @@ def _reference_id(reference: ifcopenshell.entity_instance) -> str | None:
     return getattr(reference, "Identification", None) or getattr(reference, "ItemReference", None)
 
 
+def _fix_ifc2x3_classification(
+    file: ifcopenshell.file, classification: ifcopenshell.entity_instance
+) -> None:
+    """Make a classification system valid in IFC2X3.
+
+    * Source and Edition are required there (optional in IFC4+).
+    * IfcOpenShell links the system to the project with a relation, which is
+      right in IFC4 but not allowed in IFC2X3 (only codes may be linked).
+    """
+    classification.Source = classification.Source or "unknown"
+    classification.Edition = classification.Edition or "unknown"
+    for rel in file.by_type("IfcRelAssociatesClassification"):
+        if rel.RelatingClassification == classification:
+            file.remove(rel)
+
+
 # --- Types --------------------------------------------------------------------
 
 
@@ -173,6 +189,8 @@ class AddClassification(Node):
         Port("system", PortType.STRING, default="eBKP-H"),
         Port("code", PortType.STRING, access=Access.LIST, default="C 2.1"),
         Port("name", PortType.STRING, access=Access.LIST, optional=True),
+        Port("source", PortType.STRING, optional=True, description="publisher, e.g. CRB"),
+        Port("edition", PortType.STRING, optional=True, description="e.g. 2020"),
     ]
     outputs = [
         Port("elements", PortType.ELEMENT),
@@ -180,12 +198,25 @@ class AddClassification(Node):
     ]
 
     def run(
-        self, file: ifcopenshell.file, elements: Any, system: str, code: Any, name: Any
+        self,
+        file: ifcopenshell.file,
+        elements: Any,
+        system: str,
+        code: Any,
+        name: Any,
+        source: str | None = None,
+        edition: str | None = None,
     ) -> dict[str, Any]:
         items = [e for e in _as_list(elements) if e is not None]
         classification = next(
             (c for c in file.by_type("IfcClassification") if c.Name == system), None
         ) or ifcopenshell.api.classification.add_classification(file, classification=system)
+        if source:
+            classification.Source = source
+        if edition:
+            classification.Edition = edition
+        if file.schema == "IFC2X3":
+            _fix_ifc2x3_classification(file, classification)
         groups: dict[tuple[str, str | None], list[ifcopenshell.entity_instance]] = {}
         codes, names = _per_element(code, len(items)), _per_element(name, len(items))
         for element, item_code, item_name in zip(items, codes, names, strict=True):

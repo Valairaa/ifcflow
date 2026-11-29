@@ -417,7 +417,9 @@ class LinkDocument(Node):
         ifcopenshell.api.document.edit_information(file, information=info, attributes=info_attrs)
 
         reference = ifcopenshell.api.document.add_reference(file, information=info)
-        ref_attrs: dict[str, Any] = {"Location": location, "Name": name}
+        # Schema rule (all versions): a reference that points to a document
+        # information must not have its own Name; the name is on the information.
+        ref_attrs: dict[str, Any] = {"Location": location}
         if identification:
             ref_attrs["ItemReference" if is_ifc2x3 else "Identification"] = identification
         ifcopenshell.api.document.edit_reference(file, reference=reference, attributes=ref_attrs)

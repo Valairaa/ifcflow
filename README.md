@@ -53,6 +53,8 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - **Headless mode**: run graphs from the command line or in CI
 - **Plugins**: add your own nodes as a separate Python package
 - **Graphs saved as plain JSON**, so you can version them with Git
+- **IFC2X3, IFC4 and IFC4X3**: every IFC node is tested in all three, and the
+  results pass IfcOpenShell's schema validation (no silent conversion)
 - UI in **German, English and French**
 
 ## Quick start

@@ -27,7 +27,7 @@ Work top to bottom. Each item should become its own commit.
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
 - [ ] glTF export node
 - [ ] IDS check node (`ifctester`, pure Python, works in Pyodide)
-- [ ] IFC2X3: "Owner History" node so new elements can be created
+- [x] IFC2X3 owner history; every IFC node tested and validated in IFC2X3, IFC4, IFC4X3
 - [ ] Faster re-runs of editing graphs (today the model is reloaded on every run)
 - [x] Example graphs with a small sample IFC (Excel export, clash, rules, walls)
 - [ ] More examples: IDS check, quantities, classification, room book

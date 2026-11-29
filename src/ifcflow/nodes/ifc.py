@@ -18,6 +18,7 @@ import ifcopenshell.api.pset
 import ifcopenshell.util.element
 import ifcopenshell.util.selector
 
+from ifcflow import owner
 from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import register_node
 from ifcflow.core.types import Access, PortType
@@ -110,6 +111,7 @@ class SaveIfc(Node):
 
     def run(self, file: ifcopenshell.file, path: str) -> dict[str, Any]:
         file_path = resolve(path)  # relative paths = inside the workspace
+        owner.fill_missing(file)  # IFC2X3: every object needs an owner history
         file.write(str(file_path))
         return {"path": file_path.name}
 
