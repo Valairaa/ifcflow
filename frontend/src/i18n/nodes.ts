@@ -554,6 +554,8 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   footprint: { de: "Grundfläche", fr: "emprise" },
   side_area: { de: "Seitenfläche", fr: "surface latérale" },
   quantities: { de: "Mengen", fr: "quantités" },
+  source: { de: "Herausgeber", fr: "éditeur" },
+  edition: { de: "Ausgabe", fr: "édition" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {
