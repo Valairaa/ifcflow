@@ -60,3 +60,25 @@ def test_sample_model_examples(example, check, tmp_path, monkeypatch):
     }
     assert check(results)
     assert any(p.suffix == ".xlsx" for p in tmp_path.iterdir())
+
+
+def test_editing_graph_gives_the_same_result_every_run():
+    """A graph that edits the model starts from a fresh model on every run."""
+    engine = Engine(registry)
+    graph = Graph.load(EXAMPLES[0].parent / "create_walls.json")
+    for _ in range(3):
+        results = engine.run(graph)
+        assert len(results["new"].outputs["file"].by_type("IfcWall")) == 3
+        assert results["select"].cached is False  # must see the new model
+
+
+def test_read_only_graph_stays_cached(tmp_path, monkeypatch):
+    """Nothing edits the model, so Load IFC is not opened again."""
+    import shutil
+
+    shutil.copy(EXAMPLES[0].parent / "sample_model.ifc", tmp_path)
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    engine = Engine(registry)
+    graph = Graph.load(EXAMPLES[0].parent / "clash_pipes_walls.json")
+    engine.run(graph)
+    assert engine.run(graph)["load"].cached is True

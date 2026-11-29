@@ -9,6 +9,8 @@ Steps for every run:
 2. For each node, collect its input values from the wires or from ``values``.
 3. If nothing changed since the last run, reuse the cached outputs
    (important for large IFC models). Otherwise call the node.
+   Exception: if the graph EDITS a model (Set Property, Create Element, ...),
+   the model is opened fresh on every run, see :func:`fresh_nodes`.
 4. Store the result (outputs or the error message) for the editor.
 
 A failing node does NOT stop the whole graph. Only the nodes that depend on
@@ -26,12 +28,12 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from ifcflow.core.graph import Graph, NodeInstance
+from ifcflow.core.graph import Edge, Graph, NodeInstance
 from ifcflow.core.matching import call_matched
 from ifcflow.core.node import Node
 from ifcflow.core.registry import NodeRegistry
 from ifcflow.core.registry import registry as default_registry
-from ifcflow.core.types import Access
+from ifcflow.core.types import Access, PortType
 from ifcflow.workspace import resolve
 
 logger = logging.getLogger(__name__)
@@ -73,12 +75,15 @@ class Engine:
         order = topological_order(graph)
         results: dict[str, NodeResult] = {}
         fingerprints: dict[str, str] = {}
+        fresh = fresh_nodes(graph, self.registry)
 
         for node_id in order:
             instance = graph.node(node_id)
             node_cls = self.registry.get(instance.type)
             fingerprints[node_id] = self._fingerprint(graph, instance, fingerprints)
-            results[node_id] = self._run_node(graph, instance, node_cls, results, fingerprints)
+            results[node_id] = self._run_node(
+                graph, instance, node_cls, results, fingerprints, use_cache=node_id not in fresh
+            )
 
         # Drop cache entries of nodes that were deleted from the graph.
         for node_id in list(self._cache):
@@ -95,6 +100,7 @@ class Engine:
         node_cls: type[Node],
         results: dict[str, NodeResult],
         fingerprints: dict[str, str],
+        use_cache: bool = True,
     ) -> NodeResult:
         if not instance.enabled:
             return NodeResult(status="disabled")
@@ -116,7 +122,7 @@ class Engine:
         fingerprint = _add_file_state(fingerprints[instance.id], node_cls, inputs)
         fingerprints[instance.id] = fingerprint
         cached = self._cache.get(instance.id)
-        if cached and cached[0] == fingerprint and not node_cls.has_side_effects:
+        if use_cache and cached and cached[0] == fingerprint and not node_cls.has_side_effects:
             return NodeResult(status="ok", outputs=cached[1], cached=True)
 
         try:
@@ -177,6 +183,53 @@ class Engine:
             default=str,
         )
         return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def fresh_nodes(graph: Graph, registry: NodeRegistry) -> set[str]:
+    """Nodes that must run again on every run because the graph edits a model.
+
+    Nodes like "Set Property" change the loaded model in place. If "Load IFC"
+    came from the cache, the second run would edit the already edited model
+    (e.g. "Create Element" would add the walls a second time). So:
+
+    1. find every node with side effects that gets a model (``ifc_file`` input),
+    2. walk up the model wires to the nodes that produce that model
+       (Load IFC, New IFC, ...): they open a fresh model,
+    3. everything that depends on them runs again too, because it must see
+       the new model and not elements of the old one.
+    """
+    known = {n.id for n in graph.nodes}
+    edges = [e for e in graph.edges if e.source in known and e.target in known]
+
+    def is_model_wire(edge: Edge) -> bool:
+        node_cls = registry.get(graph.node(edge.target).type)
+        port = next((p for p in node_cls.inputs if p.name == edge.target_port), None)
+        return port is not None and port.type == PortType.IFC_FILE
+
+    editors = [
+        n.id
+        for n in graph.nodes
+        if n.enabled
+        and registry.get(n.type).has_side_effects
+        and any(e.target == n.id and is_model_wire(e) for e in edges)
+    ]
+    producers: set[str] = set()
+    todo = list(editors)
+    while todo:  # step 2: up along model wires
+        node_id = todo.pop()
+        for edge in edges:
+            if edge.target == node_id and is_model_wire(edge) and edge.source not in producers:
+                producers.add(edge.source)
+                todo.append(edge.source)
+    fresh = set(producers)
+    todo = list(producers)
+    while todo:  # step 3: everything downstream
+        node_id = todo.pop()
+        for edge in edges:
+            if edge.source == node_id and edge.target not in fresh:
+                fresh.add(edge.target)
+                todo.append(edge.target)
+    return fresh
 
 
 def topological_order(graph: Graph) -> list[str]:
