@@ -32,6 +32,7 @@ import ifcopenshell.util.representation
 import ifcopenshell.util.unit
 import numpy as np
 
+from ifcflow import owner
 from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import register_node
 from ifcflow.core.types import Access, PortType
@@ -39,6 +40,7 @@ from ifcflow.mesh import Mesh
 from ifcflow.nodes.ifc import write_property
 
 DEFAULT_CLASS = "IfcBuildingElementProxy"
+owner.install()  # also when this module is used without load_builtin_nodes
 
 
 def body_context(file: ifcopenshell.file) -> ifcopenshell.entity_instance:
@@ -64,16 +66,8 @@ def body_context(file: ifcopenshell.file) -> ifcopenshell.entity_instance:
 def create_entity(
     file: ifcopenshell.file, ifc_class: str, name: str | None = None
 ) -> ifcopenshell.entity_instance:
-    """``root.create_entity`` with a clear message for the IFC2X3 owner history."""
-    try:
-        return ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
-    except Exception as exc:
-        if file.schema == "IFC2X3" and "owner" in str(exc).lower():
-            raise ValueError(
-                "IFC2X3 needs an 'owner history' for new elements. That is not "
-                "supported yet; use an IFC4 model."
-            ) from exc
-        raise
+    """``root.create_entity``; in IFC2X3 the owner history comes from ifcflow/owner.py."""
+    return ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
 
 
 def iter_properties(properties: dict[str, Any] | None) -> Iterator[tuple[str, str, Any]]:

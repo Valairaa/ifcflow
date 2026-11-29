@@ -12,6 +12,9 @@ GlobalIds come from a fixed random seed, so they are the same on every run
 (internal step numbers like #211 may differ; the content is identical).
 
     uv run python tools/make_sample_model.py
+
+The tests also call :func:`build` to get the same model in IFC2X3, IFC4 and
+IFC4X3. IFC2X3 has no IfcPipeSegment, there pipes are IfcFlowSegment.
 """
 
 from __future__ import annotations
@@ -31,17 +34,25 @@ import ifcopenshell.api.unit
 import ifcopenshell.guid
 import numpy as np
 
+from ifcflow import owner
+
 OUTPUT = Path(__file__).resolve().parent.parent / "examples" / "sample_model.ifc"
-rng = random.Random(42)
 
 
-def stable_guid() -> str:
-    return ifcopenshell.guid.compress(uuid.UUID(int=rng.getrandbits(128)).hex)
+def pipe_class(schema: str) -> str:
+    """IFC class of the pipes in this schema."""
+    return "IfcFlowSegment" if schema == "IFC2X3" else "IfcPipeSegment"
 
 
-def main() -> None:
-    """Build the model and write it."""
-    f = ifcopenshell.file(schema="IFC4")
+def build(schema: str = "IFC4") -> ifcopenshell.file:
+    """Build the sample model in the given schema (IFC2X3, IFC4 or IFC4X3)."""
+    owner.install()  # IFC2X3 needs an owner history
+    rng = random.Random(42)
+
+    def stable_guid() -> str:
+        return ifcopenshell.guid.compress(uuid.UUID(int=rng.getrandbits(128)).hex)
+
+    f = ifcopenshell.file(schema=schema)
 
     def create(ifc_class: str, name: str) -> ifcopenshell.entity_instance:
         element = ifcopenshell.api.root.create_entity(f, ifc_class=ifc_class, name=name)
@@ -90,9 +101,9 @@ def main() -> None:
         )
     slab = box("IfcSlab", "Slab EG", 0, 0, -0.25, 10, 0.25, 6)
     pipes = [
-        box("IfcPipeSegment", "Pipe through inside wall", 3, 2, 2, 4, 0.1, 0.1),
-        box("IfcPipeSegment", "Pipe through north wall", 8, 4, 2, 3, 0.1, 0.1, along_y=True),
-        box("IfcPipeSegment", "Pipe free", 1, 1, 2, 2, 0.1, 0.1),
+        box(pipe_class(schema), "Pipe through inside wall", 3, 2, 2, 4, 0.1, 0.1),
+        box(pipe_class(schema), "Pipe through north wall", 8, 4, 2, 3, 0.1, 0.1, along_y=True),
+        box(pipe_class(schema), "Pipe free", 1, 1, 2, 2, 0.1, 0.1),
     ]
     ifcopenshell.api.spatial.assign_container(
         f, products=[w for w, _ in walls] + [slab] + pipes, relating_structure=storey
@@ -103,7 +114,12 @@ def main() -> None:
         if entity.is_a("IfcRelationship"):
             entity.GlobalId = stable_guid()
     f.header.file_name.time_stamp = "2026-01-01T00:00:00"
-    f.write(str(OUTPUT))
+    return f
+
+
+def main() -> None:
+    """Build the IFC4 sample model and write it to examples/."""
+    build("IFC4").write(str(OUTPUT))
     print(f"Wrote {OUTPUT}")
 
 

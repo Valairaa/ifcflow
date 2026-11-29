@@ -82,4 +82,14 @@ element = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["elem
 round(mesh.element_mesh(element).volume, 6)
 `);
 if (volume !== 15) throw new Error(`Boolean union gave ${volume} m³, expected 15`);
-console.log("OK: the engine works inside Pyodide (incl. Excel/CSV, clash check and booleans)");
+
+// IFC2X3 needs an owner history on every new object
+const ownerOk = py.runPython(`
+model = ifcopenshell.file(schema="IFC2X3")
+wall = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["element"]
+wall.OwnerHistory is not None and round(mesh.element_mesh(wall).volume, 6) == 15
+`);
+if (!ownerOk) throw new Error("Creating an element in IFC2X3 failed");
+console.log(
+  "OK: the engine works inside Pyodide (incl. Excel/CSV, clash check, booleans and IFC2X3)",
+);

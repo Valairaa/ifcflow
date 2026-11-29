@@ -32,6 +32,9 @@ def load_builtin_nodes(
         include_generated: Also create nodes for every IfcOpenShell function.
         include_plugins: Also load nodes from installed plugins.
     """
+    from ifcflow import owner
+
+    owner.install()  # IFC2X3 needs an owner history for every new object
     # These imports register the hand-written nodes in the global registry.
     from ifcflow.nodes import (  # noqa: F401
         checks,

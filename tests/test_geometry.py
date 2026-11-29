@@ -85,11 +85,6 @@ def test_create_element_in_empty_model_adds_project_and_units():
     assert mesh.element_mesh(slab).volume == pytest.approx(1.2)  # mm units handled
 
 
-def test_create_element_ifc2x3_gives_a_clear_error():
-    with pytest.raises(ValueError, match="owner history"):
-        CreateElement("c").run(ifcopenshell.file(schema="IFC2X3"), "IfcWall", "W", None, None, None)
-
-
 def test_deconstruct_location_in_metres(sample):
     assert DeconstructElement("d").run(wall(sample, "Wall East"))["location"] == pytest.approx(
         [10, 0, 0]
