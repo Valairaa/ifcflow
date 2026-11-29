@@ -83,13 +83,19 @@ const PRO_NODES = new Set([
 
 /** Is this node offered in the given mode? */
 export function isAvailable(spec: NodeSpec, mode: Mode): boolean {
+  if (spec.blocked) return false; // switched off by the site (e.g. scripts=off)
   if (mode === "pro") return true;
   return !PRO_NODES.has(spec.type_id) && !groupOf(spec).proOnly;
 }
 
-/** Tabs shown in the given mode. */
-export function groupsFor(mode: Mode): ToolGroup[] {
-  return [...TOOL_GROUPS, ADVANCED_GROUP].filter((g) => mode === "pro" || !g.proOnly);
+/** Tabs shown in the given mode (tabs without any available tool are left out). */
+export function groupsFor(mode: Mode, specs: NodeSpec[] = []): ToolGroup[] {
+  const available = specs.filter((s) => isAvailable(s, mode));
+  return [...TOOL_GROUPS, ADVANCED_GROUP].filter(
+    (g) =>
+      (mode === "pro" || !g.proOnly) &&
+      (specs.length === 0 || nodesOfGroup(available, g).length > 0),
+  );
 }
 
 /** Symbols for single nodes. Nodes without an entry use their tab's symbol. */

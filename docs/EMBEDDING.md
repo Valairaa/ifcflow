@@ -34,6 +34,20 @@ sub-folder works.
 `?host=` switches on the messaging API and names the **only** origin
 IfcFlow accepts messages from and sends messages to.
 
+### Python scripts
+
+| Setting | Python Script nodes |
+|---|---|
+| opened directly (own computer, `npm run dev`, `ifcflow serve`) | allowed (still quarantined when they come from a link or file) |
+| embedded with `?host=` | **off**, unless the host adds `&scripts=on` |
+| `?scripts=off` | off |
+| build with `VITE_IFCFLOW_SCRIPTS=off npm run build` | **always off**; no URL can switch them on |
+| `ifcflow serve --no-scripts`, `ifcflow run --no-scripts` | off |
+
+Recommended for bimvibe: build with `VITE_IFCFLOW_SCRIPTS=off`. The engine
+itself refuses the nodes (error on the node, the rest of the graph runs),
+so a graph from a link or file can't get around it.
+
 ## 3. Talk to it with `postMessage`
 
 ```js

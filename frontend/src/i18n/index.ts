@@ -31,6 +31,9 @@ const en = {
   codeWarningTitle: "This graph contains {n} Python script(s) from another source.",
   codeWarningText:
     "Scripts can read your models and files in this browser and send them elsewhere. They are switched off. Only enable them if you trust the source.",
+  scriptsOffTitle: "Python scripts are switched off on this site ({n} in this graph).",
+  scriptsOffText:
+    "They don't run here, the rest of the graph does. Open IfcFlow on your own computer to run scripts.",
   codeShow: "Show code",
   codeEnable: "I trust it: enable",
   tabIfc: "IFC",
@@ -105,6 +108,9 @@ const de: Dictionary = {
   codeWarningTitle: "Dieser Graph enthält {n} Python-Script(s) aus einer fremden Quelle.",
   codeWarningText:
     "Scripts können deine Modelle und Dateien in diesem Browser lesen und weitersenden. Sie sind ausgeschaltet. Nur aktivieren, wenn du der Quelle vertraust.",
+  scriptsOffTitle: "Python-Scripts sind auf dieser Seite ausgeschaltet ({n} in diesem Graph).",
+  scriptsOffText:
+    "Sie laufen hier nicht, der Rest des Graphen schon. Öffne IfcFlow auf deinem eigenen Rechner, um Scripts auszuführen.",
   codeShow: "Code ansehen",
   codeEnable: "Ich vertraue: aktivieren",
   tabIfc: "IFC",
@@ -177,6 +183,9 @@ const fr: Dictionary = {
   codeWarningTitle: "Ce graphe contient {n} script(s) Python d'une source externe.",
   codeWarningText:
     "Les scripts peuvent lire vos modèles et fichiers dans ce navigateur et les envoyer ailleurs. Ils sont désactivés. Activez-les seulement si vous faites confiance à la source.",
+  scriptsOffTitle: "Les scripts Python sont désactivés sur ce site ({n} dans ce graphe).",
+  scriptsOffText:
+    "Ils ne s'exécutent pas ici, le reste du graphe oui. Ouvrez IfcFlow sur votre propre ordinateur pour exécuter des scripts.",
   codeShow: "Voir le code",
   codeEnable: "J'ai confiance : activer",
   tabIfc: "IFC",

@@ -29,17 +29,41 @@ export interface EngineClient {
 // Can be changed with URL parameters, e.g. when embedding into another website:
 //   ?engine=server            use the local Python server instead of the browser
 //   ?pyodide=https://.../     load Pyodide from your own server (self-hosting)
+//   ?scripts=off|on           Python Script nodes, see scriptsAllowed() below
 export const PYODIDE_VERSION = "0.29.5"; // must match the ABI of the IfcOpenShell wheel
 const DEFAULT_PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const DEFAULT_IFCOPENSHELL_WHEEL =
   "https://ifcopenshell.github.io/wasm-wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl";
 
+/**
+ * May Python Script nodes run? (Security setting, see docs/SECURITY.md.)
+ *
+ *   built with VITE_IFCFLOW_SCRIPTS=off  never (e.g. the bimvibe deployment);
+ *                                        a link can NOT switch them on again
+ *   ?scripts=off                         no
+ *   embedded (?host=...)                 no, unless the host adds ?scripts=on
+ *   otherwise (opened directly / local)  yes: the user's own computer
+ *
+ * The engine enforces this (the nodes are refused there), the menu only hides them.
+ */
+export function scriptsAllowed(
+  params: URLSearchParams = new URLSearchParams(window.location.search),
+): boolean {
+  if (import.meta.env.VITE_IFCFLOW_SCRIPTS === "off") return false;
+  const value = params.get("scripts");
+  if (value === "off") return false;
+  if (params.has("host")) return value === "on";
+  return true;
+}
+
 export function createEngine(onProgress: (text: string) => void): EngineClient {
   const params = new URLSearchParams(window.location.search);
+  // Server mode: the server decides (`ifcflow serve --no-scripts`).
   if (params.get("engine") === "server") return new HttpEngine();
   return new BrowserEngine(onProgress, {
     pyodideUrl: params.get("pyodide") ?? DEFAULT_PYODIDE_URL,
     ifcopenshellWheel: params.get("ifcopenshell") ?? DEFAULT_IFCOPENSHELL_WHEEL,
+    allowScripts: scriptsAllowed(params),
   });
 }
 
@@ -60,7 +84,7 @@ export class BrowserEngine implements EngineClient {
 
   constructor(
     onProgress: (text: string) => void,
-    options: { pyodideUrl: string; ifcopenshellWheel: string },
+    options: { pyodideUrl: string; ifcopenshellWheel: string; allowScripts: boolean },
   ) {
     this.worker = new Worker(new URL("./pyodide.worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {

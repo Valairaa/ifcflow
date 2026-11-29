@@ -25,3 +25,28 @@ def test_run_returns_results_as_json():
 def test_invalid_graph_returns_error_instead_of_raising():
     answer = json.loads(web.run(json.dumps({"nodes": [{"id": "a", "type": "nope"}]})))
     assert "nope" in answer["error"]
+
+
+def test_scripts_can_be_switched_off():
+    """Host setting: the engine refuses Python Script nodes, the rest still runs."""
+    import json
+
+    from ifcflow import web
+
+    specs = json.loads(web.init(allow_scripts=False))
+    assert next(s for s in specs if s["type_id"] == "script.python")["blocked"] is True
+    graph = {
+        "format_version": 1,
+        "nodes": [
+            {"id": "n", "type": "params.number", "values": {"value": 2}},
+            {"id": "s", "type": "script.python", "values": {"code": 'result = "ran"'}},
+        ],
+        "edges": [{"source": "n", "source_port": "value", "target": "s", "target_port": "x"}],
+    }
+    results = json.loads(web.run(json.dumps(graph)))["results"]
+    assert results["n"]["status"] == "ok"
+    assert results["s"]["status"] == "error" and "switched off" in results["s"]["error"]
+
+    web.init(allow_scripts=True)  # default for local use
+    results = json.loads(web.run(json.dumps(graph)))["results"]
+    assert results["s"]["status"] == "ok" and results["s"]["outputs"]["result"] == "ran"

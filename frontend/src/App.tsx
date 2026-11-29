@@ -418,7 +418,9 @@ function Editor() {
   };
 
   /** Code nodes from the user's approval banner: enable them, or just show them. */
-  const quarantinedNodes = nodes.filter((n) => n.data.quarantined);
+  // Scripts switched off by the site can't be approved, so they get their own notice.
+  const quarantinedNodes = nodes.filter((n) => n.data.quarantined && !n.data.spec.blocked);
+  const blockedNodes = nodes.filter((n) => n.data.spec.blocked);
   const approveCode = () => {
     remember();
     setNodes((ns) =>
@@ -742,6 +744,12 @@ function Editor() {
           onAdd={addNodeInView}
         />
 
+        {blockedNodes.length > 0 && (
+          <div className="security-banner" role="status">
+            <strong>🔒 {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}</strong>
+            <span>{t("scriptsOffText")}</span>
+          </div>
+        )}
         {quarantinedNodes.length > 0 && (
           <div className="security-banner" role="alert">
             <strong>

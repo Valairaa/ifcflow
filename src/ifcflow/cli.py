@@ -55,7 +55,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     for node_id, port, value in _parse_set(args.set or []):
         graph.node(node_id).values[port] = value
 
-    results = Engine().run(graph)
+    results = Engine(allow_code=not args.no_scripts).run(graph)
     report = {node_id: result_to_json(r) for node_id, r in results.items()}
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.output:
@@ -93,6 +93,9 @@ def cmd_serve(args: argparse.Namespace) -> int:
     workspace.mkdir(parents=True, exist_ok=True)
     os.environ["IFCFLOW_WORKSPACE"] = str(workspace)
     logging.warning("Workspace folder: %s", workspace)
+    if args.no_scripts:
+        os.environ["IFCFLOW_SCRIPTS"] = "off"  # read by ifcflow/server/app.py
+        logging.warning("Python Script nodes are switched off")
     # 127.0.0.1 = only reachable from this computer (important, see nodes/script.py)
     uvicorn.run("ifcflow.server.app:app", host=args.host, port=args.port, reload=args.reload)
     return 0
@@ -110,6 +113,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--set", action="append", metavar="NODE.PORT=VALUE", help="override a value")
     run.add_argument("-o", "--output", type=Path, help="write results to this file")
     run.add_argument("--workspace", help="folder for relative input/output paths (default: .)")
+    run.add_argument("--no-scripts", action="store_true", help="refuse Python Script nodes")
     run.set_defaults(func=cmd_run)
 
     nodes = sub.add_parser("nodes", help="list available nodes")
@@ -121,6 +125,7 @@ def build_parser() -> argparse.ArgumentParser:
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--reload", action="store_true", help="restart on code changes (dev)")
     serve.add_argument("--workspace", default="workspace", help="folder for uploads/exports")
+    serve.add_argument("--no-scripts", action="store_true", help="refuse Python Script nodes")
     serve.set_defaults(func=cmd_serve)
     return parser
 

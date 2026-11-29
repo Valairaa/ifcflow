@@ -90,6 +90,17 @@ wall = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["element
 wall.OwnerHistory is not None and round(mesh.element_mesh(wall).volume, 6) == 15
 `);
 if (!ownerOk) throw new Error("Creating an element in IFC2X3 failed");
+
+// Host setting scripts=off: the engine refuses Python Script nodes
+const refused = py.runPython(`
+import json, ifcflow.web
+ifcflow.web.init(allow_scripts=False)
+g = {"format_version": 1, "edges": [], "nodes": [{"id": "s", "type": "script.python", "values": {"code": "result = 1"}}]}
+r = json.loads(ifcflow.web.run(json.dumps(g)))["results"]["s"]
+ifcflow.web.init(allow_scripts=True)
+r["status"] == "error"
+`);
+if (!refused) throw new Error("scripts=off did not stop the Python Script node");
 console.log(
-  "OK: the engine works inside Pyodide (incl. Excel/CSV, clash check, booleans and IFC2X3)",
+  "OK: the engine works inside Pyodide (incl. Excel/CSV, clash check, booleans, IFC2X3 and scripts=off)",
 );

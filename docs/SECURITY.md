@@ -24,7 +24,7 @@ browser sandbox still protects the operating system and other websites.
 
 | # | Threat | Severity | Status |
 |---|---|---|---|
-| T1 | A shared graph (link, file, clipboard, embedding host) contains a Python Script that runs automatically and steals models or calls APIs as the user | **High** | **Fixed**: code nodes from other sources load disabled; a banner explains the risk and asks for approval. The remaining risk is social engineering (the user clicks "trust"). |
+| T1 | A shared graph (link, file, clipboard, embedding host) contains a Python Script that runs automatically and steals models or calls APIs as the user | **High** | **Fixed**: code nodes from other sources load disabled; a banner explains the risk and asks for approval. The remaining risk is social engineering (the user clicks "trust"); on platforms, scripts can be switched off completely (§3.4). |
 | T2 | IfcFlow runs on the **same origin** as bimvibe, so a script can call bimvibe's API with the user's session cookies | **High** | Deployment rule, see §3.1 |
 | T3 | Local server reached by a malicious website through DNS rebinding, then a script runs on the developer's machine | **Critical** | **Fixed**: only `localhost`/`127.0.0.1` Host headers are accepted. Cross-site `text/plain` POSTs are rejected because FastAPI requires JSON. |
 | T4 | Exported Excel/CSV contains `=HYPERLINK(...)` (formula injection) | Medium | **Fixed**: formula-like text is stored as text |
@@ -75,10 +75,19 @@ Copy Pyodide, the IfcOpenShell wheel and the openpyxl wheel to the IfcFlow
 site and use `?pyodide=…&ifcopenshell=…` (see EMBEDDING.md). That removes T5
 and allows the strict CSP.
 
-### 3.4 Beginner mode without scripts
+### 3.4 Switch scripts off for the platform
 
-In a "simple" mode the Python Script node should be hidden. Many users then
-never meet the risk at all.
+Build the bimvibe version with `VITE_IFCFLOW_SCRIPTS=off`. Then the engine
+refuses Python Script nodes; no link, file or URL parameter can switch them
+on. Embedded editors (`?host=`) have scripts off by default anyway. Opened
+directly on the user's own computer, scripts stay allowed (with the
+quarantine for graphs from elsewhere). Details: EMBEDDING.md, "Python scripts".
+
+Checked 2026-11-29: none of the generated IfcOpenShell nodes (`api`, `util`)
+runs `eval`/`exec`, starts processes or unpickles data, so the Python Script
+node is the only way to run own code. Re-check this when updating IfcOpenShell.
+
+The "simple" mode also hides the Python Script node.
 
 ## 4. Language models (LLMs): analysis only, not implemented
 

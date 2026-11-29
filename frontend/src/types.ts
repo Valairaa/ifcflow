@@ -27,6 +27,7 @@ export interface NodeSpec {
   description: string;
   docs_url: string | null;
   runs_code: boolean; // executes user code -> disabled when loaded from elsewhere
+  blocked?: boolean; // switched off by the site (scripts=off): the engine refuses it
   inputs: PortSpec[];
   outputs: PortSpec[];
 }

@@ -40,7 +40,7 @@ export default function Ribbon(props: Props) {
   const { specs, labelOf, descriptionOf, tabLabel, onAdd } = props;
   const [active, setActive] = useState(TOOL_GROUPS[0].id);
   const [filter, setFilter] = useState("");
-  const groups = groupsFor(props.mode);
+  const groups = groupsFor(props.mode, specs);
   const group = groups.find((g) => g.id === active) ?? TOOL_GROUPS[0];
 
   const sections = useMemo(() => {

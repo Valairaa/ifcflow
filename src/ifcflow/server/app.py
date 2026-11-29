@@ -21,6 +21,7 @@ on a strong local machine: open the editor with ``?engine=server``.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -53,7 +54,9 @@ app.add_middleware(
 )
 
 # One engine for the whole session -> its cache makes re-runs fast.
-engine = Engine(registry)
+# IFCFLOW_SCRIPTS=off (set by `ifcflow serve --no-scripts`) refuses Python Script nodes.
+ALLOW_SCRIPTS = os.environ.get("IFCFLOW_SCRIPTS", "on").lower() != "off"
+engine = Engine(registry, allow_code=ALLOW_SCRIPTS)
 
 
 @app.get("/api/health")
@@ -65,7 +68,10 @@ def health() -> dict[str, Any]:
 @app.get("/api/nodes")
 def list_nodes() -> list[dict[str, Any]]:
     """All node types the editor can offer."""
-    return registry.specs()
+    specs = registry.specs()
+    for spec in specs:
+        spec["blocked"] = bool(spec.get("runs_code")) and not ALLOW_SCRIPTS
+    return specs
 
 
 @app.post("/api/run")

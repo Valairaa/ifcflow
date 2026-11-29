@@ -17,7 +17,14 @@ import type { PyodideInterface } from "pyodide";
 
 /** Messages from the editor to the worker. */
 export type WorkerRequest =
-  | { id: number; type: "init"; baseUrl: string; pyodideUrl: string; ifcopenshellWheel: string }
+  | {
+      id: number;
+      type: "init";
+      baseUrl: string;
+      pyodideUrl: string;
+      ifcopenshellWheel: string;
+      allowScripts: boolean;
+    }
   | { id: number; type: "run"; graph: string }
   | { id: number; type: "writeFile"; name: string; data: Uint8Array }
   | { id: number; type: "readFile"; name: string }
@@ -42,7 +49,12 @@ function workspacePath(name: string): string {
   return `${WORKSPACE}/${clean}`;
 }
 
-async function init(baseUrl: string, pyodideUrl: string, ifcopenshellWheel: string) {
+async function init(
+  baseUrl: string,
+  pyodideUrl: string,
+  ifcopenshellWheel: string,
+  allowScripts: boolean,
+) {
   progress("Loading Python (Pyodide)…");
   // Load Pyodide from the configured URL (CDN by default, can be self-hosted).
   const { loadPyodide } = await import(/* @vite-ignore */ `${pyodideUrl}pyodide.mjs`);
@@ -64,7 +76,7 @@ import os
 os.chdir("${WORKSPACE}")
 os.environ["IFCFLOW_WORKSPACE"] = "${WORKSPACE}"
 import ifcflow.web
-ifcflow.web.init()
+ifcflow.web.init(allow_scripts=${allowScripts ? "True" : "False"})
 `) as string;
   pyodide = py;
   return JSON.parse(specs);
@@ -78,7 +90,12 @@ function requirePyodide(): PyodideInterface {
 async function handle(request: WorkerRequest): Promise<unknown> {
   switch (request.type) {
     case "init":
-      return init(request.baseUrl, request.pyodideUrl, request.ifcopenshellWheel);
+      return init(
+        request.baseUrl,
+        request.pyodideUrl,
+        request.ifcopenshellWheel,
+        request.allowScripts,
+      );
     case "run": {
       const py = requirePyodide();
       const run = py.pyimport("ifcflow.web").run;

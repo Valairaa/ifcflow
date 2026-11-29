@@ -28,12 +28,20 @@ logger = logging.getLogger(__name__)
 _engine: Engine | None = None
 
 
-def init() -> str:
-    """Load all nodes and return their specs as JSON (called once at start)."""
+def init(allow_scripts: bool = True) -> str:
+    """Load all nodes and return their specs as JSON (called once at start).
+
+    ``allow_scripts=False`` refuses Python Script nodes (host setting, e.g. bimvibe).
+    Their specs are still sent with ``"blocked": true``, so the editor can show
+    such nodes from loaded graphs and explain why they don't run.
+    """
     global _engine
     load_builtin_nodes()
-    _engine = Engine(registry)
-    return json.dumps(registry.specs())
+    _engine = Engine(registry, allow_code=allow_scripts)
+    specs = registry.specs()
+    for spec in specs:
+        spec["blocked"] = bool(spec.get("runs_code")) and not allow_scripts
+    return json.dumps(specs)
 
 
 def run(graph_json: str) -> str:

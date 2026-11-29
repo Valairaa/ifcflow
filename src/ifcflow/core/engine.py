@@ -52,6 +52,12 @@ class NodeResult:
     cached: bool = False  # True if the outputs came from the cache
 
 
+SCRIPTS_OFF = (
+    "Python scripts are switched off here (setting of this site). "
+    "Use IfcFlow on your own computer to run scripts."
+)
+
+
 class GraphError(ValueError):
     """The graph itself is invalid (unknown node, loop, bad wire, ...)."""
 
@@ -59,8 +65,19 @@ class GraphError(ValueError):
 class Engine:
     """Runs graphs and remembers results between runs (incremental updates)."""
 
-    def __init__(self, registry: NodeRegistry | None = None) -> None:
+    def __init__(self, registry: NodeRegistry | None = None, *, allow_code: bool = True) -> None:
+        """Create an engine.
+
+        Args:
+            registry: The node types (normally the global registry).
+            allow_code: False = nodes that run user code (Python Script) are
+                refused with an error on the node. Used by hosts like bimvibe
+                (``?scripts=off``, ``ifcflow serve --no-scripts``). The check is
+                here in the engine, not only in the menu, so a graph from a
+                link or file can't get around it.
+        """
         self.registry = registry or default_registry
+        self.allow_code = allow_code
         # node id -> (fingerprint, outputs) of the last successful run
         self._cache: dict[str, tuple[str, dict[str, Any]]] = {}
 
@@ -104,6 +121,8 @@ class Engine:
     ) -> NodeResult:
         if not instance.enabled:
             return NodeResult(status="disabled")
+        if node_cls.runs_code and not self.allow_code:
+            return NodeResult(status="error", error=SCRIPTS_OFF)
 
         # Skip the node if an upstream node did not deliver data.
         for edge in graph.incoming(instance.id):

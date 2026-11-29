@@ -61,3 +61,16 @@ def test_requests_for_foreign_hosts_are_rejected():
     """Protection against DNS rebinding (a website pretending to be localhost)."""
     response = client.get("/api/health", headers={"Host": "evil.example"})
     assert response.status_code == 400
+
+
+def test_cli_no_scripts_refuses_script_nodes(tmp_path):
+    from ifcflow.cli import main
+
+    graph = tmp_path / "g.json"
+    graph.write_text(
+        '{"format_version": 1, "edges": [], "nodes": ['
+        '{"id": "s", "type": "script.python", "values": {"code": "result = 1"}}]}'
+    )
+    assert main(["run", str(graph), "-o", str(tmp_path / "out.json")]) == 0
+    assert main(["run", str(graph), "--no-scripts", "-o", str(tmp_path / "out.json")]) == 1
+    assert "switched off" in (tmp_path / "out.json").read_text()
