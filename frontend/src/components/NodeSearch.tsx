@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Lukas Stoeckli
 //
-// Quick search popup (opens on double-click, or when a wire is dropped on
-// empty canvas). Type to filter, ↑/↓ to choose, Enter to add, Esc to close.
+// Quick search popup (opens on double-click, when a wire is dropped on empty
+// canvas, or centred like a spotlight with ⌘K / Ctrl+K). Type to filter,
+// ↑/↓ to choose, Enter to add, Esc to close.
 //
 // When opened from a wire, only nodes with a compatible port are shown.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isCompatible } from "../api";
-import { iconOf, isAdvanced, isAvailable, type Mode } from "../library";
+import { Search } from "lucide-react";
+import { IconTile, nodeIcon } from "../icons";
+import { groupOf, isAdvanced, isAvailable, type Mode } from "../library";
 import type { NodeSpec } from "../types";
 
 /** Set when the search was opened by dropping a wire. */
@@ -19,7 +22,9 @@ export interface WireFilter {
 
 interface Props {
   specs: NodeSpec[];
-  screenPosition: { x: number; y: number };
+  /** null = centred at the top of the window (spotlight). */
+  screenPosition: { x: number; y: number } | null;
+  categoryOf: (spec: NodeSpec) => string;
   filter: WireFilter | null;
   placeholder: string;
   noResults: string;
@@ -55,7 +60,11 @@ export default function NodeSearch(props: Props) {
   };
 
   return (
-    <div className="node-search" style={{ left: screenPosition.x, top: screenPosition.y }}>
+    <div
+      className={`node-search ${screenPosition ? "" : "spotlight"}`}
+      style={screenPosition ? { left: screenPosition.x, top: screenPosition.y } : undefined}
+    >
+      <Search className="search-icon" size={16} />
       <input
         ref={inputRef}
         value={query}
@@ -80,10 +89,13 @@ export default function NodeSearch(props: Props) {
             }}
             title={spec.description}
           >
-            <strong>
-              {iconOf(spec)} {labelOf(spec)}
-            </strong>
-            <small>{spec.category}</small>
+            <IconTile
+              icon={nodeIcon(spec, groupOf(spec).id)}
+              color={groupOf(spec).color}
+              size={20}
+            />
+            <span className="result-name">{labelOf(spec)}</span>
+            <small>{props.categoryOf(spec)}</small>
           </li>
         ))}
       </ul>
@@ -95,7 +107,7 @@ export default function NodeSearch(props: Props) {
  * Simple ranking: label starts with query > label contains > id/category contains.
  * Hand-written nodes (not "IfcOpenShell …") come first on ties, they are friendlier.
  */
-function rankSpecs(
+export function rankSpecs(
   specs: NodeSpec[],
   query: string,
   filter: WireFilter | null,

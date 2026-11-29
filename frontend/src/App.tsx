@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Copyright (c) 2026 Lukas Stoeckli
 //
-// The editor: toolbar + canvas + quick search.
+// The editor: title bar, tool library (left), canvas, info + files (right).
 //
 // Interaction design follows the well-known workflow of visual programming
 // tools such as Grasshopper (only the *behaviour*; no names, icons or artwork
@@ -35,9 +35,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
+import Inspector, { type InspectorPage } from "./components/Inspector";
+import Library, { DRAG_TYPE } from "./components/Library";
+import MoreMenu from "./components/MoreMenu";
 import StartScreen from "./components/StartScreen";
 import { SAMPLE_MODEL, type Example } from "./examples";
-import Ribbon, { DRAG_TYPE } from "./components/Ribbon";
+import {
+  Code2,
+  Download,
+  FilePlus,
+  Link2,
+  LoaderCircle,
+  PanelLeft,
+  PanelRight,
+  Play,
+  Redo2,
+  Search,
+  ShieldAlert,
+  Lock,
+  Undo2,
+  Upload,
+} from "lucide-react";
 import { downloadFile } from "./download";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "./tsv";
 import { listenToHost, notifyHost, type EmbedHandlers } from "./embed";
@@ -54,8 +72,9 @@ import { createEngine, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
-import { nodeDescription, nodeLabel } from "./i18n/nodes";
-import type { Mode } from "./library";
+import { categoryName, domainName, moduleName } from "./i18n/catalog";
+import { nodeDescription, nodeLabel, portLabel } from "./i18n/nodes";
+import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from "./library";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 
@@ -73,7 +92,8 @@ const MAX_LINK_LENGTH = 8000; // longer links may be cut by chat or mail program
 type Snapshot = { nodes: FlowNode[]; edges: Edge[] };
 
 interface SearchState {
-  screen: { x: number; y: number };
+  /** null = spotlight in the middle (⌘K) */
+  screen: { x: number; y: number } | null;
   flow: { x: number; y: number };
   filter: WireFilter | null;
   fromNode?: string;
@@ -115,6 +135,18 @@ function Editor() {
   reportProgress = setMessage;
   const [search, setSearch] = useState<SearchState | null>(null);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
+  // Sidebars: shown by default, the choice is remembered in this browser.
+  const [showLibrary, setShowLibrary] = useState(
+    () => localStorage.getItem("ifcflow.library") !== "hidden",
+  );
+  const [showInspector, setShowInspector] = useState(
+    () => localStorage.getItem("ifcflow.inspector") !== "hidden",
+  );
+  const [inspectorPage, setInspectorPage] = useState<InspectorPage>("info");
+  const toggleSidebar = (name: "library" | "inspector", visible: boolean) => {
+    (name === "library" ? setShowLibrary : setShowInspector)(visible);
+    localStorage.setItem(`ifcflow.${name}`, visible ? "shown" : "hidden");
+  };
 
   const { screenToFlowPosition, fitView } = useReactFlow();
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
@@ -284,6 +316,15 @@ function Editor() {
       flow: screenToFlowPosition({ x: e.clientX, y: e.clientY }),
       filter: null,
     });
+  };
+
+  /** ⌘K / Ctrl+K: search in the middle of the window, the node goes to the centre. */
+  const openSpotlight = () => {
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const centre = rect
+      ? { x: rect.left + rect.width / 2 - 90, y: rect.top + rect.height / 3 }
+      : { x: 0, y: 0 };
+    setSearch({ screen: null, flow: screenToFlowPosition(centre), filter: null });
   };
 
   // --- Editing ----------------------------------------------------------------------
@@ -620,6 +661,11 @@ function Editor() {
       e.preventDefault();
       save();
     }
+    if (mod && key === "k") {
+      e.preventDefault();
+      openSpotlight();
+      return;
+    }
     if (typing) return; // let text fields handle their own keys
     if (mod && key === "z" && !e.shiftKey) restore(undo(current.current));
     else if (mod && (key === "y" || (key === "z" && e.shiftKey))) restore(redo(current.current));
@@ -665,13 +711,63 @@ function Editor() {
     [setValue, connectedInputs, results, fileNames, pickFile, lang, mode],
   );
 
+  // --- Names shown in the library, the search and the info panel ----------------------------
+  const branchName = (branch: LibraryBranch) => {
+    const { kind, key } = branch.name;
+    if (kind === "group") return t(key);
+    if (kind === "category") return categoryName(key, lang);
+    return kind === "domain" ? domainName(key, lang) : moduleName(key, lang);
+  };
+  const categoryOf = (spec: NodeSpec) => {
+    const group = t(groupOf(spec).label);
+    // Groups with one section don't repeat it ("Find", not "Find › Find & read").
+    if (!isAdvanced(spec))
+      return groupOf(spec).categories.length === 1
+        ? group
+        : `${group} › ${categoryName(spec.category, lang)}`;
+    return `${group} › ${moduleName(advancedPath(spec).module, lang)}`;
+  };
+  const selectedNodes = nodes.filter((n) => n.selected);
+  const inspected = selectedNodes.length === 1 ? selectedNodes[0] : null;
+
   // --- Render ------------------------------------------------------------------------------
   return (
     <EditorContext.Provider value={context}>
       <div className="app">
-        <header className="toolbar">
-          <strong className="logo">IfcFlow</strong>
-          <div className="mode-switch" role="radiogroup" aria-label="Mode">
+        <header className="titlebar">
+          <div className="titlebar-side">
+            <button
+              className={`icon-button ${showLibrary ? "active" : ""}`}
+              title={t("toggleLibrary")}
+              aria-label={t("toggleLibrary")}
+              onClick={() => toggleSidebar("library", !showLibrary)}
+            >
+              <PanelLeft size={18} />
+            </button>
+            <span className="brand">
+              <span className="brand-mark" aria-hidden />
+              IfcFlow
+            </span>
+            <div className="divider" />
+            <button
+              className="icon-button"
+              title={`${t("undo")} (Ctrl+Z)`}
+              aria-label={t("undo")}
+              onClick={() => restore(undo(current.current))}
+            >
+              <Undo2 size={17} />
+            </button>
+            <button
+              className="icon-button"
+              title={`${t("redo")} (Ctrl+Shift+Z)`}
+              aria-label={t("redo")}
+              onClick={() => restore(redo(current.current))}
+            >
+              <Redo2 size={17} />
+            </button>
+          </div>
+
+          <div className="segmented" role="radiogroup" aria-label="Mode">
             {(["simple", "pro"] as const).map((m) => (
               <button
                 key={m}
@@ -685,27 +781,92 @@ function Editor() {
               </button>
             ))}
           </div>
-          <button onClick={runNow} disabled={specs.length === 0}>
-            ▶ {t("run")}
-          </button>
-          <label>
-            <input
-              type="checkbox"
-              checked={autoRun}
-              onChange={(e) => setAutoRun(e.target.checked)}
+
+          <div className="titlebar-side right">
+            <span className="status-text" role="status">
+              {running && <LoaderCircle className="spin" size={14} />}
+              {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
+            </span>
+            <button
+              className="icon-button"
+              title={`${t("searchTools")} (⌘K)`}
+              aria-label={t("searchTools")}
+              onClick={openSpotlight}
+            >
+              <Search size={17} />
+            </button>
+            <button
+              className="icon-button"
+              title={t("shareLink")}
+              aria-label={t("shareLink")}
+              onClick={() => void copyShareLink()}
+            >
+              <Link2 size={17} />
+            </button>
+            <MoreMenu
+              label={t("more")}
+              items={[
+                { label: t("newGraph"), icon: <FilePlus size={15} />, onClick: newGraph },
+                {
+                  label: t("open"),
+                  icon: <Upload size={15} />,
+                  shortcut: "⌘O",
+                  onClick: () => fileInput.current?.click(),
+                },
+                { label: t("save"), icon: <Download size={15} />, shortcut: "⌘S", onClick: save },
+                {
+                  label: "Source code (AGPL-3.0)",
+                  icon: <Code2 size={15} />,
+                  onClick: () => window.open(SOURCE_URL, "_blank", "noopener"),
+                },
+              ]}
+              footer={
+                <div className="segmented small" role="radiogroup" aria-label={t("language")}>
+                  {(["de", "en", "fr"] as const).map((l) => (
+                    <button
+                      key={l}
+                      role="radio"
+                      aria-checked={lang === l}
+                      className={lang === l ? "active" : ""}
+                      onClick={() => {
+                        setLang(l);
+                        localStorage.setItem("ifcflow.lang", l);
+                      }}
+                    >
+                      {l.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              }
             />
-            {t("autoRun")}
-          </label>
-          <button onClick={() => restore(undo(current.current))}>↶ {t("undo")}</button>
-          <button onClick={() => restore(redo(current.current))}>↷ {t("redo")}</button>
-          <button onClick={newGraph}>{t("newGraph")}</button>
-          <button onClick={save} title="Ctrl+S">
-            ⬇ {t("save")}
-          </button>
-          <button onClick={() => fileInput.current?.click()} title="Ctrl+O">
-            ⬆ {t("open")}
-          </button>
-          <button onClick={() => void copyShareLink()}>🔗 {t("shareLink")}</button>
+            <div className="run-group">
+              <button
+                className="button primary"
+                onClick={runNow}
+                disabled={specs.length === 0}
+                title={t("run")}
+              >
+                <Play size={14} fill="currentColor" /> {t("run")}
+              </button>
+              <label className="switch" title={t("autoRun")}>
+                <input
+                  type="checkbox"
+                  checked={autoRun}
+                  onChange={(e) => setAutoRun(e.target.checked)}
+                />
+                <span className="switch-track" aria-hidden />
+                <span>{t("autoRun")}</span>
+              </label>
+            </div>
+            <button
+              className={`icon-button ${showInspector ? "active" : ""}`}
+              title={t("toggleInspector")}
+              aria-label={t("toggleInspector")}
+              onClick={() => toggleSidebar("inspector", !showInspector)}
+            >
+              <PanelRight size={18} />
+            </button>
+          </div>
           <input
             ref={fileInput}
             type="file"
@@ -717,51 +878,27 @@ function Editor() {
               e.target.value = "";
             }}
           />
-          <select
-            value={lang}
-            onChange={(e) => {
-              const next = e.target.value as Language;
-              setLang(next);
-              localStorage.setItem("ifcflow.lang", next);
-            }}
-          >
-            <option value="de">DE</option>
-            <option value="en">EN</option>
-            <option value="fr">FR</option>
-          </select>
-          <span className="status">
-            {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
-          </span>
         </header>
 
-        <Ribbon
-          specs={specs}
-          mode={mode}
-          labelOf={(spec) => nodeLabel(spec, lang)}
-          descriptionOf={(spec) => nodeDescription(spec, lang)}
-          tabLabel={(group) => t(group.label)}
-          filterPlaceholder={t("filterTools")}
-          onAdd={addNodeInView}
-        />
-
-        {blockedNodes.length > 0 && (
-          <div className="security-banner" role="status">
-            <strong>🔒 {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}</strong>
-            <span>{t("scriptsOffText")}</span>
-          </div>
-        )}
-        {quarantinedNodes.length > 0 && (
-          <div className="security-banner" role="alert">
-            <strong>
-              ⚠ {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
-            </strong>
-            <span>{t("codeWarningText")}</span>
-            <button onClick={showCode}>{t("codeShow")}</button>
-            <button onClick={approveCode}>{t("codeEnable")}</button>
-          </div>
-        )}
-
         <div className="workspace-row">
+          {showLibrary && (
+            <Library
+              specs={specs}
+              mode={mode}
+              labelOf={(spec) => nodeLabel(spec, lang)}
+              descriptionOf={(spec) => nodeDescription(spec, lang)}
+              branchName={branchName}
+              texts={{
+                search: t("searchTools"),
+                noResults: t("noResults"),
+                reads: t("reads"),
+                changes: t("changes"),
+                loading: t("loadingTools"),
+              }}
+              onAdd={addNodeInView}
+            />
+          )}
+
           <main
             ref={canvasRef}
             className="canvas"
@@ -789,13 +926,68 @@ function Editor() {
               deleteKeyCode={["Backspace", "Delete"]}
               minZoom={0.1}
               fitView
+              proOptions={{ hideAttribution: false }}
             >
-              <Background variant={BackgroundVariant.Dots} gap={16} />
-              <Controls />
-              <MiniMap pannable zoomable />
+              <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
+              <Controls showInteractive={false} />
+              {nodes.length > 0 && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  position="top-right"
+                  style={{ width: 168, height: 112 }}
+                  nodeBorderRadius={6}
+                />
+              )}
             </ReactFlow>
+
+            <div className="toasts">
+              {blockedNodes.length > 0 && (
+                <div className="toast" role="status">
+                  <Lock size={16} />
+                  <span>
+                    <strong>
+                      {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}
+                    </strong>{" "}
+                    {t("scriptsOffText")}
+                  </span>
+                </div>
+              )}
+              {quarantinedNodes.length > 0 && (
+                <div className="toast warning" role="alert">
+                  <ShieldAlert size={16} />
+                  <span>
+                    <strong>
+                      {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
+                    </strong>{" "}
+                    {t("codeWarningText")}
+                  </span>
+                  <button className="button" onClick={showCode}>
+                    {t("codeShow")}
+                  </button>
+                  <button className="button primary" onClick={approveCode}>
+                    {t("codeEnable")}
+                  </button>
+                </div>
+              )}
+            </div>
+
             {nodes.length === 0 && specs.length > 0 && (
-              <StartScreen t={t} onOpenExample={(example) => void openExample(example)} />
+              <StartScreen
+                t={t}
+                onOpenExample={(example) => void openExample(example)}
+                onOpenGraph={() => fileInput.current?.click()}
+                onSearch={openSpotlight}
+              />
+            )}
+            {nodes.length > 0 && (
+              <div className="hint-bar">
+                {t("hintBar")}
+                <a href={SOURCE_URL} target="_blank" rel="noopener">
+                  {/* AGPL §13: users of a network service must be able to get the source. */}
+                  Source (AGPL-3.0)
+                </a>
+              </div>
             )}
             {search && (
               <NodeSearch
@@ -805,25 +997,58 @@ function Editor() {
                 placeholder={t("searchPlaceholder")}
                 noResults={t("noResults")}
                 labelOf={(spec) => nodeLabel(spec, lang)}
+                categoryOf={categoryOf}
                 mode={mode}
                 onPick={addNodeFromSearch}
                 onClose={() => setSearch(null)}
               />
             )}
           </main>
-          <FilesPanel
-            files={files}
-            labels={{
-              files: t("files"),
-              upload: t("upload"),
-              download: t("download"),
-              remove: t("remove"),
-              dropHint: t("dropHint"),
-            }}
-            onUpload={(list) => void uploadFiles(list)}
-            onDownload={(name) => void downloadWorkspaceFile(name)}
-            onDelete={(name) => void deleteWorkspaceFile(name)}
-          />
+
+          {showInspector && (
+            <Inspector
+              page={inspectorPage}
+              onPage={setInspectorPage}
+              node={inspected}
+              selectedCount={selectedNodes.length}
+              result={inspected ? results[inspected.id] : undefined}
+              texts={{
+                info: t("info"),
+                files: t("files"),
+                tipsTitle: t("tipsTitle"),
+                tips: [t("tip1"), t("tip2"), t("tip3"), t("tip4"), t("tip5"), t("tip6")],
+                help: t("help"),
+                results: t("results"),
+                selected: t("selected"),
+                status: {
+                  ok: t("stOk"),
+                  error: t("stError"),
+                  skipped: t("stSkipped"),
+                  disabled: t("stDisabled"),
+                  idle: t("stIdle"),
+                },
+              }}
+              labelOf={(node) => nodeLabel(node.data.spec, lang)}
+              descriptionOf={(node) => nodeDescription(node.data.spec, lang)}
+              portLabel={(name) => portLabel(name, lang)}
+              breadcrumb={(node) => categoryOf(node.data.spec)}
+              fileCount={files.length}
+              filesPanel={
+                <FilesPanel
+                  files={files}
+                  labels={{
+                    upload: t("upload"),
+                    download: t("download"),
+                    remove: t("remove"),
+                    dropHint: t("dropHint"),
+                  }}
+                  onUpload={(list) => void uploadFiles(list)}
+                  onDownload={(name) => void downloadWorkspaceFile(name)}
+                  onDelete={(name) => void deleteWorkspaceFile(name)}
+                />
+              }
+            />
+          )}
         </div>
         {/* Suggestions for every file-path input of the nodes */}
         <datalist id="ifcflow-files">
@@ -831,14 +1056,6 @@ function Editor() {
             <option key={name} value={name} />
           ))}
         </datalist>
-
-        <footer className="help">
-          {/* AGPL §13: users of a network service must be able to get the source. */}
-          <a className="source-link" href={SOURCE_URL} target="_blank" rel="noopener">
-            Source (AGPL-3.0)
-          </a>
-          <strong>{t("help")}:</strong> {t("shortcuts")}
-        </footer>
       </div>
     </EditorContext.Provider>
   );

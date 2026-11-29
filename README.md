@@ -15,13 +15,19 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 
 ## Features
 
-- **Works like Grasshopper**: a tool ribbon with tabs, drag a tool onto the
-  canvas, connect output to input, results update live. Quick search
-  (double-click), wire-drop to add connected nodes, undo/redo, copy/paste
+- **Works like Grasshopper, looks calm and modern**: a tool library on the
+  left, grouped by what you want to do (Model, Find, Build, Properties,
+  Check, Geometry, Data & Excel, ...), drag a tool onto the canvas, connect
+  output to input, results update live. Spotlight search (⌘K / Ctrl+K or
+  double-click), wire-drop to add connected nodes, undo/redo, copy/paste.
+  The info panel on the right explains the selected node and shows its
+  results as lists and tables. Light and dark mode follow the system
 - **For beginners and professionals**: a *Simple* mode with the basic tools
   and compact nodes, a *Professional* mode with everything; start screen
   with one-click examples and a sample model
-- **Every IfcOpenShell function as a node**: about 650 nodes are generated
+- **Every IfcOpenShell function as a node**: about 650 nodes are generated,
+  sorted by topic and module (e.g. Material & information › Property sets),
+  marked as "reads" or "edits"
   automatically from `ifcopenshell.api` and `ifcopenshell.util`
   (see [docs/IFCOPENSHELL_COVERAGE.md](docs/IFCOPENSHELL_COVERAGE.md))
 - **Friendly core nodes**: Load/Save IFC, Select (selector syntax such as

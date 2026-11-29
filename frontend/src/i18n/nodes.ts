@@ -283,6 +283,77 @@ const NODES: NodeTexts = {
         "Supprime des éléments du modèle avec leur forme et leurs relations (p.ex. les originaux après fusion).",
     },
   },
+  "patch.move_rotate": {
+    de: {
+      label: "Modell verschieben & drehen",
+      description:
+        "Verschiebt das ganze Modell um x / y / z (Meter) und dreht es im Grundriss um den Ursprung (Grad, gegen den Uhrzeigersinn).",
+    },
+    fr: {
+      label: "Déplacer & tourner le modèle",
+      description:
+        "Déplace tout le modèle de x / y / z (mètres) et le tourne en plan autour de l'origine (degrés, sens antihoraire).",
+    },
+  },
+  "patch.merge": {
+    de: {
+      label: "Modelle zusammenführen",
+      description:
+        "Kopiert die anderen Modelle ins erste (z.B. Architektur + Haustechnik). Längen werden umgerechnet; Gebäude und Geschosse werden nicht zusammengelegt.",
+    },
+    fr: {
+      label: "Fusionner des modèles",
+      description:
+        "Copie les autres modèles dans le premier (p.ex. architecture + CVC). Les longueurs sont converties; bâtiments et étages ne sont pas regroupés.",
+    },
+  },
+  "patch.extract": {
+    de: {
+      label: "In neues Modell extrahieren",
+      description:
+        "Erstellt ein neues Modell nur mit den Elementen der Abfrage (z.B. 'IfcWall, IfcSlab'), samt Geschossen, Typen und Eigenschaften.",
+    },
+    fr: {
+      label: "Extraire dans un nouveau modèle",
+      description:
+        "Crée un nouveau modèle avec seulement les éléments de la requête (p.ex. 'IfcWall, IfcSlab'), avec étages, types et propriétés.",
+    },
+  },
+  "patch.convert_unit": {
+    de: {
+      label: "Längeneinheit umrechnen",
+      description: "Schreibt alle Längen des Modells in eine andere Einheit um (z.B. Millimeter).",
+    },
+    fr: {
+      label: "Convertir l'unité de longueur",
+      description:
+        "Réécrit toutes les longueurs du modèle dans une autre unité (p.ex. millimètres).",
+    },
+  },
+  "patch.new_global_ids": {
+    de: {
+      label: "Neue GlobalIds",
+      description:
+        "Vergibt neue GlobalIds, z.B. nach dem Kopieren eines Modells. 'Nur Duplikate' behält alle bereits eindeutigen IDs.",
+    },
+    fr: {
+      label: "Nouveaux GlobalIds",
+      description:
+        "Attribue de nouveaux GlobalIds, p.ex. après copie d'un modèle. 'Seulement doublons' garde les IDs déjà uniques.",
+    },
+  },
+  "patch.change_schema": {
+    de: {
+      label: "IFC-Schema ändern",
+      description:
+        "Wandelt das Modell in eine andere IFC-Version um (experimentell). IFC2X3 → IFC4 klappt am besten; Informationen können verloren gehen, Ergebnis prüfen.",
+    },
+    fr: {
+      label: "Changer le schéma IFC",
+      description:
+        "Convertit le modèle vers une autre version IFC (expérimental). IFC2X3 → IFC4 marche le mieux; des informations peuvent se perdre.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -475,6 +546,15 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  x: { de: "x", fr: "x" },
+  y: { de: "y", fr: "y" },
+  z: { de: "z", fr: "z" },
+  angle: { de: "Winkel", fr: "angle" },
+  rotate_first: { de: "zuerst drehen", fr: "tourner d'abord" },
+  others: { de: "weitere Modelle", fr: "autres modèles" },
+  unit: { de: "Einheit", fr: "unité" },
+  only_duplicates: { de: "nur Duplikate", fr: "seulement doublons" },
+  schema: { de: "Schema", fr: "schéma" },
   file: { de: "Modell", fr: "modèle" },
   elements: { de: "Elemente", fr: "éléments" },
   element: { de: "Element", fr: "élément" },

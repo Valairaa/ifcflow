@@ -3,24 +3,27 @@
 //
 // How one node looks on the canvas:
 //
-//   ┌──────────────────────────┐  header: symbol + name, tinted in the colour
-//   │ 🔍 Select Elements       │  of its toolbar tab; red = error, orange =
-//   ├──────────────────────────┤  skipped (an input is missing)
+//   ╭──────────────────────────╮  header: icon in the colour of its group,
+//   │ [■] Select Elements    ● │  name, status dot (green ok, orange skipped
+//   ├──────────────────────────┤  because an input is missing, red error)
 //   ● model                    │  inputs on the left (dot colour = data type)
 //   ● query [IfcWall_______]   │  unconnected inputs show a widget
-//   │           elements (12) ●│  outputs on the right with the item count;
-//   └──────────────────────────┘  hover a dot to preview the value
+//   │           elements  12  ●│  outputs on the right with the item count;
+//   ╰──────────────────────────╯  hover a dot to preview the value
 //
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { FolderOpen, Zap } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import type { FlowNode } from "../api";
 import type { PortSpec } from "../types";
 import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
-import { groupOf, iconOf } from "../library";
+import { IconTile, nodeIcon } from "../icons";
+import { groupOf } from "../library";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "../tsv";
 import { useEditor } from "./EditorContext";
+import ValueView from "./ValueView";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
   const { setValue, connectedInputs, results, lang, mode } = useEditor();
@@ -38,14 +41,14 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       style={{ "--group-color": group.color } as React.CSSProperties}
     >
       <div className="flow-node-header" title={nodeDescription(spec, lang)}>
-        <span>
-          <span className="node-icon">{iconOf(spec)}</span> {nodeLabel(spec, lang)}
-        </span>
+        <IconTile icon={nodeIcon(spec, group.id)} color={group.color} size={22} />
+        <span className="flow-node-title">{nodeLabel(spec, lang)}</span>
         {result?.cached && (
-          <span className="badge" title="from cache">
-            ⚡
-          </span>
+          <Zap className="cached" size={12} aria-label="from cache">
+            <title>from cache</title>
+          </Zap>
         )}
+        <span className="status-dot" title={status} />
       </div>
 
       <div className="flow-node-body">
@@ -72,7 +75,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
 
         {hiddenCount(spec.inputs, mode, showAll, values, connected) > 0 && (
           <button className="more-inputs nodrag" onClick={() => setShowAll(true)}>
-            ⋯ {hiddenCount(spec.inputs, mode, showAll, values, connected)}{" "}
+            + {hiddenCount(spec.inputs, mode, showAll, values, connected)}{" "}
             {lang === "de" ? "Optionen" : "options"}
           </button>
         )}
@@ -94,7 +97,9 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
         ))}
 
         {isPanel && result?.status === "ok" && (
-          <pre className="panel nowheel nodrag">{preview(result.outputs.data, 4000)}</pre>
+          <div className="panel nowheel nodrag">
+            <ValueView value={result.outputs.data} />
+          </div>
         )}
       </div>
 
@@ -109,7 +114,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
 
 /**
  * Simple mode keeps nodes small: optional inputs that are not connected and
- * still have their default are folded away behind "⋯ N options".
+ * still have their default are folded away behind "+ N options".
  */
 function visibleInputs(
   inputs: PortSpec[],
@@ -133,7 +138,7 @@ function ItemCount({ value }: { value: unknown }) {
   const last = value[value.length - 1];
   const more = typeof last === "string" ? /^… (\d+) more$/.exec(last) : null;
   const count = more ? value.length - 1 + Number(more[1]) : value.length;
-  return <span className="item-count"> ({count})</span>;
+  return <span className="item-count">{count}</span>;
 }
 
 /** The input field shown for an unconnected input. */
@@ -276,7 +281,7 @@ function TableWidget({ value, onChange }: { value: unknown; onChange: (v: unknow
       }}
     >
       {rows.length === 0 ? (
-        <span className="table-empty">📋 {hint}</span>
+        <span className="table-empty">{hint}</span>
       ) : (
         <>
           <table>
@@ -319,8 +324,14 @@ function FilePicker({
   const dialog = useRef<HTMLInputElement>(null);
   return (
     <span className="file-picker nodrag">
-      <button type="button" title="Choose file" onClick={() => dialog.current?.click()}>
-        📂
+      <button
+        type="button"
+        className="icon-button"
+        title="Choose file"
+        aria-label="Choose file"
+        onClick={() => dialog.current?.click()}
+      >
+        <FolderOpen size={14} />
       </button>
       <input
         type="text"

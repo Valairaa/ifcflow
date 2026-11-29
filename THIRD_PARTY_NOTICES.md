@@ -27,6 +27,7 @@ uses them as dependencies and contains **no copied code** from them.
 |---|---|
 | [React / React DOM](https://react.dev) | MIT |
 | [React Flow (@xyflow/react)](https://reactflow.dev) | MIT |
+| [Lucide icons (lucide-react)](https://lucide.dev) | ISC |
 | [Vite](https://vitejs.dev), [Prettier](https://prettier.io), TypeScript (build only) | MIT / Apache-2.0 |
 
 Keep this list up to date when you add a dependency. Check licenses with
