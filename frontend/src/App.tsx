@@ -56,6 +56,7 @@ import {
   Monitor,
   Box,
   Columns2,
+  LayoutGrid,
   Workflow,
   Moon,
   Sun,
@@ -84,12 +85,23 @@ import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 import { applyTheme, currentTheme, savedTheme, type ThemeChoice } from "./theme";
-import type { ElementInfo, SceneData } from "./types";
-import type { Picked, SceneView } from "./viewer/SceneView";
+import Workspace from "./components/Workspace";
+import {
+  count3d,
+  loadLayout,
+  matchPreset,
+  panes,
+  preset,
+  saveLayout,
+  withNodes,
+  type LayoutNode,
+  type Preset,
+} from "./layout";
+import type { ElementInfo, SceneData, SceneModel } from "./types";
+import type { Picked } from "./viewer/SceneView";
 
 // three.js is big: the 3D view is only loaded when it is shown.
 const Viewer3D = lazy(() => import("./components/Viewer3D"));
-type Layout = "nodes" | "split" | "3d";
 
 // Python runs in the browser by default (see engine/index.ts). Progress
 // messages while it starts are shown in the toolbar.
@@ -157,24 +169,18 @@ function Editor() {
   );
   const [inspectorPage, setInspectorPage] = useState<InspectorPage>("info");
   const [theme, setTheme] = useState<ThemeChoice>(savedTheme);
-  // Views side by side (like Blender): node editor, 3D view, or both.
-  const [layout, setLayout] = useState<Layout>(() => {
-    const saved = localStorage.getItem("ifcflow.layout");
-    return saved === "nodes" || saved === "3d" ? saved : "split";
-  });
-  const changeLayout = (next: Layout) => {
-    setLayout(next);
-    localStorage.setItem("ifcflow.layout", next);
-  };
-  const [split, setSplit] = useState(() => Number(localStorage.getItem("ifcflow.split")) || 0.55);
+  // Views (like Blender's areas / Rhino's viewports): split, close, maximise, see layout.ts.
+  const [workspace, setWorkspace] = useState<LayoutNode>(loadLayout);
+  const changeWorkspace = useCallback((next: LayoutNode) => {
+    setWorkspace(next);
+    saveLayout(next);
+  }, []);
+  const [maximized, setMaximized] = useState<string | null>(null);
   const [scene, setScene] = useState<SceneData | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [pickedInfo, setPickedInfo] = useState<ElementInfo | null>(null);
-  const sceneView = useRef<SceneView | null>(null);
-  const setSceneView = useCallback((view: SceneView | null) => {
-    sceneView.current = view;
-  }, []);
-  const viewsRef = useRef<HTMLDivElement>(null);
+  // Model buffers by version: every 3D view (and a view opened later) uses the same ones.
+  const modelCache = useRef(new Map<string, SceneModel>());
   const changeTheme = (choice: ThemeChoice) => {
     applyTheme(choice);
     setTheme(choice);
@@ -242,19 +248,25 @@ function Editor() {
   }, [refreshFiles]);
 
   // --- 3D view: the scene of the last run --------------------------------------------
-  const show3d = layout !== "nodes";
+  const show3d = count3d(workspace) > 0;
   useEffect(() => {
     if (!show3d || !engine.scene || Object.keys(results).length === 0) return;
     let cancelled = false;
-    // Wait a moment so the view (loaded lazily) can say which models it already has.
-    const timer = window.setTimeout(() => {
-      engine.scene!(sceneView.current?.knownVersions() ?? [])
-        .then((data) => !cancelled && setScene(data))
-        .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
-    }, 30);
+    const cache = modelCache.current;
+    engine
+      .scene([...cache.keys()]) // models we have are not sent again
+      .then((data) => {
+        if (cancelled) return;
+        const models = data.models
+          .map((m) => (m.unchanged ? cache.get(m.version) : (cache.set(m.version, m), m)))
+          .filter((m): m is SceneModel => Boolean(m));
+        const used = new Set(models.map((m) => m.version));
+        for (const version of cache.keys()) if (!used.has(version)) cache.delete(version);
+        setScene({ models, previews: data.previews });
+      })
+      .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
   }, [results, show3d]);
 
@@ -270,25 +282,6 @@ function Editor() {
       cancelled = true;
     };
   }, [picked]);
-
-  /** Drag the line between the node editor and the 3D view. */
-  const startSplitDrag = (e: React.PointerEvent) => {
-    const box = viewsRef.current?.getBoundingClientRect();
-    if (!box) return;
-    e.preventDefault();
-    const move = (ev: PointerEvent) =>
-      setSplit(Math.min(0.85, Math.max(0.15, (ev.clientX - box.left) / box.width)));
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      setSplit((value) => {
-        localStorage.setItem("ifcflow.split", String(value));
-        return value;
-      });
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  };
 
   // Only things that change the result trigger a run (not moving or selecting nodes).
   const runKey = useMemo(
@@ -451,8 +444,16 @@ function Editor() {
   const clickCount = useRef(0);
   const addNodeInView = (spec: NodeSpec, values: Record<string, unknown> = {}) => {
     const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
     const step = (clickCount.current++ % 8) * 30;
+    if (!rect) {
+      // The node editor is closed or hidden: bring it back, the node is placed there.
+      changeWorkspace(withNodes(workspace));
+      setMaximized((id) =>
+        panes(workspace).find((p) => p.id === id)?.editor === "3d" ? null : id,
+      );
+      addNodeAt(spec, { x: step, y: step }, values);
+      return;
+    }
     const center = screenToFlowPosition({
       x: rect.left + rect.width / 2 - 90 + step,
       y: rect.top + rect.height / 3 + step,
@@ -836,6 +837,114 @@ function Editor() {
   }, [selectedKey]);
   const inspected = selectedNodes.length === 1 ? selectedNodes[0] : null;
 
+  const currentPreset = matchPreset(workspace);
+  // The node editor (rendered inside whichever pane shows "Nodes").
+  const nodesCanvas = (
+    <main
+      ref={canvasRef}
+      className="canvas"
+      onDoubleClick={onDoubleClick}
+      onDragOver={(e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+      }}
+      onDrop={onCanvasDrop}
+    >
+      <ReactFlow
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onConnectEnd={onConnectEnd}
+        isValidConnection={isValidConnection}
+        onNodeDragStart={remember}
+        onPaneContextMenu={(e) => e.preventDefault()}
+        zoomOnDoubleClick={false}
+        panOnDrag={[1, 2]}
+        selectionOnDrag
+        deleteKeyCode={["Backspace", "Delete"]}
+        minZoom={0.1}
+        fitView
+        proOptions={{ hideAttribution: false }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
+        <Controls showInteractive={false} />
+        {nodes.length > 0 && (
+          <MiniMap
+            pannable
+            zoomable
+            position="top-right"
+            style={{ width: 168, height: 112 }}
+            nodeBorderRadius={6}
+          />
+        )}
+      </ReactFlow>
+
+      <div className="toasts">
+        {blockedNodes.length > 0 && (
+          <div className="toast" role="status">
+            <Lock size={16} />
+            <span>
+              <strong>{t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}</strong>{" "}
+              {t("scriptsOffText")}
+            </span>
+          </div>
+        )}
+        {quarantinedNodes.length > 0 && (
+          <div className="toast warning" role="alert">
+            <ShieldAlert size={16} />
+            <span>
+              <strong>
+                {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
+              </strong>{" "}
+              {t("codeWarningText")}
+            </span>
+            <button className="button" onClick={showCode}>
+              {t("codeShow")}
+            </button>
+            <button className="button primary" onClick={approveCode}>
+              {t("codeEnable")}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {nodes.length === 0 && specs.length > 0 && (
+        <StartScreen
+          t={t}
+          onOpenExample={(example) => void openExample(example)}
+          onOpenGraph={() => fileInput.current?.click()}
+          onSearch={openSpotlight}
+        />
+      )}
+      {nodes.length > 0 && (
+        <div className="hint-bar">
+          {t("hintBar")}
+          <a href={SOURCE_URL} target="_blank" rel="noopener">
+            {/* AGPL §13: users of a network service must be able to get the source. */}
+            Source (AGPL-3.0)
+          </a>
+        </div>
+      )}
+      {search && (
+        <NodeSearch
+          specs={specs}
+          screenPosition={search.screen}
+          filter={search.filter}
+          placeholder={t("searchPlaceholder")}
+          noResults={t("noResults")}
+          labelOf={(spec) => nodeLabel(spec, lang)}
+          categoryOf={categoryOf}
+          mode={mode}
+          onPick={addNodeFromSearch}
+          onClose={() => setSearch(null)}
+        />
+      )}
+    </main>
+  );
+
   // --- Render ------------------------------------------------------------------------------
   return (
     <EditorContext.Provider value={context}>
@@ -877,17 +986,21 @@ function Editor() {
                 [
                   ["nodes", <Workflow size={15} key="i" />, t("layoutNodes")],
                   ["split", <Columns2 size={15} key="i" />, t("layoutSplit")],
+                  ["four", <LayoutGrid size={15} key="i" />, t("layoutFour")],
                   ["3d", <Box size={15} key="i" />, t("layout3d")],
-                ] as const
+                ] as [Preset, JSX.Element, string][]
               ).map(([name, icon, label]) => (
                 <button
                   key={name}
                   role="radio"
-                  aria-checked={layout === name}
+                  aria-checked={currentPreset === name}
                   aria-label={label}
                   title={label}
-                  className={layout === name ? "active" : ""}
-                  onClick={() => changeLayout(name)}
+                  className={currentPreset === name ? "active" : ""}
+                  onClick={() => {
+                    changeWorkspace(preset(name));
+                    setMaximized(null);
+                  }}
                 >
                   {icon}
                 </button>
@@ -1056,150 +1169,52 @@ function Editor() {
             />
           )}
 
-          <div className={`views layout-${layout}`} ref={viewsRef}>
-            <main
-              ref={canvasRef}
-              className="canvas"
-              style={layout === "split" ? { flexBasis: `${split * 100}%` } : undefined}
-              onDoubleClick={onDoubleClick}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "copy";
-              }}
-              onDrop={onCanvasDrop}
-            >
-              <ReactFlow
-                nodes={nodes}
-                edges={edges}
-                nodeTypes={nodeTypes}
-                onNodesChange={onNodesChange}
-                onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
-                onConnectEnd={onConnectEnd}
-                isValidConnection={isValidConnection}
-                onNodeDragStart={remember}
-                onPaneContextMenu={(e) => e.preventDefault()}
-                zoomOnDoubleClick={false}
-                panOnDrag={[1, 2]}
-                selectionOnDrag
-                deleteKeyCode={["Backspace", "Delete"]}
-                minZoom={0.1}
-                fitView
-                proOptions={{ hideAttribution: false }}
-              >
-                <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
-                <Controls showInteractive={false} />
-                {nodes.length > 0 && (
-                  <MiniMap
-                    pannable
-                    zoomable
-                    position="top-right"
-                    style={{ width: 168, height: 112 }}
-                    nodeBorderRadius={6}
+          <Workspace
+            layout={workspace}
+            maximized={maximized}
+            onChange={changeWorkspace}
+            onMaximize={setMaximized}
+            renderPane={(pane) =>
+              pane.editor === "nodes" ? (
+                nodesCanvas
+              ) : (
+                <Suspense fallback={<div className="viewer viewer-loading" />}>
+                  <Viewer3D
+                    camera={pane.camera}
+                    scene={scene}
+                    highlighted={highlight.elements}
+                    highlightedNodes={highlight.nodes}
+                    picked={picked}
+                    onPick={setPicked}
+                    texts={{
+                      fit: t("fit"),
+                      xray: t("xray"),
+                      edges: t("edges"),
+                      shapes: t("shapes"),
+                      empty: engine.scene ? t("viewerEmpty") : t("viewerServer"),
+                      lost: t("viewerLost"),
+                      hint: t("viewerHint"),
+                      hintFlat: t("viewerHintFlat"),
+                    }}
                   />
-                )}
-              </ReactFlow>
-
-              <div className="toasts">
-                {blockedNodes.length > 0 && (
-                  <div className="toast" role="status">
-                    <Lock size={16} />
-                    <span>
-                      <strong>
-                        {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}
-                      </strong>{" "}
-                      {t("scriptsOffText")}
-                    </span>
-                  </div>
-                )}
-                {quarantinedNodes.length > 0 && (
-                  <div className="toast warning" role="alert">
-                    <ShieldAlert size={16} />
-                    <span>
-                      <strong>
-                        {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
-                      </strong>{" "}
-                      {t("codeWarningText")}
-                    </span>
-                    <button className="button" onClick={showCode}>
-                      {t("codeShow")}
-                    </button>
-                    <button className="button primary" onClick={approveCode}>
-                      {t("codeEnable")}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {nodes.length === 0 && specs.length > 0 && (
-                <StartScreen
-                  t={t}
-                  onOpenExample={(example) => void openExample(example)}
-                  onOpenGraph={() => fileInput.current?.click()}
-                  onSearch={openSpotlight}
-                />
-              )}
-              {nodes.length > 0 && (
-                <div className="hint-bar">
-                  {t("hintBar")}
-                  <a href={SOURCE_URL} target="_blank" rel="noopener">
-                    {/* AGPL §13: users of a network service must be able to get the source. */}
-                    Source (AGPL-3.0)
-                  </a>
-                </div>
-              )}
-              {search && (
-                <NodeSearch
-                  specs={specs}
-                  screenPosition={search.screen}
-                  filter={search.filter}
-                  placeholder={t("searchPlaceholder")}
-                  noResults={t("noResults")}
-                  labelOf={(spec) => nodeLabel(spec, lang)}
-                  categoryOf={categoryOf}
-                  mode={mode}
-                  onPick={addNodeFromSearch}
-                  onClose={() => setSearch(null)}
-                />
-              )}
-            </main>
-            {layout === "split" && (
-              <div
-                className="splitter"
-                role="separator"
-                aria-orientation="vertical"
-                onPointerDown={startSplitDrag}
-                onDoubleClick={() => setSplit(0.55)}
-              />
-            )}
-            {show3d && (
-              <Suspense fallback={<div className="viewer viewer-loading" />}>
-                <Viewer3D
-                  scene={scene}
-                  highlighted={highlight.elements}
-                  highlightedNodes={highlight.nodes}
-                  picked={picked}
-                  onPick={setPicked}
-                  viewRef={setSceneView}
-                  texts={{
-                    fit: t("fit"),
-                    views: {
-                      top: t("viewTop"),
-                      front: t("viewFront"),
-                      side: t("viewSide"),
-                      iso: "3D",
-                    },
-                    xray: t("xray"),
-                    edges: t("edges"),
-                    shapes: t("shapes"),
-                    empty: engine.scene ? t("viewerEmpty") : t("viewerServer"),
-                    lost: t("viewerLost"),
-                    hint: t("viewerHint"),
-                  }}
-                />
-              </Suspense>
-            )}
-          </div>
+                </Suspense>
+              )
+            }
+            texts={{
+              editors: { nodes: t("editorNodes"), "3d": t("editor3d") },
+              cameras: {
+                persp: t("cameraPersp"),
+                top: t("viewTop"),
+                front: t("viewFront"),
+                side: t("viewSide"),
+              },
+              splitRight: t("splitRight"),
+              splitDown: t("splitDown"),
+              maximize: t("maximize"),
+              restore: t("restore"),
+              close: t("closeView"),
+            }}
+          />
 
           {showInspector && (
             <Inspector

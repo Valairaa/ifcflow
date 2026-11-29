@@ -1384,21 +1384,112 @@ kbd {
   }
 }
 
-/* --- Views: node editor | 3D (like Blender's areas) --------------------------------------- */
-.views {
+/* --- Views: panes that can be split, closed and maximised (see layout.ts) ----------------- */
+.workspace {
+  position: relative;
   display: flex;
   flex: 1;
   min-width: 0;
 }
-.views .canvas {
-  flex: 1 1 50%;
+.split {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
 }
-.views.layout-split .canvas {
+.split-column {
+  flex-direction: column;
+}
+.split-part {
+  display: flex;
   flex-grow: 0;
   flex-shrink: 0;
+  min-width: 0;
+  min-height: 0;
 }
-.views.layout-3d .canvas {
-  display: none;
+.split-part.grow {
+  flex: 1 1 0;
+}
+.pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+/* Narrow panes: the menus shrink first, the buttons stay reachable. */
+@container (max-width: 330px) {
+  .pane-header .split-button {
+    display: none;
+  }
+}
+.pane-header {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: center;
+  height: 32px;
+  padding: 0 6px;
+  overflow: hidden;
+  background: var(--glass);
+  border-bottom: 0.5px solid var(--separator);
+  user-select: none;
+}
+.pane-header .icon-button {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.pane-header .icon-button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.pane-header .icon-button:disabled:hover {
+  background: none;
+}
+.pane-select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  height: 22px;
+  padding: 0 22px 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--fill)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='3'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 7px center;
+  border: none;
+  border-radius: 6px;
+  appearance: none;
+  cursor: pointer;
+}
+.pane-select:hover {
+  background-color: var(--fill-strong);
+}
+.pane-spacer {
+  flex: 1;
+}
+.pane-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.pane-body > .canvas,
+.pane-body > .viewer {
+  flex: 1;
+}
+.split-column > .splitter {
+  width: auto;
+  height: 1px;
+  cursor: row-resize;
+}
+.split-column > .splitter::after {
+  inset: -5px 0;
 }
 .splitter {
   position: relative;
@@ -1429,6 +1520,12 @@ kbd {
   min-width: 0;
   overflow: hidden;
   background: var(--canvas);
+  container-type: size;
+}
+@container (max-width: 560px) {
+  .viewer-hint {
+    display: none;
+  }
 }
 .viewer-loading {
   background: var(--canvas);
@@ -1445,9 +1542,11 @@ kbd {
   outline: none;
 }
 .viewer-toolbar {
+  opacity: 0;
+  transition: opacity 0.2s;
   position: absolute;
-  top: 12px;
-  left: 50%;
+  top: 10px;
+  right: 10px;
   z-index: 2;
   display: flex;
   gap: 6px;
@@ -1457,12 +1556,12 @@ kbd {
   border: 0.5px solid var(--separator);
   border-radius: 12px;
   box-shadow: var(--shadow);
-  transform: translateX(-50%);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
-.viewer-toolbar .segmented button {
-  flex: none;
+.viewer:hover .viewer-toolbar,
+.viewer-toolbar:focus-within {
+  opacity: 1;
 }
 .viewer-message {
   position: absolute;

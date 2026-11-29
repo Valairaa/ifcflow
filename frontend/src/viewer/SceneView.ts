@@ -16,6 +16,7 @@
 // Coordinates: metres, Z up (like IFC).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import type { Camera } from "../layout";
 import type { SceneData, SceneElement, SceneModel } from "../types";
 
 export type ViewName = "top" | "front" | "side" | "iso";
@@ -51,7 +52,12 @@ const uints = (bytes: Uint8Array) =>
 export class SceneView {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private camera = new THREE.PerspectiveCamera(45, 1, 0.05, 20000);
+  // "persp" turns freely; top / front / side are parallel views like plans (Rhino).
+  private perspective = new THREE.PerspectiveCamera(45, 1, 0.05, 20000);
+  private parallel = new THREE.OrthographicCamera(-10, 10, 10, -10, 0.01, 100000);
+  private camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = this.perspective;
+  private mode: Camera = "persp";
+  private parallelHeight = 20; // metres visible from top to bottom (zoom 1)
   private controls: OrbitControls;
   private headlight = new THREE.DirectionalLight(0xffffff, 2.2);
   private models = new Map<string, ModelEntry>();
@@ -131,16 +137,14 @@ export class SceneView {
       this.onContextLost();
     });
 
-    this.camera.up.set(0, 0, 1);
-    this.camera.position.set(20, -25, 18);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.12;
-    this.controls.screenSpacePanning = true;
-    this.controls.addEventListener("change", () => this.requestRender());
+    for (const camera of [this.perspective, this.parallel]) {
+      camera.up.set(0, 0, 1);
+      camera.position.set(20, -25, 18);
+      this.scene.add(camera);
+    }
+    this.controls = this.makeControls();
 
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a90, 1.4));
-    this.scene.add(this.camera);
     this.camera.add(this.headlight); // light comes from the viewer: every face is readable
     this.headlight.position.set(0.3, 0.6, 1);
     this.scene.add(this.previews, this.highlight);
@@ -150,25 +154,65 @@ export class SceneView {
     this.resize();
   }
 
+  private makeControls(): OrbitControls {
+    const controls = new OrbitControls(this.camera, this.renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.12;
+    controls.screenSpacePanning = true;
+    controls.zoomToCursor = true;
+    const flat = this.mode !== "persp";
+    // Plans: no turning, the left mouse button moves the view (like Rhino's Top view).
+    controls.enableRotate = !flat;
+    controls.mouseButtons = {
+      LEFT: flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE,
+      MIDDLE: THREE.MOUSE.DOLLY,
+      RIGHT: THREE.MOUSE.PAN,
+    };
+    controls.touches = {
+      ONE: flat ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE,
+      TWO: THREE.TOUCH.DOLLY_PAN,
+    };
+    controls.addEventListener("change", () => this.requestRender());
+    return controls;
+  }
+
+  /** Perspective (turn freely) or a parallel view from the top, front or side. */
+  setCamera(mode: Camera) {
+    if (mode === this.mode && this.controls) return;
+    this.mode = mode;
+    const next = mode === "persp" ? this.perspective : this.parallel;
+    next.add(this.headlight);
+    this.camera = next;
+    const target = this.controls.target.clone();
+    this.controls.dispose();
+    this.controls = this.makeControls();
+    this.controls.target.copy(target);
+    this.resize();
+    this.view(mode === "persp" ? "iso" : mode);
+  }
+
+  get cameraMode(): Camera {
+    return this.mode;
+  }
+
   // --- Data -------------------------------------------------------------------------------
 
   /** New scene from a run. Models with a known version are kept as they are. */
   setScene(data: SceneData) {
-    const keep = new Set(data.models.map((m) => m.key));
+    // Models arrive complete (the editor keeps their buffers); only new versions are built.
     for (const [key, entry] of this.models) {
       const next = data.models.find((m) => m.key === key);
-      if (!keep.has(key) || (next && !next.unchanged && next.version !== entry.version))
-        this.removeModel(key);
+      if (!next || next.version !== entry.version) this.removeModel(key);
     }
     for (const model of data.models) {
-      if (!model.unchanged && !this.models.has(model.key)) this.addModel(model);
+      if (!this.models.has(model.key)) this.addModel(model);
     }
     this.setPreviews(data);
     this.updateGrid();
     this.updateHighlight();
     if (!this.fittedOnce && this.models.size + this.previews.children.length > 0) {
       this.fittedOnce = true;
-      this.view("iso");
+      this.view(this.mode === "persp" ? "iso" : this.mode);
     }
     this.requestRender();
   }
@@ -352,22 +396,52 @@ export class SceneView {
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const radius = Math.max(sphere.radius, 0.5);
-    // Use the narrower of the two angles, so it also fits in a slim view.
-    const vertical = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    const horizontal = Math.atan(Math.tan(vertical) * this.camera.aspect);
-    const distance = (radius / Math.sin(Math.min(vertical, horizontal))) * 1.05;
     const direction = VIEW_DIRECTIONS[name].clone().normalize();
-    this.controls.target.copy(sphere.center);
-    this.camera.position.copy(sphere.center).addScaledVector(direction, distance);
-    this.camera.near = Math.max(distance / 1000, 0.01);
-    this.camera.far = distance * 100;
-    this.camera.updateProjectionMatrix();
+    const camera = this.camera;
+    let distance: number;
+    if (camera instanceof THREE.PerspectiveCamera) {
+      // Use the narrower of the two angles, so it also fits in a slim view.
+      const vertical = THREE.MathUtils.degToRad(camera.fov / 2);
+      const horizontal = Math.atan(Math.tan(vertical) * camera.aspect);
+      distance = (radius / Math.sin(Math.min(vertical, horizontal))) * 1.05;
+      camera.near = Math.max(distance / 1000, 0.01);
+      camera.far = distance * 100;
+    } else {
+      const aspect = this.aspect();
+      this.parallelHeight = Math.max(2 * radius, (2 * radius) / aspect) * 1.08;
+      camera.zoom = 1;
+      distance = radius * 4;
+      camera.near = 0.01;
+      camera.far = distance + radius * 4;
+      this.updateParallel();
+    }
+    const center = box.getCenter(new THREE.Vector3());
+    this.controls.target.copy(center);
+    camera.position.copy(center).addScaledVector(direction, distance);
+    if (camera instanceof THREE.OrthographicCamera) {
+      // Parallel views: fit the real outline of the box as seen from this side.
+      camera.lookAt(center);
+      camera.updateMatrixWorld();
+      const outline = new THREE.Box3();
+      for (const x of [box.min.x, box.max.x])
+        for (const y of [box.min.y, box.max.y])
+          for (const z of [box.min.z, box.max.z])
+            outline.expandByPoint(
+              new THREE.Vector3(x, y, z).applyMatrix4(camera.matrixWorldInverse),
+            );
+      const width = outline.max.x - outline.min.x;
+      const height = outline.max.y - outline.min.y;
+      this.parallelHeight = Math.max(height, width / this.aspect(), 0.5) * 1.15;
+      this.updateParallel();
+    }
+    camera.updateProjectionMatrix();
     this.controls.update();
     this.requestRender();
   }
 
   /** Keep the current direction, frame everything (or the picked element). */
   fit(onlyPicked = false) {
+    if (this.mode !== "persp") return this.view(this.mode, onlyPicked);
     const direction = this.camera.position.clone().sub(this.controls.target);
     VIEW_DIRECTIONS.iso.copy(direction.lengthSq() > 0 ? direction : VIEW_DIRECTIONS.iso);
     this.view("iso", onlyPicked);
@@ -429,9 +503,27 @@ export class SceneView {
     const { clientWidth: w, clientHeight: h } = this.container;
     if (w === 0 || h === 0) return;
     this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    this.perspective.aspect = w / h;
+    this.perspective.updateProjectionMatrix();
+    this.updateParallel();
     this.requestRender();
+  }
+
+  private aspect(): number {
+    const { clientWidth: w, clientHeight: h } = this.container;
+    return w > 0 && h > 0 ? w / h : 1;
+  }
+
+  private updateParallel() {
+    const half = this.parallelHeight / 2;
+    const aspect = this.aspect();
+    Object.assign(this.parallel, {
+      left: -half * aspect,
+      right: half * aspect,
+      top: half,
+      bottom: -half,
+    });
+    this.parallel.updateProjectionMatrix();
   }
 
   /** Draw on the next frame; keeps drawing while the camera glides (damping). */

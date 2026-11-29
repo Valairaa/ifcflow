@@ -65,8 +65,14 @@ The **same Python engine** also runs:
 
 ## The 3D view
 
-The editor can show the node editor, a 3D view, or both side by side
-(title bar: Nodes | Split | 3D; drag the line between them).
+The main area is divided into views like the areas in Blender or the
+viewports in Rhino (`frontend/src/layout.ts`, a tree of splits and panes).
+Every pane has a header: what it shows (Nodes or 3D), the camera
+(Perspective, or the parallel views Top, Front, Side), split right / down,
+maximise (also double-click the header) and close. There is one node editor
+and at most 4 3D views (each is a WebGL context). Title bar presets: Nodes,
+Nodes + 3D, Nodes + 4 views, 3D. The layout is remembered in the browser.
+All 3D views share the model buffers the editor keeps (one request to Python).
 
 1. After each run, `web.run` remembers what every node produced
    (`scene.collect`, called right after the node ran, like the JSON

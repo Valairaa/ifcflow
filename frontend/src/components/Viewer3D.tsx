@@ -5,7 +5,7 @@
 // Rhino view next to Grasshopper):
 //
 //   ┌──────────────────────────────────────┐
-//   │ [⤢] [Top|Front|Side|3D] [X-ray] [Edges] [Shapes] │  floating tool bar
+//   │                    [⤢] [X-ray] [Edges] [Shapes] │  floating tool bar
 //   │                                      │
 //   │          the model, shapes           │  left drag: turn · right drag: move
 //   │                                      │  wheel: zoom · click: pick element
@@ -17,27 +17,28 @@
 import { Box, Grid2x2, Maximize, ScanEye, Shapes, View } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { onThemeChange, currentTheme } from "../theme";
+import type { Camera } from "../layout";
 import type { SceneData } from "../types";
-import { SceneView, type Picked, type ViewName } from "../viewer/SceneView";
+import { SceneView, type Picked } from "../viewer/SceneView";
 
 interface Props {
+  /** perspective, or a parallel view from the top / front / side */
+  camera: Camera;
   scene: SceneData | null;
   /** Element ids of the selected nodes, by model key. */
   highlighted: Map<string, Set<number>>;
   highlightedNodes: Set<string>;
   picked: Picked | null;
   onPick: (picked: Picked | null) => void;
-  /** Tell the parent which model versions the view has (for the next request). */
-  viewRef: (view: SceneView | null) => void;
   texts: {
     fit: string;
-    views: Record<ViewName, string>;
     xray: string;
     edges: string;
     shapes: string;
     empty: string;
     lost: string;
     hint: string;
+    hintFlat: string;
   };
 }
 
@@ -48,7 +49,7 @@ export default function Viewer3D(props: Props) {
   const [xray, setXray] = useState(false);
   const [edges, setEdges] = useState(true);
   const [shapes, setShapes] = useState(true);
-  const { scene, highlighted, highlightedNodes, picked, onPick, viewRef } = props;
+  const { camera, scene, highlighted, highlightedNodes, picked, onPick } = props;
 
   useEffect(() => {
     if (!host.current) return;
@@ -61,15 +62,15 @@ export default function Viewer3D(props: Props) {
     }
     view.current = created;
     created.setTheme(currentTheme() === "dark");
-    viewRef(created);
     const stop = onThemeChange((theme) => created.setTheme(theme === "dark"));
     return () => {
       stop();
-      viewRef(null);
       created.dispose();
       view.current = null;
     };
-  }, [viewRef]);
+  }, []);
+
+  useEffect(() => view.current?.setCamera(camera), [camera]);
 
   useEffect(() => {
     if (scene) view.current?.setScene(scene);
@@ -118,13 +119,6 @@ export default function Viewer3D(props: Props) {
         <button className="icon-button" title={texts.fit} onClick={() => view.current?.fit()}>
           <Maximize size={16} />
         </button>
-        <div className="segmented small">
-          {(["top", "front", "side", "iso"] as const).map((name) => (
-            <button key={name} onClick={() => view.current?.view(name)}>
-              {texts.views[name]}
-            </button>
-          ))}
-        </div>
         <button
           className={`icon-button ${xray ? "active" : ""}`}
           title={texts.xray}
@@ -162,7 +156,9 @@ export default function Viewer3D(props: Props) {
           {texts.empty}
         </div>
       )}
-      {!lost && !empty && <div className="viewer-hint">{texts.hint}</div>}
+      {!lost && !empty && (
+        <div className="viewer-hint">{camera === "persp" ? texts.hint : texts.hintFlat}</div>
+      )}
     </div>
   );
 }

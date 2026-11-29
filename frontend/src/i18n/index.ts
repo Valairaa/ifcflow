@@ -7,6 +7,16 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  layoutFour: "Nodes and 4 views (top, 3D, front, side)",
+  editorNodes: "Nodes",
+  editor3d: "3D",
+  cameraPersp: "Perspective",
+  splitRight: "Split to the right (new 3D view)",
+  splitDown: "Split downwards (new 3D view)",
+  maximize: "Maximise (double-click the header)",
+  restore: "Back to all views",
+  closeView: "Close this view",
+  viewerHintFlat: "Drag: move · Wheel: zoom · Click: pick · Double-click: zoom to element",
   shapes: "Shapes of the nodes (geometry outputs)",
   layout: "Views",
   layoutNodes: "Nodes only",
@@ -142,6 +152,17 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  layoutFour: "Nodes und 4 Ansichten (oben, 3D, vorne, seitlich)",
+  editorNodes: "Nodes",
+  editor3d: "3D",
+  cameraPersp: "Perspektive",
+  splitRight: "Rechts teilen (neue 3D-Ansicht)",
+  splitDown: "Unten teilen (neue 3D-Ansicht)",
+  maximize: "Maximieren (Doppelklick auf die Kopfzeile)",
+  restore: "Zurück zu allen Ansichten",
+  closeView: "Diese Ansicht schliessen",
+  viewerHintFlat:
+    "Ziehen: verschieben · Mausrad: zoomen · Klick: auswählen · Doppelklick: zum Element zoomen",
   shapes: "Formen der Nodes (Geometrie-Ausgänge)",
   layout: "Ansichten",
   layoutNodes: "Nur Nodes",
@@ -280,6 +301,17 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  layoutFour: "Nœuds et 4 vues (dessus, 3D, face, côté)",
+  editorNodes: "Nœuds",
+  editor3d: "3D",
+  cameraPersp: "Perspective",
+  splitRight: "Diviser à droite (nouvelle vue 3D)",
+  splitDown: "Diviser vers le bas (nouvelle vue 3D)",
+  maximize: "Agrandir (double-clic sur l'en-tête)",
+  restore: "Revenir à toutes les vues",
+  closeView: "Fermer cette vue",
+  viewerHintFlat:
+    "Glisser : déplacer · Molette : zoom · Clic : choisir · Double-clic : zoomer sur l'élément",
   shapes: "Formes des nœuds (sorties géométrie)",
   layout: "Vues",
   layoutNodes: "Nœuds seulement",
