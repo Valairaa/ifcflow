@@ -85,7 +85,11 @@ quarantine for graphs from elsewhere). Details: EMBEDDING.md, "Python scripts".
 
 Checked 2026-11-29: none of the generated IfcOpenShell nodes (`api`, `util`)
 runs `eval`/`exec`, starts processes or unpickles data, so the Python Script
-node is the only way to run own code. Re-check this when updating IfcOpenShell.
+node is the only way to run own code. The same holds for the IfcPatch 0.8.5
+recipes; IfcFlow calls each recipe's `Patcher` directly and never uses
+`ifcpatch.execute`, which can load recipe files from the `IFCPATCH_RECIPE_DIR`
+folder. Recipes that need paths on disk or a database are not offered.
+Re-check this when updating IfcOpenShell or IfcPatch.
 
 The "simple" mode also hides the Python Script node.
 

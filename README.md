@@ -48,6 +48,9 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)
+- **Whole models with IfcPatch**: move and turn a model, merge models,
+  extract elements into a new model, convert the length unit, new GlobalIds,
+  change the IFC schema on request; every IfcPatch recipe is also an advanced node
 - **No account needed**: autosave, download/upload graphs, share a graph as
   a link, copy/paste nodes between tabs
 - **Headless mode**: run graphs from the command line or in CI

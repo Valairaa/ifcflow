@@ -23,7 +23,13 @@ await py.loadPackage(["micropip", "numpy", "shapely"]);
 const wheelBytes = await readFile(new URL(`frontend/public/wheels/${manifest.ifcflow}`, root));
 py.FS.writeFile(`/tmp/${manifest.ifcflow}`, wheelBytes);
 const micropip = py.pyimport("micropip");
-await micropip.install([IFCOPENSHELL_WHEEL, `emfs:/tmp/${manifest.ifcflow}`, "openpyxl==3.1.5"]);
+await micropip.install([
+  IFCOPENSHELL_WHEEL,
+  `emfs:/tmp/${manifest.ifcflow}`,
+  "openpyxl==3.1.5",
+  "ifcpatch==0.8.5",
+  "toposort==1.10",
+]);
 
 const specs = JSON.parse(py.runPython("import ifcflow.web; ifcflow.web.init()"));
 console.log(`Nodes: ${specs.length} (startup ${((Date.now() - started) / 1000).toFixed(1)} s)`);
@@ -101,6 +107,20 @@ ifcflow.web.init(allow_scripts=True)
 r["status"] == "error"
 `);
 if (!refused) throw new Error("scripts=off did not stop the Python Script node");
+// IfcPatch: move and turn the whole model, then merge it with a copy
+const patched = py.runPython(`
+from ifcflow.nodes.patch import MergeModels, MoveRotateModel
+import ifcopenshell.util.placement
+model = ifcopenshell.file(schema="IFC4")
+ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")
+ifcopenshell.api.unit.assign_unit(model)
+wall = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["element"]
+MoveRotateModel("m").run(model, 10, 0, 0, 90, True)
+x = ifcopenshell.util.placement.get_local_placement(wall.ObjectPlacement)[0, 3]
+merged = MergeModels("g").run(model, [ifcopenshell.file.from_string(model.to_string())])["file"]
+round(x, 6) == 10 and len(merged.by_type("IfcWall")) == 2 and ${specs.some((s) => s.type_id === "patch.recipe.Migrate") ? "True" : "False"}
+`);
+if (!patched) throw new Error("IfcPatch (move/rotate, merge, recipe nodes) failed");
 console.log(
-  "OK: the engine works inside Pyodide (incl. Excel/CSV, clash check, booleans, IFC2X3 and scripts=off)",
+  "OK: the engine works inside Pyodide (incl. Excel/CSV, clash check, booleans, IFC2X3, IfcPatch and scripts=off)",
 );

@@ -46,6 +46,7 @@ def load_builtin_nodes(
         lists,
         math,
         params,
+        patch,
         quantities,
         script,
         structure,
@@ -53,8 +54,10 @@ def load_builtin_nodes(
 
     if include_generated and "generated" not in _loaded:
         from ifcflow.nodes.generated import register_generated_nodes
+        from ifcflow.nodes.patch import register_patch_recipes
 
         register_generated_nodes(target)
+        register_patch_recipes(target)
         _loaded.add("generated")
     if include_plugins and "plugins" not in _loaded:
         from ifcflow.plugins import load_plugins

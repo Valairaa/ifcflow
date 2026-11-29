@@ -19,6 +19,7 @@ from typing import Any
 
 import ifcopenshell
 import ifcopenshell.util.element
+import ifcopenshell.util.unit
 import ifcopenshell.validate
 import pytest
 
@@ -201,23 +202,6 @@ def test_new_model_from_scratch(schema, tmp_path, monkeypatch):
     assert_valid(tmp_path / "new.ifc", schema)
 
 
-def test_every_ifc_node_is_covered():
-    """New IFC nodes must be added to the tests above (they then run in all schemas)."""
-    if not USED:
-        pytest.skip("run the whole file to check coverage")
-    ifc_nodes = {
-        spec["type_id"]
-        for spec in registry.specs()
-        if not spec["category"].startswith("IfcOpenShell")  # generated nodes
-        and spec["type_id"] != "script.python"
-        and (
-            spec["type_id"].startswith(("ifc.", "geom.", "check."))
-            or any(p["type"] in (PortType.IFC_FILE, PortType.ELEMENT) for p in spec["inputs"])
-        )
-    }
-    assert ifc_nodes - USED == set()
-
-
 EXAMPLES = Path(__file__).parent.parent / "examples"
 
 
@@ -257,3 +241,65 @@ def test_generated_nodes_create_elements_in_every_schema(schema):
         (w.OwnerHistory is not None) == (schema == "IFC2X3") for w in model.by_type("IfcWall")
     )
     assert out is not None
+
+
+def test_patch_nodes_in_every_schema(workspace):
+    """IfcPatch nodes: move/rotate, ids, extract, merge, units, schema."""
+    import ifcopenshell.util.placement
+
+    schema, folder = workspace
+    model = run("ifc.load", path="sample.ifc")["file"]
+    east = next(w for w in model.by_type("IfcWall") if w.Name == "Wall East")
+    before = ifcopenshell.util.placement.get_local_placement(east.ObjectPlacement)[:3, 3].copy()
+
+    run("patch.move_rotate", file=model, x=100, y=0, z=0, angle=90)
+    after = ifcopenshell.util.placement.get_local_placement(east.ObjectPlacement)[:3, 3]
+    scale = ifcopenshell.util.unit.calculate_unit_scale(model)
+    # turned 90° anticlockwise first, then moved 100 m in X
+    assert after * scale == pytest.approx([100 - before[1] * scale, before[0] * scale, 0], abs=1e-6)
+
+    run("patch.new_global_ids", file=model, only_duplicates=False)
+
+    extracted = run("patch.extract", file=model, query="IfcWall")
+    assert extracted["count"] == 5 and extracted["file"].schema == schema
+    other = run("ifc.load", path="sample.ifc")["file"]
+    run("patch.new_global_ids", file=other, only_duplicates=False)
+    merged = run("patch.merge", file=extracted["file"], others=[other])["file"]
+    assert len(merged.by_type("IfcWall")) == 10
+
+    mm = run("patch.convert_unit", file=merged, unit="MILLIMETER")["file"]
+    assert ifcopenshell.util.unit.calculate_unit_scale(mm) == pytest.approx(0.001)
+    run("ifc.save", file=mm, path="patched.ifc")
+    assert_valid(folder / "patched.ifc", schema)
+
+    target = "IFC4" if schema != "IFC4" else "IFC4X3"
+    converted = run("patch.change_schema", file=other, schema=target)
+    assert converted["schema"] == target  # only when asked for explicitly
+
+
+def test_patch_recipe_nodes():
+    """Every usable IfcPatch recipe also exists as an advanced node."""
+    from ifcflow.nodes.patch import register_patch_recipes
+
+    register_patch_recipes(registry)
+    node = registry.get("patch.recipe.OffsetObjectPlacements")
+    assert [p.name for p in node.inputs][:4] == ["file", "x", "y", "z"]
+    model = run("ifc.new", schema="IFC4")["file"]
+    assert run("patch.recipe.OffsetObjectPlacements", file=model, x=1)["file"] is model
+
+
+def test_every_ifc_node_is_covered():
+    """New IFC nodes must be added to the tests above (they then run in all schemas)."""
+    if not USED:
+        pytest.skip("run the whole file to check coverage")
+    ifc_nodes = {
+        spec["type_id"]
+        for spec in registry.specs()
+        if not spec["category"].startswith("IfcOpenShell")  # generated nodes
+        and spec["type_id"] != "script.python"
+        and (
+            spec["type_id"].startswith(("ifc.", "geom.", "check."))
+            or any(p["type"] in (PortType.IFC_FILE, PortType.ELEMENT) for p in spec["inputs"])
+        )
+    }
+    assert ifc_nodes - USED == set()

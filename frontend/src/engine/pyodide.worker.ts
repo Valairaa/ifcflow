@@ -67,7 +67,14 @@ async function init(
   const micropip = py.pyimport("micropip");
   // openpyxl = Excel support (pure Python, from PyPI). Pinned on purpose: an
   // unpinned package would load whatever version PyPI serves today (supply chain).
-  await micropip.install([ifcopenshellWheel, ifcflowWheel, "openpyxl==3.1.5"]);
+  // ifcpatch = whole-model recipes (move, merge, ...), same version as IfcOpenShell.
+  await micropip.install([
+    ifcopenshellWheel,
+    ifcflowWheel,
+    "openpyxl==3.1.5",
+    "ifcpatch==0.8.5",
+    "toposort==1.10",
+  ]);
 
   py.FS.mkdirTree(WORKSPACE);
   progress("Preparing nodes…");
