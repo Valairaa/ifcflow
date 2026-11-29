@@ -12,7 +12,8 @@ from typing import Any
 
 import ifcopenshell
 
-from ifcflow.core.engine import NodeResult
+from ifcflow.core.engine import Engine, NodeResult
+from ifcflow.core.graph import Graph
 from ifcflow.mesh import Mesh
 
 MAX_ITEMS = 200  # long lists are cut so the editor stays fast
@@ -45,6 +46,17 @@ def to_json(value: Any, depth: int = 0) -> Any:
             data.append(f"… {len(items) - MAX_ITEMS} more")
         return data
     return repr(value)
+
+
+def run_to_json(engine: Engine, graph: Graph) -> dict[str, dict[str, Any]]:
+    """Run ``graph`` and return every node result as JSON data.
+
+    Each result is converted right after its node ran, before a later node
+    can delete elements from the model (see ``Engine.run``).
+    """
+    report: dict[str, dict[str, Any]] = {}
+    engine.run(graph, on_result=lambda node_id, r: report.__setitem__(node_id, result_to_json(r)))
+    return report
 
 
 def result_to_json(result: NodeResult) -> dict[str, Any]:

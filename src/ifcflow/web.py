@@ -20,7 +20,7 @@ from ifcflow.core.engine import Engine, GraphError
 from ifcflow.core.graph import Graph
 from ifcflow.core.registry import registry
 from ifcflow.nodes import load_builtin_nodes
-from ifcflow.serialize import result_to_json
+from ifcflow.serialize import run_to_json
 
 logger = logging.getLogger(__name__)
 
@@ -51,10 +51,7 @@ def run(graph_json: str) -> str:
     assert _engine is not None
     try:
         graph = Graph.from_dict(json.loads(graph_json))
-        results = _engine.run(graph)
+        results = run_to_json(_engine, graph)
     except (GraphError, KeyError, ValueError) as exc:
         return json.dumps({"error": str(exc)})
-    return json.dumps(
-        {"results": {node_id: result_to_json(r) for node_id, r in results.items()}},
-        default=str,
-    )
+    return json.dumps({"results": results}, default=str)

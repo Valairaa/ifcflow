@@ -35,7 +35,7 @@ from ifcflow.core.engine import Engine, GraphError
 from ifcflow.core.graph import Graph
 from ifcflow.core.registry import registry
 from ifcflow.nodes import load_builtin_nodes
-from ifcflow.serialize import result_to_json
+from ifcflow.serialize import run_to_json
 from ifcflow.workspace import safe_name, workspace_dir
 
 load_builtin_nodes()
@@ -79,10 +79,10 @@ def run_graph(payload: dict[str, Any]) -> dict[str, Any]:
     """Run a graph (same JSON as the saved files) and return results per node."""
     try:
         graph = Graph.from_dict(payload)
-        results = engine.run(graph)
+        results = run_to_json(engine, graph)
     except (GraphError, KeyError, ValueError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    return {"results": {node_id: result_to_json(r) for node_id, r in results.items()}}
+    return {"results": results}
 
 
 # --- Workspace files (same features as the browser engine) ------------------------

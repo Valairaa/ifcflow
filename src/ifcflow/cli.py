@@ -46,7 +46,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     from ifcflow.core.engine import Engine
     from ifcflow.core.graph import Graph
     from ifcflow.nodes import load_builtin_nodes
-    from ifcflow.serialize import result_to_json
+    from ifcflow.serialize import run_to_json
 
     if args.workspace:
         os.environ["IFCFLOW_WORKSPACE"] = args.workspace
@@ -55,16 +55,15 @@ def cmd_run(args: argparse.Namespace) -> int:
     for node_id, port, value in _parse_set(args.set or []):
         graph.node(node_id).values[port] = value
 
-    results = Engine(allow_code=not args.no_scripts).run(graph)
-    report = {node_id: result_to_json(r) for node_id, r in results.items()}
+    report = run_to_json(Engine(allow_code=not args.no_scripts), graph)
     text = json.dumps(report, indent=2, ensure_ascii=False)
     if args.output:
         Path(args.output).write_text(text + "\n", encoding="utf-8")
     else:
         print(text)
-    failed = [nid for nid, r in results.items() if r.status == "error"]
+    failed = [nid for nid, r in report.items() if r["status"] == "error"]
     for nid in failed:
-        logging.error("Node %s failed: %s", nid, results[nid].error)
+        logging.error("Node %s failed: %s", nid, report[nid]["error"])
     return 1 if failed else 0
 
 

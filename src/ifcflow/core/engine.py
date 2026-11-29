@@ -25,6 +25,7 @@ import json
 import logging
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -87,8 +88,18 @@ class Engine:
 
     # --- Public API -----------------------------------------------------------
 
-    def run(self, graph: Graph) -> dict[str, NodeResult]:
-        """Execute ``graph`` and return a result for every node id."""
+    def run(
+        self,
+        graph: Graph,
+        on_result: Callable[[str, NodeResult], None] | None = None,
+    ) -> dict[str, NodeResult]:
+        """Execute ``graph`` and return a result for every node id.
+
+        ``on_result(node_id, result)`` is called right after each node. Use it
+        to turn results into JSON: a later node may delete elements from the
+        model (e.g. "Remove Elements"), and reading a deleted element crashes
+        IfcOpenShell in WebAssembly.
+        """
         order = topological_order(graph)
         results: dict[str, NodeResult] = {}
         fingerprints: dict[str, str] = {}
@@ -101,6 +112,8 @@ class Engine:
             results[node_id] = self._run_node(
                 graph, instance, node_cls, results, fingerprints, use_cache=node_id not in fresh
             )
+            if on_result is not None:
+                on_result(node_id, results[node_id])
 
         # Drop cache entries of nodes that were deleted from the graph.
         for node_id in list(self._cache):

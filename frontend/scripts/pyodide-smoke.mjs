@@ -43,6 +43,25 @@ for (const [id, r] of Object.entries(answer.results)) {
 const panel = JSON.stringify(answer.results.panel.outputs.data);
 if (panel !== "[true,false,true]") throw new Error(`Unexpected panel output: ${panel}`);
 
+// The start-screen examples that use the sample model (like a click in the editor)
+py.FS.mkdirTree("/workspace");
+py.FS.writeFile(
+  "/workspace/sample_model.ifc",
+  await readFile(new URL("examples/sample_model.ifc", root)),
+);
+py.runPython(`import os; os.chdir("/workspace"); os.environ["IFCFLOW_WORKSPACE"] = "/workspace"`);
+for (const name of ["ifc_to_excel", "clash_pipes_walls", "merge_walls"]) {
+  const example = await readFile(new URL(`examples/${name}.json`, root), "utf8");
+  for (const run of [1, 2]) {
+    // twice: the second run uses the cache and must give the same result
+    const result = JSON.parse(py.pyimport("ifcflow.web").run(example));
+    if (result.error) throw new Error(`${name}: ${result.error}`);
+    const failed = Object.entries(result.results).filter(([, r]) => r.status !== "ok");
+    if (failed.length) throw new Error(`${name} (run ${run}): ${JSON.stringify(failed)}`);
+  }
+  console.log(`example ${name} ok`);
+}
+
 // Excel + CSV in the browser (openpyxl from PyPI)
 const roundtrip = py.runPython(`
 from pathlib import Path
