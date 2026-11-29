@@ -6,10 +6,11 @@
 //   elements        ->  IfcWall  Wall South        (one row per element)
 //   list of rows    ->  a small table (Excel-like)
 //   model / shape   ->  "IFC4 model", "Shape · 2.4 m³ · 12 triangles"
+//   vector          ->  ↗ 0, 0, 1
 //   anything else   ->  formatted JSON
 //
 // The JSON comes from src/ifcflow/serialize.py.
-import { Box, FileBox } from "lucide-react";
+import { Box, FileBox, MoveUpRight } from "lucide-react";
 
 type Json = unknown;
 const MAX_ROWS = 50;
@@ -38,16 +39,35 @@ export default function ValueView({ value }: { value: Json }) {
     );
   }
   if (isKind(value, "element")) return <ElementList items={[value]} />;
+  if (isKind(value, "vector")) return <VectorChip value={value as Record<string, Json>} />;
 
   if (Array.isArray(value)) {
     const items = value.filter((v) => typeof v !== "string" || !v.startsWith("… "));
     const more = value.length - items.length > 0 ? String(value[value.length - 1]) : null;
     if (items.length > 0 && items.every((v) => isKind(v, "element")))
       return <ElementList items={items} more={more} />;
+    if (items.length > 0 && items.every((v) => isKind(v, "vector")))
+      return (
+        <div className="value-chips">
+          {items.slice(0, MAX_ROWS).map((v, i) => (
+            <VectorChip key={i} value={v as Record<string, Json>} />
+          ))}
+        </div>
+      );
     if (items.length > 0 && items.every((v) => isRecord(v) && !("kind" in v)))
       return <RowTable rows={items as Record<string, Json>[]} more={more} />;
   }
   return <pre>{JSON.stringify(value, null, 2)}</pre>;
+}
+
+const round = (n: Json) => Number(Number(n).toFixed(3));
+
+function VectorChip({ value }: { value: Record<string, Json> }) {
+  return (
+    <span className="value-chip">
+      <MoveUpRight size={13} /> {round(value.x)}, {round(value.y)}, {round(value.z)}
+    </span>
+  );
 }
 
 function ElementList({ items, more }: { items: Json[]; more?: string | null }) {

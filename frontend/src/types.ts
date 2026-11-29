@@ -8,7 +8,7 @@
 /** One input or output of a node type (from Port.spec() in Python). */
 export interface PortSpec {
   name: string;
-  type: string; // "any" | "ifc_file" | "element" | "string" | "number" | "boolean" | "dict" | "geometry"
+  type: string; // "any" | "ifc_file" | "element" | "string" | "number" | "boolean" | "dict" | "geometry" | "vector"
   color: string;
   description: string;
   default: unknown;

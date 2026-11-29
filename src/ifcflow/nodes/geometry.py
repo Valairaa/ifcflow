@@ -20,6 +20,7 @@ from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import register_node
 from ifcflow.core.types import Access, PortType
 from ifcflow.mesh import Mesh
+from ifcflow.vector import Vector, as_vector
 
 
 def _flat_meshes(value: Any) -> list[Mesh]:
@@ -104,17 +105,23 @@ class Move(Node):
     type_id = "geom.move"
     label = "Move"
     category = "Geometry"
-    description = "Shifts a shape by dx, dy, dz metres."
+    description = "Shifts a shape by dx, dy, dz metres, plus an optional vector."
     inputs = [
         Port("geometry", PortType.GEOMETRY),
         Port("dx", PortType.NUMBER, default=0.0),
         Port("dy", PortType.NUMBER, default=0.0),
         Port("dz", PortType.NUMBER, default=0.0),
+        Port(
+            "vector", PortType.VECTOR, "Move along this vector (added to dx, dy, dz)", optional=True
+        ),
     ]
     outputs = [Port("geometry", PortType.GEOMETRY)]
 
-    def run(self, geometry: Mesh, dx: float, dy: float, dz: float) -> dict[str, Any]:
-        return {"geometry": geometry.moved(dx, dy, dz)}
+    def run(
+        self, geometry: Mesh, dx: float, dy: float, dz: float, vector: Any = None
+    ) -> dict[str, Any]:
+        offset = as_vector(vector) if vector is not None else Vector(0, 0, 0)
+        return {"geometry": geometry.moved(dx + offset.x, dy + offset.y, dz + offset.z)}
 
 
 @register_node
@@ -127,16 +134,16 @@ class GeometryInfo(Node):
     outputs = [
         Port("volume", PortType.NUMBER),
         Port("area", PortType.NUMBER),
-        Port("minimum", PortType.ANY, description="[x, y, z] lowest corner"),
-        Port("maximum", PortType.ANY, description="[x, y, z] highest corner"),
-        Port("center", PortType.ANY, description="[x, y, z]"),
+        Port("minimum", PortType.VECTOR, description="Lowest corner (x, y, z)"),
+        Port("maximum", PortType.VECTOR, description="Highest corner (x, y, z)"),
+        Port("center", PortType.VECTOR, description="Centre of the bounding box (x, y, z)"),
     ]
 
     def run(self, geometry: Mesh) -> dict[str, Any]:
         return {
             "volume": geometry.volume,
             "area": geometry.area,
-            "minimum": geometry.minimum,
-            "maximum": geometry.maximum,
-            "center": geometry.center,
+            "minimum": Vector.of(geometry.minimum),
+            "maximum": Vector.of(geometry.maximum),
+            "center": Vector.of(geometry.center),
         }

@@ -44,12 +44,14 @@ def load_builtin_nodes(
         geometry,
         ifc,
         lists,
+        logic,
         math,
         params,
         patch,
         quantities,
         script,
         structure,
+        vector,
     )
 
     if include_generated and "generated" not in _loaded:

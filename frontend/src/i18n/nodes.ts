@@ -354,6 +354,147 @@ const NODES: NodeTexts = {
         "Convertit le modèle vers une autre version IFC (expérimental). IFC2X3 → IFC4 marche le mieux; des informations peuvent se perdre.",
     },
   },
+  "logic.if": {
+    de: {
+      label: "Wenn / Sonst",
+      description:
+        "Gibt 'dann', wenn die Bedingung wahr ist, sonst 'sonst'. Funktioniert pro Listeneintrag.",
+    },
+    fr: {
+      label: "Si / Sinon",
+      description:
+        "Donne 'alors' si la condition est vraie, sinon 'sinon'. Fonctionne par élément de liste.",
+    },
+  },
+  "logic.and": {
+    de: { label: "Und", description: "Wahr, wenn a UND b wahr sind." },
+    fr: { label: "Et", description: "Vrai si a ET b sont vrais." },
+  },
+  "logic.or": {
+    de: { label: "Oder", description: "Wahr, wenn a ODER b (oder beide) wahr sind." },
+    fr: { label: "Ou", description: "Vrai si a OU b (ou les deux) sont vrais." },
+  },
+  "logic.not": {
+    de: { label: "Nicht", description: "Macht aus wahr falsch und aus falsch wahr." },
+    fr: { label: "Non", description: "Transforme vrai en faux et faux en vrai." },
+  },
+  "logic.all_any": {
+    de: {
+      label: "Alle / Eines",
+      description:
+        "Prüft eine ganze Liste: sind ALLE wahr, MINDESTENS EINES, KEINES oder genau eines? Z.B. 'sind alle Wände aussen?'",
+    },
+    fr: {
+      label: "Tous / Un",
+      description: "Contrôle une liste entière : TOUS vrais, AU MOINS UN, AUCUN ou exactement un ?",
+    },
+  },
+  "vec.vector": {
+    de: {
+      label: "Vektor XYZ",
+      description: "Erstellt einen Vektor (oder Punkt) aus x, y und z in Metern.",
+    },
+    fr: {
+      label: "Vecteur XYZ",
+      description: "Crée un vecteur (ou point) à partir de x, y et z en mètres.",
+    },
+  },
+  "vec.deconstruct": {
+    de: {
+      label: "Vektor zerlegen",
+      description: "Zerlegt einen Vektor in x, y, z und gibt seine Länge.",
+    },
+    fr: {
+      label: "Décomposer vecteur",
+      description: "Décompose un vecteur en x, y, z et donne sa longueur.",
+    },
+  },
+  "vec.math": {
+    de: {
+      label: "Vektor rechnen",
+      description:
+        "Addiert oder subtrahiert zwei Vektoren, oder bildet das Kreuzprodukt (ein Vektor rechtwinklig zu beiden).",
+    },
+    fr: {
+      label: "Calcul vectoriel",
+      description:
+        "Additionne ou soustrait deux vecteurs, ou donne le produit vectoriel (perpendiculaire aux deux).",
+    },
+  },
+  "vec.dot": {
+    de: {
+      label: "Skalarprodukt",
+      description:
+        "a · b. Mit Einheitsvektoren: 1 = gleiche Richtung, 0 = rechtwinklig, -1 = entgegengesetzt.",
+    },
+    fr: {
+      label: "Produit scalaire",
+      description:
+        "a · b. Vecteurs unitaires : 1 = même direction, 0 = perpendiculaires, -1 = opposés.",
+    },
+  },
+  "vec.scale": {
+    de: {
+      label: "Vektor skalieren",
+      description: "Multipliziert einen Vektor mit einem Faktor (-1 dreht ihn um).",
+    },
+    fr: {
+      label: "Mettre à l'échelle",
+      description: "Multiplie un vecteur par un facteur (-1 l'inverse).",
+    },
+  },
+  "vec.unit": {
+    de: { label: "Einheitsvektor", description: "Gleiche Richtung mit Länge 1 (normalisiert)." },
+    fr: { label: "Vecteur unitaire", description: "Même direction avec longueur 1 (normalisé)." },
+  },
+  "vec.angle": {
+    de: {
+      label: "Winkel zwischen Vektoren",
+      description: "Winkel zwischen zwei Richtungen in Grad (0 bis 180).",
+    },
+    fr: {
+      label: "Angle entre vecteurs",
+      description: "Angle entre deux directions en degrés (0 à 180).",
+    },
+  },
+  "vec.rotate": {
+    de: {
+      label: "Vektor drehen",
+      description: "Dreht einen Vektor um eine Achse (Grad, gegen den Uhrzeigersinn).",
+    },
+    fr: {
+      label: "Tourner vecteur",
+      description: "Tourne un vecteur autour d'un axe (degrés, sens antihoraire).",
+    },
+  },
+  "vec.distance": {
+    de: { label: "Abstand", description: "Abstand zwischen zwei Punkten in Metern." },
+    fr: { label: "Distance", description: "Distance entre deux points en mètres." },
+  },
+  "vec.normals": {
+    de: {
+      label: "Flächennormalen",
+      description:
+        "Richtungen, in die die Flächen einer Form zeigen (nach aussen, Länge 1), mit Fläche (m²) und Mittelpunkt. 'Zusammenfassen' gibt pro Richtung einen Eintrag, ein Quader also 6.",
+    },
+    fr: {
+      label: "Normales des faces",
+      description:
+        "Directions des faces d'une forme (vers l'extérieur, longueur 1), avec aire (m²) et centre. 'Fusionner' donne une entrée par direction.",
+    },
+  },
+  "vec.element_axes": {
+    de: {
+      label: "Element-Achsen",
+      description:
+        "Wo ein Element sitzt und wie es gedreht ist: Ursprung (Punkt, Meter) und lokale x- / y- / z-Richtung (z.B. entlang und quer zur Wand).",
+    },
+    fr: {
+      label: "Axes de l'élément",
+      description:
+        "Où se trouve un élément et comment il est tourné : origine (point, mètres) et directions locales x / y / z.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -546,6 +687,26 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  condition: { de: "Bedingung", fr: "condition" },
+  then: { de: "dann", fr: "alors" },
+  else: { de: "sonst", fr: "sinon" },
+  a: { de: "a", fr: "a" },
+  b: { de: "b", fr: "b" },
+  mode: { de: "Modus", fr: "mode" },
+  true_count: { de: "Anzahl wahr", fr: "nombre vrai" },
+  vector: { de: "Vektor", fr: "vecteur" },
+  factor: { de: "Faktor", fr: "facteur" },
+  degrees: { de: "Grad", fr: "degrés" },
+  axis: { de: "Achse", fr: "axe" },
+  distance: { de: "Abstand", fr: "distance" },
+  normals: { de: "Normalen", fr: "normales" },
+  areas: { de: "Flächen", fr: "aires" },
+  centers: { de: "Mittelpunkte", fr: "centres" },
+  merge: { de: "zusammenfassen", fr: "fusionner" },
+  origin: { de: "Ursprung", fr: "origine" },
+  x_axis: { de: "x-Achse", fr: "axe x" },
+  y_axis: { de: "y-Achse", fr: "axe y" },
+  z_axis: { de: "z-Achse", fr: "axe z" },
   x: { de: "x", fr: "x" },
   y: { de: "y", fr: "y" },
   z: { de: "z", fr: "z" },

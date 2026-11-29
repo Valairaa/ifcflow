@@ -704,6 +704,14 @@ kbd {
   background: var(--fill);
   border-radius: 20px;
 }
+.value-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.value-chip {
+  font-variant-numeric: tabular-nums;
+}
 .element-list {
   max-height: 220px;
   margin: 0;

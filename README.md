@@ -54,6 +54,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)
+- **Logic and vectors like in Grasshopper**: if / else, and, or, not,
+  all / any (per list item); vectors and points, add / subtract / cross,
+  dot product, angle, rotate, distance, surface normals of shapes, the
+  local axes of elements, move shapes along a vector
 - **Whole models with IfcPatch**: move and turn a model, merge models,
   extract elements into a new model, convert the length unit, new GlobalIds,
   change the IFC schema on request; every IfcPatch recipe is also an advanced node

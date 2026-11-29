@@ -15,6 +15,7 @@ import ifcopenshell
 from ifcflow.core.engine import Engine, NodeResult
 from ifcflow.core.graph import Graph
 from ifcflow.mesh import Mesh
+from ifcflow.vector import Vector
 
 MAX_ITEMS = 200  # long lists are cut so the editor stays fast
 
@@ -35,6 +36,8 @@ def to_json(value: Any, depth: int = 0) -> Any:
         }
     if isinstance(value, Mesh):
         return value.summary()
+    if isinstance(value, Vector):
+        return value.to_json()
     if depth > 10:
         return "…"
     if isinstance(value, dict):

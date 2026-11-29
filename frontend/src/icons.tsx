@@ -8,6 +8,17 @@
 // A node is shown as a white line icon on a rounded square in the colour of
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
+  Expand,
+  Ampersand,
+  Ban,
+  Split,
+  ListChecks,
+  Axis3d,
+  RotateCw,
+  TriangleRight,
+  ArrowUpFromLine,
+  CircleDot,
+  Locate,
   ArrowUpDown,
   Blocks,
   BookOpen,
@@ -136,6 +147,22 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "list.graft": ListTree,
   "list.filter": ListFilter,
   "script.python": Code,
+  "logic.if": Split,
+  "logic.and": Ampersand,
+  "logic.or": GitBranch,
+  "logic.not": Ban,
+  "logic.all_any": ListChecks,
+  "vec.vector": MoveUpRight,
+  "vec.deconstruct": Axis3d,
+  "vec.math": Sigma,
+  "vec.dot": CircleDot,
+  "vec.scale": Expand,
+  "vec.unit": MoveUpRight,
+  "vec.angle": TriangleRight,
+  "vec.rotate": RotateCw,
+  "vec.distance": Ruler,
+  "vec.normals": ArrowUpFromLine,
+  "vec.element_axes": Locate,
 };
 
 /** Icons of the groups in the library (see library.ts). */

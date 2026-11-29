@@ -98,6 +98,9 @@ def test_sample_model_workflow(workspace):
     parts = run("ifc.deconstruct", element=east)
     assert parts["container"].Name == "EG"
     assert parts["location"] == pytest.approx([10, 0, 0])
+    axes = run("vec.element_axes", element=east)
+    assert axes["origin"] == pytest.approx((10, 0, 0))  # metres, also in mm models
+    assert axes["z_axis"] == pytest.approx((0, 0, 1))
     shapes = run("geom.from_element", element=external["elements"])["geometry"]
     union = run("geom.boolean", a=shapes, operation="union")
     assert union["volume"] == pytest.approx(27.72)

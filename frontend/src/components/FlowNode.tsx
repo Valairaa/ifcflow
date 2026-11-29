@@ -231,6 +231,18 @@ function InputWidget({
       />
     );
   }
+  if (port.type === "vector") {
+    // Typed as text "x, y, z" (Python reads it with as_vector, see vector.py).
+    return (
+      <input
+        className="nodrag"
+        type="text"
+        placeholder="x, y, z"
+        value={typeof current === "string" ? current : vectorText(current)}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+    );
+  }
   if (port.type === "number") {
     return (
       <input
@@ -353,6 +365,15 @@ function FilePicker({
       />
     </span>
   );
+}
+
+function vectorText(value: unknown): string {
+  if (Array.isArray(value)) return value.join(", ");
+  if (value && typeof value === "object" && "x" in value) {
+    const v = value as { x: number; y: number; z: number };
+    return `${v.x}, ${v.y}, ${v.z}`;
+  }
+  return "";
 }
 
 function parseText(text: string, type: string): unknown {

@@ -25,6 +25,7 @@ class PortType(StrEnum):
     BOOLEAN = "boolean"
     DICT = "dict"  # e.g. a property set as {"Name": value}
     GEOMETRY = "geometry"  # a 3D shape (triangle mesh in metres, see ifcflow/mesh.py)
+    VECTOR = "vector"  # a direction or point (x, y, z) in metres, see ifcflow/vector.py
 
 
 class Access(StrEnum):
@@ -49,6 +50,7 @@ PORT_COLORS: dict[PortType, str] = {
     PortType.BOOLEAN: "#8e24aa",
     PortType.DICT: "#00897b",
     PortType.GEOMETRY: "#00acc1",
+    PortType.VECTOR: "#f9a825",
 }
 
 
