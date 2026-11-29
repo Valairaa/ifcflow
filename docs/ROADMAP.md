@@ -19,7 +19,8 @@ Work top to bottom. Each item should become its own commit.
 - [x] IfcPatch: move/rotate, merge, extract, unit, GlobalIds, schema; all recipes as nodes
 - [x] Logic (if/else, and/or/not, all/any) and vector nodes (vectors, normals, axes, ...)
 - [x] Light / dark / system theme switch (title bar and menu)
-- [ ] 3D view next to the node editor (split view, like Blender)
+- [x] 3D view next to the node editor (split view, like Blender): highlight, pick, element details
+- [ ] 3D: section planes, measure, show vectors / points as arrows
 - [x] Paste cells from Excel; rules table → property sets; clash check (pipes × walls)
 - [x] Construct / Deconstruct Element, Remove Elements; geometry nodes with
       booleans (union / difference / intersection) back into new IFC elements

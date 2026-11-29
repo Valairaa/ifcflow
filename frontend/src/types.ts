@@ -62,3 +62,54 @@ export interface FlowNodeData extends Record<string, unknown> {
   /** Set when a code node came from someone else and the user hasn't approved it yet. */
   quarantined?: boolean;
 }
+
+// --- 3D view (from src/ifcflow/scene.py and web.scene) ----------------------------------
+
+export interface SceneElement {
+  id: number;
+  global_id: string | null;
+  ifc_class: string;
+  name: string | null;
+}
+
+/** One model as triangle buffers (metres, world coordinates). */
+export interface SceneModel {
+  key: string;
+  version: string;
+  /** True when the view already has this version: no buffers are sent. */
+  unchanged?: boolean;
+  schema?: string;
+  positions?: Uint8Array; // float32 x, y, z
+  normals?: Uint8Array; // float32
+  colors?: Uint8Array; // float32 r, g, b
+  indices?: Uint8Array; // uint32, opaque triangles first
+  transparent_from?: number; // first transparent triangle
+  triangle_element?: Uint8Array; // uint32 index into elements, per triangle
+  elements?: SceneElement[];
+}
+
+/** A shape from a geometry output of a node. */
+export interface ScenePreview {
+  node: string;
+  positions: Uint8Array;
+  indices: Uint8Array;
+}
+
+export interface SceneData {
+  models: SceneModel[];
+  previews: ScenePreview[];
+}
+
+/** Details of an element picked in the 3D view (web.element_info). */
+export interface ElementInfo {
+  error?: string;
+  id: number;
+  ifc_class: string;
+  global_id: string | null;
+  name: string | null;
+  description: string | null;
+  type: string | null;
+  container: string | null;
+  materials: string[];
+  psets: Record<string, Record<string, unknown>>;
+}

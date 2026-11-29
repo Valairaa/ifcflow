@@ -22,6 +22,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   double-click), wire-drop to add connected nodes, undo/redo, copy/paste.
   The info panel on the right explains the selected node and shows its
   results as lists and tables. Light and dark mode follow the system
+- **3D view next to the nodes** (like the viewport in Blender): nodes, 3D or
+  both side by side. The elements of the selected node light up, a click on
+  an element shows its storey, type, materials and property sets. Fast for
+  big models (one draw call per model, draws only when something changes)
 - **For beginners and professionals**: a *Simple* mode with the basic tools
   and compact nodes, a *Professional* mode with everything; start screen
   with one-click examples and a sample model

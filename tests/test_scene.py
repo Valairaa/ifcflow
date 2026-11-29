@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""The 3D scene: model buffers, replaced model versions, picking details."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from ifcflow import web
+from ifcflow.scene import SceneCache, tessellate
+
+ROOT = Path(__file__).parent.parent
+_spec = importlib.util.spec_from_file_location("sample", ROOT / "tools" / "make_sample_model.py")
+sample = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(sample)
+
+
+@pytest.mark.parametrize("schema", ["IFC2X3", "IFC4", "IFC4X3"])
+def test_tessellate_gives_one_buffer_per_model(schema):
+    model = sample.build(schema)
+    mesh = tessellate(model)
+    assert {e["ifc_class"] for e in mesh.elements} >= {"IfcWall", "IfcSlab"}
+    assert len(mesh.positions) == len(mesh.normals) == len(mesh.colors)
+    assert mesh.indices.max() < len(mesh.positions)
+    assert len(mesh.triangle_element) == len(mesh.indices)
+    assert mesh.triangle_element.max() < len(mesh.elements)
+    # metres: the sample building is 10 m x 6 m
+    assert np.ptp(mesh.positions[:, 0]) == pytest.approx(10, abs=0.5)
+    buffers = mesh.to_dict()
+    assert len(buffers["indices"]) == mesh.indices.size * 4  # uint32 bytes
+
+
+def test_cache_keeps_an_unchanged_model():
+    model = sample.build("IFC4")
+    cache = SceneCache()
+    assert cache.model(model) is cache.model(model)
+
+
+def graph(nodes, edges):
+    return json.dumps(
+        {
+            "format_version": 1,
+            "nodes": nodes,
+            "edges": [
+                {"source": s, "source_port": sp, "target": t, "target_port": tp}
+                for s, sp, t, tp in edges
+            ],
+        }
+    )
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    sample.build("IFC4").write(str(tmp_path / "sample.ifc"))
+    web.init()
+    return tmp_path
+
+
+def test_scene_shows_the_final_model_and_shapes(workspace):
+    answer = json.loads(
+        web.run(
+            graph(
+                [
+                    {"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}},
+                    {"id": "unit", "type": "patch.convert_unit", "values": {"unit": "MILLIMETER"}},
+                    {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
+                    {"id": "shape", "type": "geom.from_element", "values": {}},
+                ],
+                [
+                    ("load", "file", "unit", "file"),
+                    ("unit", "file", "sel", "file"),
+                    ("sel", "elements", "shape", "element"),
+                ],
+            )
+        )
+    )
+    scene = web.scene()
+    # the model before "Convert Length Unit" is replaced: only the new one is shown
+    assert len(scene["models"]) == 1
+    model = scene["models"][0]
+    assert len(scene["previews"]) == 5
+    # elements in the results name their model, so the view can highlight them
+    first = answer["results"]["sel"]["outputs"]["elements"][0]
+    assert first["model"] == model["key"]
+    # a model the view already has is not sent again
+    again = web.scene([model["version"]])["models"][0]
+    assert again["unchanged"] and "positions" not in again
+
+    info = json.loads(web.element_info(model["key"], first["id"]))
+    assert info["ifc_class"] == "IfcWall" and info["container"] == "EG"
+    assert "Pset_WallCommon" in info["psets"]
+    assert "error" in json.loads(web.element_info("nope", 1))

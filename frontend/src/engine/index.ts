@@ -8,7 +8,7 @@
 //                            No server work at all -> free hosting, data stays local.
 //   HttpEngine               Python runs in `ifcflow serve` on this computer.
 //                            Useful for development: open the editor with ?engine=server
-import type { GraphJson, NodeResultJson, NodeSpec } from "../types";
+import type { ElementInfo, GraphJson, NodeResultJson, NodeSpec, SceneData } from "../types";
 import type { WorkerRequest, WorkerResponse } from "./pyodide.worker";
 
 export interface WorkspaceFile {
@@ -23,6 +23,9 @@ export interface EngineClient {
   readFile(name: string): Promise<Uint8Array>;
   deleteFile(name: string): Promise<void>;
   listFiles(): Promise<WorkspaceFile[]>;
+  /** 3D view: the scene of the last run (only the browser engine has it). */
+  scene?(known: string[]): Promise<SceneData>;
+  elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
 // --- Configuration -------------------------------------------------------------------
@@ -140,6 +143,16 @@ export class BrowserEngine implements EngineClient {
   async listFiles() {
     await this.ready;
     return (await this.call({ type: "listFiles" })) as WorkspaceFile[];
+  }
+
+  async scene(known: string[]) {
+    await this.ready;
+    return (await this.call({ type: "scene", known })) as SceneData;
+  }
+
+  async elementInfo(model: string, elementId: number) {
+    await this.ready;
+    return (await this.call({ type: "elementInfo", model, elementId })) as ElementInfo;
   }
 }
 

@@ -8,6 +8,7 @@ IFC objects can't be sent as JSON, so we send a short description instead
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 import ifcopenshell
@@ -15,6 +16,7 @@ import ifcopenshell
 from ifcflow.core.engine import Engine, NodeResult
 from ifcflow.core.graph import Graph
 from ifcflow.mesh import Mesh
+from ifcflow.scene import model_key
 from ifcflow.vector import Vector
 
 MAX_ITEMS = 200  # long lists are cut so the editor stays fast
@@ -29,6 +31,7 @@ def to_json(value: Any, depth: int = 0) -> Any:
     if isinstance(value, ifcopenshell.entity_instance):
         return {
             "kind": "element",
+            "model": model_key(value.file),  # to highlight it in the 3D view
             "id": value.id(),
             "ifc_class": value.is_a(),
             "global_id": getattr(value, "GlobalId", None),
@@ -51,14 +54,25 @@ def to_json(value: Any, depth: int = 0) -> Any:
     return repr(value)
 
 
-def run_to_json(engine: Engine, graph: Graph) -> dict[str, dict[str, Any]]:
+def run_to_json(
+    engine: Engine,
+    graph: Graph,
+    on_result: Callable[[str, NodeResult], None] | None = None,
+) -> dict[str, dict[str, Any]]:
     """Run ``graph`` and return every node result as JSON data.
 
     Each result is converted right after its node ran, before a later node
-    can delete elements from the model (see ``Engine.run``).
+    can delete elements from the model (see ``Engine.run``). ``on_result``
+    is called at the same moment (e.g. to collect things for the 3D view).
     """
     report: dict[str, dict[str, Any]] = {}
-    engine.run(graph, on_result=lambda node_id, r: report.__setitem__(node_id, result_to_json(r)))
+
+    def convert(node_id: str, result: NodeResult) -> None:
+        report[node_id] = result_to_json(result)
+        if on_result is not None:
+            on_result(node_id, result)
+
+    engine.run(graph, on_result=convert)
     return report
 
 

@@ -14,12 +14,13 @@ import {
   CircleSlash,
   ExternalLink,
   Lightbulb,
+  X,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import type { FlowNode } from "../api";
 import { IconTile, nodeIcon } from "../icons";
 import { groupOf } from "../library";
-import type { NodeResultJson } from "../types";
+import type { ElementInfo, NodeResultJson, SceneElement } from "../types";
 import ValueView from "./ValueView";
 
 export type InspectorPage = "info" | "files";
@@ -28,6 +29,9 @@ interface Props {
   page: InspectorPage;
   onPage: (page: InspectorPage) => void;
   node: FlowNode | null;
+  /** Element picked in the 3D view (shown instead of the node). */
+  picked: { model: string; element: SceneElement; info: ElementInfo | null } | null;
+  onClosePicked: () => void;
   selectedCount: number;
   result: NodeResultJson | undefined;
   texts: {
@@ -39,6 +43,12 @@ interface Props {
     results: string;
     selected: string;
     status: Record<"ok" | "error" | "skipped" | "disabled" | "idle", string>;
+    element: string;
+    storey: string;
+    typeName: string;
+    materials: string;
+    properties: string;
+    close: string;
   };
   labelOf: (node: FlowNode) => string;
   descriptionOf: (node: FlowNode) => string;
@@ -77,7 +87,13 @@ export default function Inspector(props: Props) {
         ))}
       </div>
       <div className="inspector-scroll">
-        {page === "files" ? props.filesPanel : <InfoPage {...props} />}
+        {page === "files" ? (
+          props.filesPanel
+        ) : props.picked ? (
+          <ElementPage {...props} />
+        ) : (
+          <InfoPage {...props} />
+        )}
       </div>
     </aside>
   );
@@ -146,6 +162,66 @@ function InfoPage(props: Props) {
         <a className="link-button" href={spec.docs_url} target="_blank" rel="noopener">
           <ExternalLink size={14} /> {texts.help}
         </a>
+      )}
+    </div>
+  );
+}
+
+/** An element picked in the 3D view: what it is and all its properties. */
+function ElementPage({ picked, texts, onClosePicked }: Props) {
+  if (!picked) return null;
+  const { element, info } = picked;
+  const facts: [string, string | null | undefined][] = [
+    ["GlobalId", element.global_id],
+    [texts.storey, info?.container],
+    [texts.typeName, info?.type],
+    [texts.materials, info?.materials?.join(", ")],
+  ];
+  return (
+    <div className="node-info">
+      <div className="node-info-head">
+        <span className="element-badge">{element.ifc_class.replace(/^Ifc/, "")}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2>{element.name || `#${element.id}`}</h2>
+          <p className="muted">
+            {texts.element} · {element.ifc_class}
+          </p>
+        </div>
+        <button className="icon-button" title={texts.close} onClick={onClosePicked}>
+          <X size={16} />
+        </button>
+      </div>
+      {info?.description && <p className="description">{info.description}</p>}
+      <dl className="facts">
+        {facts
+          .filter(([, value]) => value)
+          .map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+      </dl>
+      {info?.error && <p className="error-box">{info.error}</p>}
+      {info?.psets && Object.keys(info.psets).length > 0 && (
+        <>
+          <h4>{texts.properties}</h4>
+          {Object.entries(info.psets).map(([pset, values]) => (
+            <details key={pset} className="pset" open={Object.keys(info.psets).length <= 3}>
+              <summary>{pset}</summary>
+              <dl className="facts">
+                {Object.entries(values)
+                  .filter(([name]) => name !== "id")
+                  .map(([name, value]) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd>
+                    </div>
+                  ))}
+              </dl>
+            </details>
+          ))}
+        </>
       )}
     </div>
   );

@@ -62,6 +62,22 @@ for (const name of ["ifc_to_excel", "clash_pipes_walls", "merge_walls"]) {
   console.log(`example ${name} ok`);
 }
 
+// 3D view: the scene of the last run (merge_walls) as typed-array buffers
+{
+  const proxy = py.pyimport("ifcflow.web").scene(py.toPy([]));
+  const scene = proxy.toJs({ dict_converter: Object.fromEntries });
+  proxy.destroy();
+  const model = scene.models[0];
+  if (!(model.positions instanceof Uint8Array) || model.indices.byteLength === 0)
+    throw new Error(
+      `3D scene: unexpected buffers ${Object.prototype.toString.call(model.positions)}`,
+    );
+  console.log(
+    `scene: ${scene.models.length} model(s), ${model.elements.length} elements, ` +
+      `${model.indices.byteLength / 12} triangles, ${scene.previews.length} shapes`,
+  );
+}
+
 // Excel + CSV in the browser (openpyxl from PyPI)
 const roundtrip = py.runPython(`
 from pathlib import Path

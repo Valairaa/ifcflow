@@ -7,6 +7,29 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  shapes: "Shapes of the nodes (geometry outputs)",
+  layout: "Views",
+  layoutNodes: "Nodes only",
+  layoutSplit: "Nodes and 3D side by side",
+  layout3d: "3D only",
+  fit: "Show all",
+  viewTop: "Top",
+  viewFront: "Front",
+  viewSide: "Side",
+  xray: "X-ray",
+  edges: "Edges",
+  viewerEmpty: "Load or create an IFC model: it appears here in 3D.",
+  viewerServer: "The 3D view works with the browser engine (without ?engine=server).",
+  viewerLost:
+    "3D is not available here (WebGL is switched off or the graphics card was reset). Reload the page.",
+  viewerHint:
+    "Left drag: turn · Right drag: move · Wheel: zoom · Click: pick · Double-click: zoom to element",
+  element: "Element",
+  storey: "Storey",
+  typeName: "Type",
+  materials: "Materials",
+  properties: "Properties",
+  close: "Close",
   appearance: "Appearance",
   themeLight: "Light",
   themeDark: "Dark",
@@ -119,6 +142,29 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  shapes: "Formen der Nodes (Geometrie-Ausgänge)",
+  layout: "Ansichten",
+  layoutNodes: "Nur Nodes",
+  layoutSplit: "Nodes und 3D nebeneinander",
+  layout3d: "Nur 3D",
+  fit: "Alles zeigen",
+  viewTop: "Oben",
+  viewFront: "Vorne",
+  viewSide: "Seite",
+  xray: "Röntgen",
+  edges: "Kanten",
+  viewerEmpty: "Lade oder erstelle ein IFC-Modell: es erscheint hier in 3D.",
+  viewerServer: "Die 3D-Ansicht funktioniert mit der Browser-Engine (ohne ?engine=server).",
+  viewerLost:
+    "3D ist hier nicht verfügbar (WebGL ist ausgeschaltet oder die Grafikkarte wurde zurückgesetzt). Seite neu laden.",
+  viewerHint:
+    "Links ziehen: drehen · Rechts ziehen: verschieben · Mausrad: zoomen · Klick: auswählen · Doppelklick: zum Element zoomen",
+  element: "Element",
+  storey: "Geschoss",
+  typeName: "Typ",
+  materials: "Materialien",
+  properties: "Eigenschaften",
+  close: "Schliessen",
   appearance: "Darstellung",
   themeLight: "Hell",
   themeDark: "Dunkel",
@@ -234,6 +280,29 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  shapes: "Formes des nœuds (sorties géométrie)",
+  layout: "Vues",
+  layoutNodes: "Nœuds seulement",
+  layoutSplit: "Nœuds et 3D côte à côte",
+  layout3d: "3D seulement",
+  fit: "Tout afficher",
+  viewTop: "Dessus",
+  viewFront: "Face",
+  viewSide: "Côté",
+  xray: "Rayons X",
+  edges: "Arêtes",
+  viewerEmpty: "Chargez ou créez un modèle IFC : il apparaît ici en 3D.",
+  viewerServer: "La vue 3D fonctionne avec le moteur du navigateur (sans ?engine=server).",
+  viewerLost:
+    "La 3D n'est pas disponible ici (WebGL désactivé ou carte graphique réinitialisée). Rechargez la page.",
+  viewerHint:
+    "Glisser gauche : tourner · Glisser droit : déplacer · Molette : zoom · Clic : choisir · Double-clic : zoomer sur l'élément",
+  element: "Élément",
+  storey: "Étage",
+  typeName: "Type",
+  materials: "Matériaux",
+  properties: "Propriétés",
+  close: "Fermer",
   appearance: "Apparence",
   themeLight: "Clair",
   themeDark: "Sombre",

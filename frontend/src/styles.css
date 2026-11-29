@@ -843,6 +843,7 @@ kbd {
   position: relative;
   flex: 1;
   min-width: 0;
+  overflow: hidden;
   background: var(--canvas);
 }
 .react-flow {
@@ -926,6 +927,8 @@ kbd {
   left: 50%;
   z-index: 4;
   display: flex;
+  max-width: calc(100% - 140px);
+  overflow: hidden;
   gap: 14px;
   padding: 6px 14px;
   font-size: 11px;
@@ -1379,4 +1382,162 @@ kbd {
   .inspector {
     display: none;
   }
+}
+
+/* --- Views: node editor | 3D (like Blender's areas) --------------------------------------- */
+.views {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.views .canvas {
+  flex: 1 1 50%;
+}
+.views.layout-split .canvas {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+.views.layout-3d .canvas {
+  display: none;
+}
+.splitter {
+  position: relative;
+  z-index: 6;
+  flex: none;
+  width: 1px;
+  background: var(--separator);
+  cursor: col-resize;
+}
+.splitter::after {
+  content: "";
+  position: absolute;
+  inset: 0 -5px;
+}
+.splitter:hover,
+.splitter:active {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.segmented.icons button {
+  min-width: 0;
+  padding: 4px 9px;
+}
+
+.viewer {
+  position: relative;
+  flex: 1 1 50%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.viewer-loading {
+  background: var(--canvas);
+}
+.viewer-canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.viewer-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+.viewer-toolbar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  background: var(--glass);
+  border: 0.5px solid var(--separator);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+.viewer-toolbar .segmented button {
+  flex: none;
+}
+.viewer-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--secondary);
+  text-align: center;
+  pointer-events: none;
+}
+.viewer-hint {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  max-width: calc(100% - 24px);
+  padding: 5px 12px;
+  overflow: hidden;
+  font-size: 11px;
+  color: var(--secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--glass);
+  border-radius: 20px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Element picked in the 3D view */
+.element-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9f0a, #ff6b00);
+  border-radius: 11px;
+}
+.facts {
+  margin: 12px 0 0;
+}
+.facts > div {
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  padding: 5px 0;
+  border-bottom: 0.5px solid var(--separator);
+}
+.facts dt {
+  color: var(--secondary);
+}
+.facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+.pset {
+  margin: 6px 0;
+  padding: 6px 10px;
+  background: var(--fill);
+  border-radius: var(--radius-sm);
+}
+.pset summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.pset .facts {
+  margin-top: 4px;
 }

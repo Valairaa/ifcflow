@@ -63,6 +63,31 @@ The **same Python engine** also runs:
 
 `type_id`s are permanent: saved graphs reference them.
 
+## The 3D view
+
+The editor can show the node editor, a 3D view, or both side by side
+(title bar: Nodes | Split | 3D; drag the line between them).
+
+1. After each run, `web.run` remembers what every node produced
+   (`scene.collect`, called right after the node ran, like the JSON
+   conversion: elements deleted later are never touched).
+2. `web.scene(known)` returns the models in their final state (versions that a
+   node replaced with a NEW model object, e.g. before "Convert Length Unit",
+   are left out) and the shapes of all geometry outputs.
+3. Each model is tessellated by IfcOpenShell once into ONE triangle buffer
+   (metres, world coordinates) with a table triangle -> element. The buffers
+   are bytes and travel to the browser as typed arrays (no JSON, no copy).
+   Models the view already has (`known`) are not sent again.
+4. `frontend/src/viewer/SceneView.ts` draws them with three.js: one draw call
+   per model, drawing only when something changed, edge lines up to 400k
+   triangles. Elements of the selected node are highlighted with a second
+   index list on the same vertex buffers; the rest becomes see-through.
+5. Element JSON in the node results carries `model` (the model key), so the
+   editor knows which elements to highlight. A click picks an element;
+   `web.element_info` returns its storey, type, materials and property sets.
+
+three.js is loaded only when the 3D view is shown (separate chunk).
+
 ## Files and the workspace
 
 Input files (IFC, Excel, CSV, JSON, PDF, ...) are uploaded into the

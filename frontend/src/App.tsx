@@ -31,7 +31,7 @@ import {
   type OnConnectEnd,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { edgeFromPorts, fromGraphJson, isCompatible, toGraphJson, type FlowNode } from "./api";
 import { EditorContext } from "./components/EditorContext";
 import FilesPanel from "./components/FilesPanel";
@@ -54,6 +54,9 @@ import {
   ShieldAlert,
   Lock,
   Monitor,
+  Box,
+  Columns2,
+  Workflow,
   Moon,
   Sun,
   Undo2,
@@ -81,6 +84,12 @@ import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
 import { applyTheme, currentTheme, savedTheme, type ThemeChoice } from "./theme";
+import type { ElementInfo, SceneData } from "./types";
+import type { Picked, SceneView } from "./viewer/SceneView";
+
+// three.js is big: the 3D view is only loaded when it is shown.
+const Viewer3D = lazy(() => import("./components/Viewer3D"));
+type Layout = "nodes" | "split" | "3d";
 
 // Python runs in the browser by default (see engine/index.ts). Progress
 // messages while it starts are shown in the toolbar.
@@ -148,6 +157,24 @@ function Editor() {
   );
   const [inspectorPage, setInspectorPage] = useState<InspectorPage>("info");
   const [theme, setTheme] = useState<ThemeChoice>(savedTheme);
+  // Views side by side (like Blender): node editor, 3D view, or both.
+  const [layout, setLayout] = useState<Layout>(() => {
+    const saved = localStorage.getItem("ifcflow.layout");
+    return saved === "nodes" || saved === "3d" ? saved : "split";
+  });
+  const changeLayout = (next: Layout) => {
+    setLayout(next);
+    localStorage.setItem("ifcflow.layout", next);
+  };
+  const [split, setSplit] = useState(() => Number(localStorage.getItem("ifcflow.split")) || 0.55);
+  const [scene, setScene] = useState<SceneData | null>(null);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [pickedInfo, setPickedInfo] = useState<ElementInfo | null>(null);
+  const sceneView = useRef<SceneView | null>(null);
+  const setSceneView = useCallback((view: SceneView | null) => {
+    sceneView.current = view;
+  }, []);
+  const viewsRef = useRef<HTMLDivElement>(null);
   const changeTheme = (choice: ThemeChoice) => {
     applyTheme(choice);
     setTheme(choice);
@@ -213,6 +240,55 @@ function Editor() {
       void refreshFiles(); // export nodes may have written new files
     }
   }, [refreshFiles]);
+
+  // --- 3D view: the scene of the last run --------------------------------------------
+  const show3d = layout !== "nodes";
+  useEffect(() => {
+    if (!show3d || !engine.scene || Object.keys(results).length === 0) return;
+    let cancelled = false;
+    // Wait a moment so the view (loaded lazily) can say which models it already has.
+    const timer = window.setTimeout(() => {
+      engine.scene!(sceneView.current?.knownVersions() ?? [])
+        .then((data) => !cancelled && setScene(data))
+        .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
+    }, 30);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [results, show3d]);
+
+  useEffect(() => {
+    setPickedInfo(null);
+    if (!picked || !engine.elementInfo) return;
+    let cancelled = false;
+    engine
+      .elementInfo(picked.model, picked.element.id)
+      .then((info) => !cancelled && setPickedInfo(info))
+      .catch((err) => !cancelled && setPickedInfo({ error: String(err) } as ElementInfo));
+    return () => {
+      cancelled = true;
+    };
+  }, [picked]);
+
+  /** Drag the line between the node editor and the 3D view. */
+  const startSplitDrag = (e: React.PointerEvent) => {
+    const box = viewsRef.current?.getBoundingClientRect();
+    if (!box) return;
+    e.preventDefault();
+    const move = (ev: PointerEvent) =>
+      setSplit(Math.min(0.85, Math.max(0.15, (ev.clientX - box.left) / box.width)));
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setSplit((value) => {
+        localStorage.setItem("ifcflow.split", String(value));
+        return value;
+      });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
 
   // Only things that change the result trigger a run (not moving or selecting nodes).
   const runKey = useMemo(
@@ -737,6 +813,27 @@ function Editor() {
     return `${group} › ${moduleName(advancedPath(spec).module, lang)}`;
   };
   const selectedNodes = nodes.filter((n) => n.selected);
+  const selectedKey = selectedNodes.map((n) => n.id).join(",");
+  // Elements in the outputs of the selected nodes -> blue in the 3D view.
+  const highlight = useMemo(() => {
+    const elements = new Map<string, Set<number>>();
+    const visit = (value: unknown, depth: number) => {
+      if (depth > 8 || !value || typeof value !== "object") return;
+      if (Array.isArray(value)) return value.forEach((v) => visit(v, depth + 1));
+      const record = value as Record<string, unknown>;
+      if (record.kind === "element" && typeof record.model === "string") {
+        if (!elements.has(record.model)) elements.set(record.model, new Set());
+        elements.get(record.model)!.add(Number(record.id));
+      } else Object.values(record).forEach((v) => visit(v, depth + 1));
+    };
+    const ids = selectedKey ? selectedKey.split(",") : [];
+    for (const id of ids) visit(results[id]?.outputs, 0);
+    return { elements, nodes: new Set(ids) };
+  }, [selectedKey, results]);
+  // Selecting a node shows the node again in the info panel, not the picked element.
+  useEffect(() => {
+    if (selectedKey) setPicked(null);
+  }, [selectedKey]);
   const inspected = selectedNodes.length === 1 ? selectedNodes[0] : null;
 
   // --- Render ------------------------------------------------------------------------------
@@ -774,6 +871,28 @@ function Editor() {
             >
               <Redo2 size={17} />
             </button>
+            <div className="divider" />
+            <div className="segmented icons" role="radiogroup" aria-label={t("layout")}>
+              {(
+                [
+                  ["nodes", <Workflow size={15} key="i" />, t("layoutNodes")],
+                  ["split", <Columns2 size={15} key="i" />, t("layoutSplit")],
+                  ["3d", <Box size={15} key="i" />, t("layout3d")],
+                ] as const
+              ).map(([name, icon, label]) => (
+                <button
+                  key={name}
+                  role="radio"
+                  aria-checked={layout === name}
+                  aria-label={label}
+                  title={label}
+                  className={layout === name ? "active" : ""}
+                  onClick={() => changeLayout(name)}
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="segmented" role="radiogroup" aria-label="Mode">
@@ -937,117 +1056,158 @@ function Editor() {
             />
           )}
 
-          <main
-            ref={canvasRef}
-            className="canvas"
-            onDoubleClick={onDoubleClick}
-            onDragOver={(e) => {
-              e.preventDefault();
-              e.dataTransfer.dropEffect = "copy";
-            }}
-            onDrop={onCanvasDrop}
-          >
-            <ReactFlow
-              nodes={nodes}
-              edges={edges}
-              nodeTypes={nodeTypes}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onConnect={onConnect}
-              onConnectEnd={onConnectEnd}
-              isValidConnection={isValidConnection}
-              onNodeDragStart={remember}
-              onPaneContextMenu={(e) => e.preventDefault()}
-              zoomOnDoubleClick={false}
-              panOnDrag={[1, 2]}
-              selectionOnDrag
-              deleteKeyCode={["Backspace", "Delete"]}
-              minZoom={0.1}
-              fitView
-              proOptions={{ hideAttribution: false }}
+          <div className={`views layout-${layout}`} ref={viewsRef}>
+            <main
+              ref={canvasRef}
+              className="canvas"
+              style={layout === "split" ? { flexBasis: `${split * 100}%` } : undefined}
+              onDoubleClick={onDoubleClick}
+              onDragOver={(e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "copy";
+              }}
+              onDrop={onCanvasDrop}
             >
-              <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
-              <Controls showInteractive={false} />
-              {nodes.length > 0 && (
-                <MiniMap
-                  pannable
-                  zoomable
-                  position="top-right"
-                  style={{ width: 168, height: 112 }}
-                  nodeBorderRadius={6}
+              <ReactFlow
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={nodeTypes}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                onConnectEnd={onConnectEnd}
+                isValidConnection={isValidConnection}
+                onNodeDragStart={remember}
+                onPaneContextMenu={(e) => e.preventDefault()}
+                zoomOnDoubleClick={false}
+                panOnDrag={[1, 2]}
+                selectionOnDrag
+                deleteKeyCode={["Backspace", "Delete"]}
+                minZoom={0.1}
+                fitView
+                proOptions={{ hideAttribution: false }}
+              >
+                <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
+                <Controls showInteractive={false} />
+                {nodes.length > 0 && (
+                  <MiniMap
+                    pannable
+                    zoomable
+                    position="top-right"
+                    style={{ width: 168, height: 112 }}
+                    nodeBorderRadius={6}
+                  />
+                )}
+              </ReactFlow>
+
+              <div className="toasts">
+                {blockedNodes.length > 0 && (
+                  <div className="toast" role="status">
+                    <Lock size={16} />
+                    <span>
+                      <strong>
+                        {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}
+                      </strong>{" "}
+                      {t("scriptsOffText")}
+                    </span>
+                  </div>
+                )}
+                {quarantinedNodes.length > 0 && (
+                  <div className="toast warning" role="alert">
+                    <ShieldAlert size={16} />
+                    <span>
+                      <strong>
+                        {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
+                      </strong>{" "}
+                      {t("codeWarningText")}
+                    </span>
+                    <button className="button" onClick={showCode}>
+                      {t("codeShow")}
+                    </button>
+                    <button className="button primary" onClick={approveCode}>
+                      {t("codeEnable")}
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {nodes.length === 0 && specs.length > 0 && (
+                <StartScreen
+                  t={t}
+                  onOpenExample={(example) => void openExample(example)}
+                  onOpenGraph={() => fileInput.current?.click()}
+                  onSearch={openSpotlight}
                 />
               )}
-            </ReactFlow>
-
-            <div className="toasts">
-              {blockedNodes.length > 0 && (
-                <div className="toast" role="status">
-                  <Lock size={16} />
-                  <span>
-                    <strong>
-                      {t("scriptsOffTitle").replace("{n}", String(blockedNodes.length))}
-                    </strong>{" "}
-                    {t("scriptsOffText")}
-                  </span>
+              {nodes.length > 0 && (
+                <div className="hint-bar">
+                  {t("hintBar")}
+                  <a href={SOURCE_URL} target="_blank" rel="noopener">
+                    {/* AGPL §13: users of a network service must be able to get the source. */}
+                    Source (AGPL-3.0)
+                  </a>
                 </div>
               )}
-              {quarantinedNodes.length > 0 && (
-                <div className="toast warning" role="alert">
-                  <ShieldAlert size={16} />
-                  <span>
-                    <strong>
-                      {t("codeWarningTitle").replace("{n}", String(quarantinedNodes.length))}
-                    </strong>{" "}
-                    {t("codeWarningText")}
-                  </span>
-                  <button className="button" onClick={showCode}>
-                    {t("codeShow")}
-                  </button>
-                  <button className="button primary" onClick={approveCode}>
-                    {t("codeEnable")}
-                  </button>
-                </div>
+              {search && (
+                <NodeSearch
+                  specs={specs}
+                  screenPosition={search.screen}
+                  filter={search.filter}
+                  placeholder={t("searchPlaceholder")}
+                  noResults={t("noResults")}
+                  labelOf={(spec) => nodeLabel(spec, lang)}
+                  categoryOf={categoryOf}
+                  mode={mode}
+                  onPick={addNodeFromSearch}
+                  onClose={() => setSearch(null)}
+                />
               )}
-            </div>
-
-            {nodes.length === 0 && specs.length > 0 && (
-              <StartScreen
-                t={t}
-                onOpenExample={(example) => void openExample(example)}
-                onOpenGraph={() => fileInput.current?.click()}
-                onSearch={openSpotlight}
+            </main>
+            {layout === "split" && (
+              <div
+                className="splitter"
+                role="separator"
+                aria-orientation="vertical"
+                onPointerDown={startSplitDrag}
+                onDoubleClick={() => setSplit(0.55)}
               />
             )}
-            {nodes.length > 0 && (
-              <div className="hint-bar">
-                {t("hintBar")}
-                <a href={SOURCE_URL} target="_blank" rel="noopener">
-                  {/* AGPL §13: users of a network service must be able to get the source. */}
-                  Source (AGPL-3.0)
-                </a>
-              </div>
+            {show3d && (
+              <Suspense fallback={<div className="viewer viewer-loading" />}>
+                <Viewer3D
+                  scene={scene}
+                  highlighted={highlight.elements}
+                  highlightedNodes={highlight.nodes}
+                  picked={picked}
+                  onPick={setPicked}
+                  viewRef={setSceneView}
+                  texts={{
+                    fit: t("fit"),
+                    views: {
+                      top: t("viewTop"),
+                      front: t("viewFront"),
+                      side: t("viewSide"),
+                      iso: "3D",
+                    },
+                    xray: t("xray"),
+                    edges: t("edges"),
+                    shapes: t("shapes"),
+                    empty: engine.scene ? t("viewerEmpty") : t("viewerServer"),
+                    lost: t("viewerLost"),
+                    hint: t("viewerHint"),
+                  }}
+                />
+              </Suspense>
             )}
-            {search && (
-              <NodeSearch
-                specs={specs}
-                screenPosition={search.screen}
-                filter={search.filter}
-                placeholder={t("searchPlaceholder")}
-                noResults={t("noResults")}
-                labelOf={(spec) => nodeLabel(spec, lang)}
-                categoryOf={categoryOf}
-                mode={mode}
-                onPick={addNodeFromSearch}
-                onClose={() => setSearch(null)}
-              />
-            )}
-          </main>
+          </div>
 
           {showInspector && (
             <Inspector
               page={inspectorPage}
               onPage={setInspectorPage}
               node={inspected}
+              picked={picked ? { ...picked, info: pickedInfo } : null}
+              onClosePicked={() => setPicked(null)}
               selectedCount={selectedNodes.length}
               result={inspected ? results[inspected.id] : undefined}
               texts={{
@@ -1058,6 +1218,12 @@ function Editor() {
                 help: t("help"),
                 results: t("results"),
                 selected: t("selected"),
+                element: t("element"),
+                storey: t("storey"),
+                typeName: t("typeName"),
+                materials: t("materials"),
+                properties: t("properties"),
+                close: t("close"),
                 status: {
                   ok: t("stOk"),
                   error: t("stError"),

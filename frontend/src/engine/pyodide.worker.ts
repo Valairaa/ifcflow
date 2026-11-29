@@ -29,7 +29,9 @@ export type WorkerRequest =
   | { id: number; type: "writeFile"; name: string; data: Uint8Array }
   | { id: number; type: "readFile"; name: string }
   | { id: number; type: "deleteFile"; name: string }
-  | { id: number; type: "listFiles" };
+  | { id: number; type: "listFiles" }
+  | { id: number; type: "scene"; known: string[] }
+  | { id: number; type: "elementInfo"; model: string; elementId: number };
 
 /** Messages from the worker back to the editor. */
 export type WorkerResponse =
@@ -89,6 +91,8 @@ ifcflow.web.init(allow_scripts=${allowScripts ? "True" : "False"})
   return JSON.parse(specs);
 }
 
+const py = () => requirePyodide();
+
 function requirePyodide(): PyodideInterface {
   if (!pyodide) throw new Error("Engine is not ready yet");
   return pyodide;
@@ -116,6 +120,20 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case "deleteFile":
       requirePyodide().FS.unlink(workspacePath(request.name));
       return null;
+    case "scene": {
+      // Triangle buffers arrive as bytes -> Uint8Array; they are transferred, not copied.
+      const py = requirePyodide();
+      const known = py.toPy(request.known);
+      const proxy = py.pyimport("ifcflow.web").scene(known);
+      known.destroy();
+      const scene = proxy.toJs({ dict_converter: Object.fromEntries });
+      proxy.destroy();
+      return scene;
+    }
+    case "elementInfo": {
+      const info = py().pyimport("ifcflow.web").element_info(request.model, request.elementId);
+      return JSON.parse(info as string);
+    }
     case "listFiles": {
       const fs = requirePyodide().FS;
       return (fs.readdir(WORKSPACE) as string[])
@@ -132,7 +150,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   queue = queue.then(async () => {
     try {
       const result = await handle(request);
-      const transfer = result instanceof Uint8Array ? [result.buffer] : [];
+      const transfer = buffersIn(result);
       postMessage({ id: request.id, ok: true, result } satisfies WorkerResponse, { transfer });
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
@@ -140,3 +158,15 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
     }
   });
 };
+
+/** The ArrayBuffers inside a result, so postMessage can move them instead of copying. */
+function buffersIn(value: unknown, found: Set<ArrayBuffer> = new Set(), depth = 0): ArrayBuffer[] {
+  if (value instanceof Uint8Array) {
+    if (value.buffer instanceof ArrayBuffer) found.add(value.buffer);
+  } else if (Array.isArray(value) && depth < 4) {
+    for (const item of value) buffersIn(item, found, depth + 1);
+  } else if (value && typeof value === "object" && depth < 4) {
+    for (const item of Object.values(value)) buffersIn(item, found, depth + 1);
+  }
+  return [...found];
+}
