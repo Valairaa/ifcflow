@@ -43,6 +43,12 @@ FRIENDLY_NODES = {
     "api.spatial.assign_container": "ifc.assign_container",
     "util.element.get_decomposition": "ifc.contents",
     "util.element.get_contained": "ifc.contents",
+    "api.type.assign_type": "ifc.assign_type",
+    "api.material.add_material": "ifc.assign_material",
+    "api.material.assign_material": "ifc.assign_material",
+    "api.classification.add_classification": "ifc.add_classification",
+    "api.classification.add_reference": "ifc.add_classification",
+    "util.classification.get_references": "ifc.get_classification",
 }
 
 

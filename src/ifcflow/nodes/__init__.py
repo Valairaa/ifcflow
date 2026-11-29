@@ -35,6 +35,7 @@ def load_builtin_nodes(
     # These imports register the hand-written nodes in the global registry.
     from ifcflow.nodes import (  # noqa: F401
         checks,
+        classify,
         data,
         elements,
         geometry,

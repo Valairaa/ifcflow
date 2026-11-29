@@ -394,6 +394,60 @@ const NODES: NodeTexts = {
       description: "Attribue des éléments à un étage ou espace (et les retire de l'ancien).",
     },
   },
+  "ifc.create_type": {
+    de: {
+      label: "Typ erstellen",
+      description: "Erstellt einen Elementtyp, z.B. IfcWallType 'Beton 30 cm'.",
+    },
+    fr: {
+      label: "Créer type",
+      description: "Crée un type d'élément, p.ex. IfcWallType 'Béton 30 cm'.",
+    },
+  },
+  "ifc.assign_type": {
+    de: {
+      label: "Typ zuweisen",
+      description: "Gibt Elementen einen Typ. Dessen Eigenschaften werden vererbt.",
+    },
+    fr: {
+      label: "Attribuer type",
+      description: "Donne un type aux éléments. Ses propriétés sont héritées.",
+    },
+  },
+  "ifc.assign_material": {
+    de: {
+      label: "Material zuweisen",
+      description:
+        "Weist ein Material per Name zu, z.B. 'Beton C30/37'. Fehlt es, wird es erstellt; ein altes Material wird ersetzt.",
+    },
+    fr: {
+      label: "Attribuer matériau",
+      description:
+        "Attribue un matériau par nom, p.ex. 'Béton C30/37'. Créé s'il manque ; l'ancien est remplacé.",
+    },
+  },
+  "ifc.add_classification": {
+    de: {
+      label: "Klassifizieren",
+      description:
+        "Fügt einen Code hinzu, z.B. System 'eBKP-H', Code 'C 2.1'. Codes auch als Liste (z.B. aus Excel).",
+    },
+    fr: {
+      label: "Classifier",
+      description:
+        "Ajoute un code, p.ex. système 'eBKP-H', code 'C 2.1'. Codes aussi en liste (p.ex. d'Excel).",
+    },
+  },
+  "ifc.get_classification": {
+    de: {
+      label: "Klassifikation lesen",
+      description: "Die Klassifikations-Codes eines Elements (auch vom Typ geerbt).",
+    },
+    fr: {
+      label: "Lire classification",
+      description: "Les codes de classification d'un élément (aussi hérités du type).",
+    },
+  },
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
@@ -467,6 +521,12 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   storeys: { de: "Geschosse", fr: "étages" },
   elevations: { de: "Höhen", fr: "altitudes" },
   recursive: { de: "mit Unterebenen", fr: "récursif" },
+  material: { de: "Material", fr: "matériau" },
+  category: { de: "Kategorie", fr: "catégorie" },
+  system: { de: "System", fr: "système" },
+  code: { de: "Code", fr: "code" },
+  codes: { de: "Codes", fr: "codes" },
+  systems: { de: "Systeme", fr: "systèmes" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {

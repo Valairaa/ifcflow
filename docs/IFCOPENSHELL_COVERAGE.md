@@ -135,8 +135,8 @@ people use most.
 
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
-| `add_classification`<br>Adds a new classification system to the project | `api.classification.add_classification` | file:ifc_file, classification:element |  | generated |
-| `add_reference`<br>Adds a new classification reference and assigns it to the list of products | `api.classification.add_reference` | file:ifc_file, products:element[], reference:element, identification:string, name:string, classification:element, is_lightweight:any | 1 | generated |
+| `add_classification`<br>Adds a new classification system to the project | `api.classification.add_classification` | file:ifc_file, classification:element |  | friendly: `ifc.add_classification` |
+| `add_reference`<br>Adds a new classification reference and assigns it to the list of products | `api.classification.add_reference` | file:ifc_file, products:element[], reference:element, identification:string, name:string, classification:element, is_lightweight:any | 1 | friendly: `ifc.add_classification` |
 | `edit_classification`<br>Edits the attributes of an IfcClassification | `api.classification.edit_classification` | file:ifc_file, classification:element, attributes:dict |  | generated |
 | `edit_reference`<br>Edits the attributes of an IfcClassificationReference | `api.classification.edit_reference` | file:ifc_file, reference:element, attributes:dict |  | generated |
 | `remove_classification`<br>Removes an IfcClassification from the project and all references | `api.classification.remove_classification` | file:ifc_file, classification:element |  | generated |
@@ -329,10 +329,10 @@ people use most.
 | `add_constituent`<br>Adds a new constituent to a constituent set | `api.material.add_constituent` | file:ifc_file, constituent_set:element, material:element, name:string |  | generated |
 | `add_layer`<br>Adds a new layer to a layer set | `api.material.add_layer` | file:ifc_file, layer_set:element, material:element, name:string |  | generated |
 | `add_list_item`<br>Adds a new material in a list of materials | `api.material.add_list_item` | file:ifc_file, material_list:element, material:element |  | generated |
-| `add_material`<br>Adds a new material | `api.material.add_material` | file:ifc_file, name:string, category:string, description:string |  | generated |
+| `add_material`<br>Adds a new material | `api.material.add_material` | file:ifc_file, name:string, category:string, description:string |  | friendly: `ifc.assign_material` |
 | `add_material_set`<br>Adds a new material set | `api.material.add_material_set` | file:ifc_file, name:string, set_type:string |  | generated |
 | `add_profile`<br>Add a new profile item to a profile set | `api.material.add_profile` | file:ifc_file, profile_set:element, material:element, profile:element, name:string |  | generated |
-| `assign_material`<br>Assigns a material to the list of products | `api.material.assign_material` | file:ifc_file, products:element[], type:string, material:element |  | generated |
+| `assign_material`<br>Assigns a material to the list of products | `api.material.assign_material` | file:ifc_file, products:element[], type:string, material:element |  | friendly: `ifc.assign_material` |
 | `assign_profile`<br>Changes the profile curve of a material profile item in a profile set | `api.material.assign_profile` | file:ifc_file, material_profile:element, profile:element |  | generated |
 | `copy_material`<br>Copies a material or material set | `api.material.copy_material` | file:ifc_file, material:element |  | generated |
 | `edit_assigned_material`<br>Edits the attributes of an IfcMaterial | `api.material.edit_assigned_material` | file:ifc_file, element:element, attributes:dict |  | generated |
@@ -580,7 +580,7 @@ people use most.
 
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
-| `assign_type`<br>Assigns a type to occurrences of an object | `api.type.assign_type` | file:ifc_file, related_objects:element[], relating_type:element, should_map_representations:any | 1 | generated |
+| `assign_type`<br>Assigns a type to occurrences of an object | `api.type.assign_type` | file:ifc_file, related_objects:element[], relating_type:element, should_map_representations:any | 1 | friendly: `ifc.assign_type` |
 | `map_type_representations`<br>Ensures that all occurrences has the same representation as the type | `api.type.map_type_representations` | file:ifc_file, related_object:element, relating_type:element |  | generated |
 | `unassign_type`<br>Unassigns a type from occurrences | `api.type.unassign_type` | file:ifc_file, related_objects:element[] |  | generated |
 
@@ -624,7 +624,7 @@ people use most.
 | `get_classification`<br>Get the IfcClassification that a classification reference belongs to | `util.classification.get_classification` | reference:element |  | generated |
 | `get_classification_data`<br> | `util.classification.get_classification_data` | file:ifc_file |  | generated |
 | `get_inherited_references`<br> | `util.classification.get_inherited_references` | reference:element |  | generated |
-| `get_references`<br>Gets classification references associated with the element | `util.classification.get_references` | element:element, should_inherit:any | 1 | generated |
+| `get_references`<br>Gets classification references associated with the element | `util.classification.get_references` | element:element, should_inherit:any | 1 | friendly: `ifc.get_classification` |
 
 ## util.constraint
 

@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Copyright (c) 2026 Lukas Stoeckli
+"""Types, materials and classifications (e.g. eBKP-H, Uniclass, OmniClass).
+
+IfcOpenShell modules covered here: ``api.type``, ``api.material``,
+``api.classification`` and ``util.classification``.
+
+All "assign" nodes take a list of elements and return ONE model, so a
+following Save IFC runs once. Materials and classification systems are
+looked up by name and only created if they don't exist yet.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import ifcopenshell
+import ifcopenshell.api.classification
+import ifcopenshell.api.material
+import ifcopenshell.api.type
+import ifcopenshell.util.classification
+
+from ifcflow.core.node import Node, Port
+from ifcflow.core.registry import register_node
+from ifcflow.core.types import Access, PortType
+from ifcflow.nodes.elements import create_entity
+
+DOCS = "https://docs.ifcopenshell.org/autoapi/ifcopenshell/api"
+
+
+def _as_list(value: Any) -> list[Any]:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _per_element(value: Any, count: int) -> list[Any]:
+    """One value per element: a single value is repeated, a short list repeats its last."""
+    values = _as_list(value)
+    if not values:
+        return [None] * count
+    return [values[min(i, len(values) - 1)] for i in range(count)]
+
+
+def _reference_id(reference: ifcopenshell.entity_instance) -> str | None:
+    # IFC4+: Identification, IFC2X3: ItemReference
+    return getattr(reference, "Identification", None) or getattr(reference, "ItemReference", None)
+
+
+# --- Types --------------------------------------------------------------------
+
+
+@register_node
+class CreateType(Node):
+    type_id = "ifc.create_type"
+    label = "Create Type"
+    category = "IFC / Classify"
+    description = "Creates an element type, e.g. IfcWallType 'Concrete 30 cm'."
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("ifc_class", PortType.STRING, default="IfcWallType"),
+        Port("name", PortType.STRING, default="Type A"),
+    ]
+    outputs = [Port("type", PortType.ELEMENT), Port("file", PortType.IFC_FILE, passthrough=True)]
+
+    def run(self, file: ifcopenshell.file, ifc_class: str, name: str) -> dict[str, Any]:
+        element_type = create_entity(file, ifc_class, name)
+        if not element_type.is_a("IfcTypeObject"):
+            raise ValueError(f"{ifc_class} is not a type class (e.g. use IfcWallType)")
+        return {"type": element_type, "file": file}
+
+
+@register_node
+class AssignType(Node):
+    type_id = "ifc.assign_type"
+    label = "Assign Type"
+    category = "IFC / Classify"
+    description = (
+        "Gives elements a type. Properties of the type are then inherited "
+        "(Get Property shows them)."
+    )
+    docs_url = f"{DOCS}/type/assign_type/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("type", PortType.ELEMENT),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self,
+        file: ifcopenshell.file,
+        elements: Any,
+        type: ifcopenshell.entity_instance,  # noqa: A002
+    ) -> dict[str, Any]:
+        items = [e for e in _as_list(elements) if e is not None]
+        if items:
+            ifcopenshell.api.type.assign_type(file, related_objects=items, relating_type=type)
+        return {"elements": items, "file": file}
+
+
+# --- Materials ----------------------------------------------------------------
+
+
+@register_node
+class AssignMaterial(Node):
+    type_id = "ifc.assign_material"
+    label = "Assign Material"
+    category = "IFC / Classify"
+    description = (
+        "Gives elements a material by name, e.g. 'Concrete C30/37'. One name for "
+        "all or one per element. The material is created if it doesn't exist; "
+        "an existing material of the element is replaced."
+    )
+    docs_url = f"{DOCS}/material/assign_material/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("material", PortType.STRING, access=Access.LIST, default="Concrete"),
+        Port("category", PortType.STRING, optional=True, description="e.g. concrete, wood, steel"),
+    ]
+    outputs = [
+        Port("materials", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self, file: ifcopenshell.file, elements: Any, material: Any, category: str | None
+    ) -> dict[str, Any]:
+        items = [e for e in _as_list(elements) if e is not None]
+        by_name = {m.Name: m for m in file.by_type("IfcMaterial")}
+        groups: dict[str, list[ifcopenshell.entity_instance]] = {}
+        for element, name in zip(items, _per_element(material, len(items)), strict=True):
+            if name not in (None, ""):
+                groups.setdefault(str(name), []).append(element)
+        used = []
+        for name, products in groups.items():
+            entity = by_name.get(name) or ifcopenshell.api.material.add_material(
+                file, name=name, category=category or None
+            )
+            by_name[name] = entity
+            ifcopenshell.api.material.assign_material(
+                file, products=products, type="IfcMaterial", material=entity
+            )
+            used.append(entity)
+        return {"materials": used, "file": file}
+
+
+# --- Classification -----------------------------------------------------------
+
+
+@register_node
+class AddClassification(Node):
+    type_id = "ifc.add_classification"
+    label = "Classify"
+    category = "IFC / Classify"
+    description = (
+        "Adds a classification code to elements, e.g. system 'eBKP-H', code "
+        "'C 2.1', name 'Exterior wall'. Codes and names can be lists (one per "
+        "element, e.g. from Excel)."
+    )
+    docs_url = f"{DOCS}/classification/add_reference/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("system", PortType.STRING, default="eBKP-H"),
+        Port("code", PortType.STRING, access=Access.LIST, default="C 2.1"),
+        Port("name", PortType.STRING, access=Access.LIST, optional=True),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self, file: ifcopenshell.file, elements: Any, system: str, code: Any, name: Any
+    ) -> dict[str, Any]:
+        items = [e for e in _as_list(elements) if e is not None]
+        classification = next(
+            (c for c in file.by_type("IfcClassification") if c.Name == system), None
+        ) or ifcopenshell.api.classification.add_classification(file, classification=system)
+        groups: dict[tuple[str, str | None], list[ifcopenshell.entity_instance]] = {}
+        codes, names = _per_element(code, len(items)), _per_element(name, len(items))
+        for element, item_code, item_name in zip(items, codes, names, strict=True):
+            if item_code not in (None, ""):
+                key = (str(item_code), str(item_name) if item_name is not None else None)
+                groups.setdefault(key, []).append(element)
+        for (item_code, item_name), products in groups.items():
+            ifcopenshell.api.classification.add_reference(
+                file,
+                products=products,
+                identification=item_code,
+                name=item_name,
+                classification=classification,
+            )
+        return {"elements": items, "file": file}
+
+
+@register_node
+class GetClassification(Node):
+    type_id = "ifc.get_classification"
+    label = "Get Classification"
+    category = "IFC / Classify"
+    description = "Classification codes of an element (also inherited from its type)."
+    inputs = [
+        Port("element", PortType.ELEMENT),
+        Port("system", PortType.STRING, optional=True, description="only this system"),
+    ]
+    outputs = [
+        Port("code", PortType.STRING, description="first code"),
+        Port("codes", PortType.STRING),
+        Port("names", PortType.STRING),
+        Port("systems", PortType.STRING),
+    ]
+
+    def run(self, element: ifcopenshell.entity_instance, system: str | None) -> dict[str, Any]:
+        # get_references also returns the codes inherited from the element's type
+        references = sorted(
+            ifcopenshell.util.classification.get_references(element), key=lambda r: r.id()
+        )
+        rows = []
+        for reference in references:
+            source = ifcopenshell.util.classification.get_classification(reference)
+            source_name = getattr(source, "Name", None)
+            if system and source_name != system:
+                continue
+            rows.append((_reference_id(reference), reference.Name, source_name))
+        return {
+            "code": rows[0][0] if rows else None,
+            "codes": [r[0] for r in rows],
+            "names": [r[1] for r in rows],
+            "systems": [r[2] for r in rows],
+        }

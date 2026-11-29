@@ -20,7 +20,7 @@ Work top to bottom. Each item should become its own commit.
 - [x] A graph that edits a model starts from a freshly loaded model on every run
 - Friendly nodes for the most used IfcOpenShell modules, step by step:
   - [x] attributes, spatial structure (Create Project, Storeys, Move to Storey)
-  - [ ] types, materials, classification
+  - [x] types, materials, classification (eBKP-H, Uniclass, …)
   - [ ] quantities (volume, areas, lengths → Qto sets)
 - [ ] **3D preview**: render the model and highlight elements of the selected
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
