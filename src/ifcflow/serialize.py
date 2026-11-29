@@ -13,6 +13,7 @@ from typing import Any
 import ifcopenshell
 
 from ifcflow.core.engine import NodeResult
+from ifcflow.mesh import Mesh
 
 MAX_ITEMS = 200  # long lists are cut so the editor stays fast
 
@@ -31,6 +32,8 @@ def to_json(value: Any, depth: int = 0) -> Any:
             "global_id": getattr(value, "GlobalId", None),
             "name": getattr(value, "Name", None),
         }
+    if isinstance(value, Mesh):
+        return value.summary()
     if depth > 10:
         return "…"
     if isinstance(value, dict):

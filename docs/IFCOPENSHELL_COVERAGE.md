@@ -243,7 +243,7 @@ people use most.
 | `add_boolean`<br>Adds a boolean operation to two or more representation items | `api.geometry.add_boolean` | file:ifc_file, first_item:element, second_items:element[], operator:string |  | generated |
 | `add_door_representation`<br>Add a geometric representation for a door. | `api.geometry.add_door_representation` | file:ifc_file, context:element, overall_height:number, overall_width:number, operation_type:any, lining_properties:dict, panel_properties:dict, part_of_product:element, unit_scale:number | 1 | generated |
 | `add_footprint_representation`<br> | `api.geometry.add_footprint_representation` | file:any, context:element, curves:element[] | 1 | generated |
-| `add_mesh_representation`<br>Add a mesh representation. | `api.geometry.add_mesh_representation` | file:ifc_file, context:element, vertices:any[], edges:any[], faces:any[], coordinate_offset:any, unit_scale:number, force_faceted_brep:boolean | 4 | generated |
+| `add_mesh_representation`<br>Add a mesh representation. | `api.geometry.add_mesh_representation` | file:ifc_file, context:element, vertices:any[], edges:any[], faces:any[], coordinate_offset:any, unit_scale:number, force_faceted_brep:boolean | 4 | friendly: `ifc.create_element` |
 | `add_profile_representation`<br>Add profile representation. | `api.geometry.add_profile_representation` | file:ifc_file, context:element, profile:element, depth:number, cardinal_point:string, clippings:any[], placement_zx_axes:any[] | 2 | generated |
 | `add_railing_representation`<br>Units are expected to be in IFC project units. | `api.geometry.add_railing_representation` | file:ifc_file, context:element, railing_type:string, railing_path:any[], use_manual_supports:boolean, support_spacing:number, railing_diameter:number, clear_width:number, terminal_type:string, height:number, looped_path:boolean, unit_scale:number | 1 | generated |
 | `add_shape_aspect`<br>Adds a shape aspect to items that are part of a representation and product | `api.geometry.add_shape_aspect` | file:ifc_file, name:string, items:element[], representation:element, part_of_product:element, description:string |  | generated |
@@ -456,9 +456,9 @@ people use most.
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
 | `copy_class`<br>Copies a product | `api.root.copy_class` | file:ifc_file, product:element |  | generated |
-| `create_entity`<br>Create a new rooted product | `api.root.create_entity` | file:ifc_file, ifc_class:string, predefined_type:string, name:string |  | generated |
+| `create_entity`<br>Create a new rooted product | `api.root.create_entity` | file:ifc_file, ifc_class:string, predefined_type:string, name:string |  | friendly: `ifc.create_element` |
 | `reassign_class`<br>Changes the class of a product | `api.root.reassign_class` | file:ifc_file, product:element, ifc_class:string, predefined_type:string, occurrence_class:string |  | generated |
-| `remove_product`<br>Removes a product | `api.root.remove_product` | file:ifc_file, product:element |  | generated |
+| `remove_product`<br>Removes a product | `api.root.remove_product` | file:ifc_file, product:element |  | friendly: `ifc.remove_elements` |
 
 ## api.sequence
 
@@ -686,7 +686,7 @@ people use most.
 | `get_aggregate`<br>Retrieves the aggregate parent of an element. | `util.element.get_aggregate` | element:element |  | generated |
 | `get_components`<br>Retrieves the components of an element that have an nest relationship. | `util.element.get_components` | element:element, include_ports:boolean |  | generated |
 | `get_contained`<br>Retrieves the contained elements of spatial element. | `util.element.get_contained` | element:element |  | generated |
-| `get_container`<br>Retrieves the spatial structure container of an element. | `util.element.get_container` | element:element, should_get_direct:boolean, ifc_class:string |  | generated |
+| `get_container`<br>Retrieves the spatial structure container of an element. | `util.element.get_container` | element:element, should_get_direct:boolean, ifc_class:string |  | friendly: `ifc.deconstruct` |
 | `get_controls`<br>Retrieves the controls of an element. | `util.element.get_controls` | element:element |  | generated |
 | `get_decomposition`<br>Retrieves all subelements of an element based on the spatial decomposition hierarchy. This | `util.element.get_decomposition` | element:element, is_recursive:any | 1 | generated |
 | `get_element_mass_density`<br>Calculate object mass density based on material's Pset_MaterialCommon.MassDensity. | `util.element.get_element_mass_density` | element:element |  | generated |
@@ -703,12 +703,12 @@ people use most.
 | `get_material`<br>Gets the material of the element | `util.element.get_material` | element:element, should_skip_usage:any, should_inherit:any | 2 | generated |
 | `get_material_layers`<br>Retrieves all material layers assigned to an element. :param element: The IFC element :ret | `util.element.get_material_layers` | element:element |  | generated |
 | `get_material_profiles`<br>Retrieves all material profiles assigned to an element. | `util.element.get_material_profiles` | element:element |  | generated |
-| `get_materials`<br>Gets individual materials of an element | `util.element.get_materials` | element:element, should_inherit:boolean |  | generated |
+| `get_materials`<br>Gets individual materials of an element | `util.element.get_materials` | element:element, should_inherit:boolean |  | friendly: `ifc.deconstruct` |
 | `get_nest`<br>Retrieves the nest parent of an element. | `util.element.get_nest` | element:element |  | generated |
 | `get_openings`<br>Get element openings as IfcRelVoidsElements. | `util.element.get_openings` | element:element |  | generated |
 | `get_parent`<br>Get the parent in the spatial heirarchy | `util.element.get_parent` | element:element, ifc_class:string |  | generated |
 | `get_parts`<br>Retrieves the parts of an element that have an aggregation relationship. | `util.element.get_parts` | element:element |  | generated |
-| `get_predefined_type`<br>Retrieves the PrefefinedType attribute of an element. | `util.element.get_predefined_type` | element:element |  | generated |
+| `get_predefined_type`<br>Retrieves the PrefefinedType attribute of an element. | `util.element.get_predefined_type` | element:element |  | friendly: `ifc.deconstruct` |
 | `get_properties`<br> | `util.element.get_properties` | properties:element[], verbose:any | 1 | generated |
 | `get_property`<br> | `util.element.get_property` | properties:element[], name:string, verbose:any | 1 | generated |
 | `get_property_definition`<br>if prop name is not provided in `prop`, will return dict of all available properties other | `util.element.get_property_definition` | definition:element, prop:string, verbose:any | 1 | generated |

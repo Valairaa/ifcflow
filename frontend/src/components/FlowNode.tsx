@@ -150,8 +150,8 @@ function InputWidget({
 }) {
   const current = value ?? port.default;
 
-  // IFC files and elements can only come from a wire.
-  if (port.type === "ifc_file" || port.type === "element") return null;
+  // IFC files, elements and shapes can only come from a wire.
+  if (port.type === "ifc_file" || port.type === "element" || port.type === "geometry") return null;
 
   if (port.options) {
     return (

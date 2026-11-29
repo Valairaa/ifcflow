@@ -33,6 +33,12 @@ FRIENDLY_NODES = {
     "util.element.get_type": "ifc.element_info",
     "api.pset.edit_pset": "ifc.set_property",
     "api.project.create_file": "ifc.new",
+    "api.root.create_entity": "ifc.create_element",
+    "api.geometry.add_mesh_representation": "ifc.create_element",
+    "api.root.remove_product": "ifc.remove_elements",
+    "util.element.get_container": "ifc.deconstruct",
+    "util.element.get_materials": "ifc.deconstruct",
+    "util.element.get_predefined_type": "ifc.deconstruct",
 }
 
 

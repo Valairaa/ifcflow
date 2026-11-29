@@ -70,4 +70,16 @@ pipes = [box("IfcPipeSegment", 2, -1, True), box("IfcPipeSegment", 20, 20, False
 len(find_clashes(f, pipes, [wall]))
 `);
 if (clashes !== 1) throw new Error(`Clash check found ${clashes} clashes, expected 1`);
-console.log("OK: the engine works inside Pyodide (incl. Excel/CSV and clash check)");
+
+// Boolean with IfcOpenShell's kernel, then back into a new IFC element
+const volume = py.runPython(`
+import ifcopenshell
+from ifcflow import mesh
+from ifcflow.nodes.elements import CreateElement
+shape = mesh.boolean([mesh.box(0, 0, 0, 2, 2, 2)], [mesh.box(1, 1, 1, 2, 2, 2)], "union")
+model = ifcopenshell.file(schema="IFC4")
+element = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["element"]
+round(mesh.element_mesh(element).volume, 6)
+`);
+if (volume !== 15) throw new Error(`Boolean union gave ${volume} m³, expected 15`);
+console.log("OK: the engine works inside Pyodide (incl. Excel/CSV, clash check and booleans)");

@@ -30,7 +30,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: "tabIfc",
     icon: "🏢",
     color: "#e53935",
-    categories: ["IFC / File", "IFC / Query", "IFC / Properties", "IFC / Check"],
+    categories: ["IFC / File", "IFC / Query", "IFC / Elements", "IFC / Properties", "IFC / Check"],
   },
   {
     id: "data",
@@ -38,6 +38,13 @@ export const TOOL_GROUPS: ToolGroup[] = [
     icon: "📊",
     color: "#00897b",
     categories: ["Data / Import", "Data / Table", "Data / Export", "Data / Documents"],
+  },
+  {
+    id: "geometry",
+    label: "tabGeometry",
+    icon: "🧊",
+    color: "#00acc1",
+    categories: ["Geometry"],
   },
   { id: "params", label: "tabParams", icon: "🎚", color: "#1e88e5", categories: ["Params"] },
   { id: "math", label: "tabMath", icon: "∑", color: "#5e35b1", categories: ["Math"] },
@@ -71,6 +78,7 @@ const PRO_NODES = new Set([
   "data.list_files",
   "list.flatten",
   "list.graft",
+  "geom.move",
 ]);
 
 /** Is this node offered in the given mode? */
@@ -95,7 +103,15 @@ export const NODE_ICONS: Record<string, string> = {
   "ifc.get_property": "🏷",
   "ifc.get_psets": "🗂",
   "ifc.set_property": "✎",
+  "ifc.create_element": "🧱",
+  "ifc.deconstruct": "🧩",
+  "ifc.remove_elements": "🗑",
   "check.clash": "💥",
+  "geom.from_element": "🧊",
+  "geom.box": "⬛",
+  "geom.boolean": "◩",
+  "geom.move": "↔",
+  "geom.info": "📏",
   "data.read_table": "📥",
   "data.table": "📋",
   "data.apply_rules": "⚖",

@@ -38,6 +38,12 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   sets by if-then rules
 - **Clash check** between any two groups (e.g. pipes × walls), with clearance,
   running in the browser
+- **Construct / deconstruct elements**: explode an element into class, name,
+  storey, property sets, materials and position; create new elements from
+  a shape, a storey and property sets
+- **Geometry and booleans**: take the shape of elements, union / difference /
+  intersection, boxes, move, volume. Results become new IFC elements
+  (computed by IfcOpenShell's kernel, also in the browser)
 - **No account needed**: autosave, download/upload graphs, share a graph as
   a link, copy/paste nodes between tabs
 - **Headless mode**: run graphs from the command line or in CI

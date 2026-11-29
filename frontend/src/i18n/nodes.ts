@@ -247,6 +247,89 @@ const NODES: NodeTexts = {
       description: "Code Python libre. Entrées x, y, file ; résultat dans `result`.",
     },
   },
+  "ifc.create_element": {
+    de: {
+      label: "Element erstellen",
+      description:
+        "Erstellt ein neues IFC-Element mit Name, Form, Geschoss und Psets. Ohne Geschoss kommt es ins erste Geschoss.",
+    },
+    fr: {
+      label: "Créer élément",
+      description:
+        "Crée un nouvel élément IFC avec nom, forme, étage et Psets. Sans étage, il va dans le premier étage.",
+    },
+  },
+  "ifc.deconstruct": {
+    de: {
+      label: "Element zerlegen",
+      description:
+        "Zerlegt ein Element in seine Infos: Klasse, Name, Typ, Geschoss, Psets, Materialien, Position (m).",
+    },
+    fr: {
+      label: "Décomposer élément",
+      description:
+        "Décompose un élément : classe, nom, type, étage, Psets, matériaux, position (m).",
+    },
+  },
+  "ifc.remove_elements": {
+    de: {
+      label: "Elemente löschen",
+      description:
+        "Löscht Elemente samt Form und Beziehungen aus dem Modell (z.B. die Originale nach dem Verschmelzen).",
+    },
+    fr: {
+      label: "Supprimer éléments",
+      description:
+        "Supprime des éléments du modèle avec leur forme et leurs relations (p.ex. les originaux après fusion).",
+    },
+  },
+  "geom.from_element": {
+    de: {
+      label: "Element-Geometrie",
+      description: "Die 3D-Form eines Elements (Öffnungen abgezogen), in Metern.",
+    },
+    fr: {
+      label: "Géométrie d'élément",
+      description: "La forme 3D d'un élément (ouvertures déduites), en mètres.",
+    },
+  },
+  "geom.box": {
+    de: {
+      label: "Quader",
+      description: "Ein Quader ab der unteren Ecke (x, y, z) mit Länge, Breite, Höhe in Metern.",
+    },
+    fr: {
+      label: "Boîte",
+      description:
+        "Une boîte depuis le coin inférieur (x, y, z) avec longueur, largeur, hauteur en mètres.",
+    },
+  },
+  "geom.boolean": {
+    de: {
+      label: "Boolean",
+      description:
+        "union: A und B verschmelzen. difference: A minus B (z.B. Aussparung). intersection: nur die Überlappung.",
+    },
+    fr: {
+      label: "Booléen",
+      description:
+        "union : fusionner A et B. difference : A moins B (p.ex. réservation). intersection : seulement le recouvrement.",
+    },
+  },
+  "geom.move": {
+    de: { label: "Verschieben", description: "Verschiebt eine Form um dx, dy, dz Meter." },
+    fr: { label: "Déplacer", description: "Déplace une forme de dx, dy, dz mètres." },
+  },
+  "geom.info": {
+    de: {
+      label: "Geometrie-Info",
+      description: "Volumen (m³), Oberfläche (m²), Begrenzungsbox und Mittelpunkt (m).",
+    },
+    fr: {
+      label: "Infos géométrie",
+      description: "Volume (m³), surface (m²), boîte englobante et centre (m).",
+    },
+  },
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
@@ -296,6 +379,23 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   elements_a: { de: "Elemente A", fr: "éléments A" },
   elements_b: { de: "Elemente B", fr: "éléments B" },
   report: { de: "Protokoll", fr: "rapport" },
+  geometry: { de: "Geometrie", fr: "géométrie" },
+  volume: { de: "Volumen", fr: "volume" },
+  area: { de: "Fläche", fr: "surface" },
+  center: { de: "Mittelpunkt", fr: "centre" },
+  length: { de: "Länge", fr: "longueur" },
+  width: { de: "Breite", fr: "largeur" },
+  height: { de: "Höhe", fr: "hauteur" },
+  name: { de: "Name", fr: "nom" },
+  description: { de: "Beschreibung", fr: "description" },
+  object_type: { de: "Objekttyp", fr: "type d'objet" },
+  tag: { de: "Kennung", fr: "repère" },
+  predefined_type: { de: "Vordefinierter Typ", fr: "type prédéfini" },
+  container: { de: "Geschoss", fr: "étage" },
+  psets: { de: "Psets", fr: "Psets" },
+  properties: { de: "Eigenschaften", fr: "propriétés" },
+  materials: { de: "Materialien", fr: "matériaux" },
+  global_id: { de: "GlobalId", fr: "GlobalId" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {

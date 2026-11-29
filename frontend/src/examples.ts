@@ -10,6 +10,7 @@ import createWalls from "../../examples/create_walls.json";
 import rulesFromTable from "../../examples/rules_from_table.json";
 import ifcToExcel from "../../examples/ifc_to_excel.json";
 import clashPipesWalls from "../../examples/clash_pipes_walls.json";
+import mergeWalls from "../../examples/merge_walls.json";
 import sampleModelUrl from "../../examples/sample_model.ifc?url";
 
 export interface Example {
@@ -38,6 +39,14 @@ export const EXAMPLES: Example[] = [
     title: "exClashTitle",
     text: "exClashText",
     graph: clashPipesWalls as GraphJson,
+    needsSampleModel: true,
+  },
+  {
+    id: "merge-walls",
+    icon: "🧊",
+    title: "exMergeTitle",
+    text: "exMergeText",
+    graph: mergeWalls as GraphJson,
     needsSampleModel: true,
   },
   {

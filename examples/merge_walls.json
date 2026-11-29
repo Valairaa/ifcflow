@@ -1,0 +1,198 @@
+{
+  "edges": [
+    {
+      "source": "load",
+      "source_port": "file",
+      "target": "walls",
+      "target_port": "file"
+    },
+    {
+      "source": "walls",
+      "source_port": "elements",
+      "target": "shapes",
+      "target_port": "element"
+    },
+    {
+      "source": "shapes",
+      "source_port": "geometry",
+      "target": "union",
+      "target_port": "a"
+    },
+    {
+      "source": "walls",
+      "source_port": "elements",
+      "target": "first",
+      "target_port": "list"
+    },
+    {
+      "source": "first",
+      "source_port": "item",
+      "target": "info",
+      "target_port": "element"
+    },
+    {
+      "source": "load",
+      "source_port": "file",
+      "target": "create",
+      "target_port": "file"
+    },
+    {
+      "source": "union",
+      "source_port": "geometry",
+      "target": "create",
+      "target_port": "geometry"
+    },
+    {
+      "source": "info",
+      "source_port": "psets",
+      "target": "create",
+      "target_port": "properties"
+    },
+    {
+      "source": "info",
+      "source_port": "container",
+      "target": "create",
+      "target_port": "container"
+    },
+    {
+      "source": "create",
+      "source_port": "file",
+      "target": "remove",
+      "target_port": "file"
+    },
+    {
+      "source": "walls",
+      "source_port": "elements",
+      "target": "remove",
+      "target_port": "elements"
+    },
+    {
+      "source": "remove",
+      "source_port": "file",
+      "target": "save",
+      "target_port": "file"
+    },
+    {
+      "source": "union",
+      "source_port": "volume",
+      "target": "volume",
+      "target_port": "data"
+    }
+  ],
+  "format_version": 1,
+  "nodes": [
+    {
+      "enabled": true,
+      "id": "load",
+      "position": {
+        "x": 0,
+        "y": 120
+      },
+      "type": "ifc.load",
+      "values": {
+        "path": "sample_model.ifc"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "walls",
+      "position": {
+        "x": 280,
+        "y": 120
+      },
+      "type": "ifc.select",
+      "values": {
+        "query": "IfcWall, Pset_WallCommon.IsExternal=TRUE"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "shapes",
+      "position": {
+        "x": 580,
+        "y": 0
+      },
+      "type": "geom.from_element",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "union",
+      "position": {
+        "x": 860,
+        "y": 0
+      },
+      "type": "geom.boolean",
+      "values": {
+        "operation": "union"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "first",
+      "position": {
+        "x": 580,
+        "y": 260
+      },
+      "type": "list.item",
+      "values": {
+        "index": 0
+      }
+    },
+    {
+      "enabled": true,
+      "id": "info",
+      "position": {
+        "x": 860,
+        "y": 260
+      },
+      "type": "ifc.deconstruct",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "create",
+      "position": {
+        "x": 1160,
+        "y": 80
+      },
+      "type": "ifc.create_element",
+      "values": {
+        "ifc_class": "IfcWall",
+        "name": "External walls (merged)"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "remove",
+      "position": {
+        "x": 1460,
+        "y": 80
+      },
+      "type": "ifc.remove_elements",
+      "values": {}
+    },
+    {
+      "enabled": true,
+      "id": "save",
+      "position": {
+        "x": 1740,
+        "y": 80
+      },
+      "type": "ifc.save",
+      "values": {
+        "path": "merged_walls.ifc"
+      }
+    },
+    {
+      "enabled": true,
+      "id": "volume",
+      "position": {
+        "x": 1160,
+        "y": -120
+      },
+      "type": "params.panel",
+      "values": {}
+    }
+  ]
+}

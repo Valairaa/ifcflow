@@ -15,12 +15,17 @@ Work top to bottom. Each item should become its own commit.
 - [ ] **Try it in a real browser** with real models (Chrome, Firefox, Safari)
 - [x] Tool ribbon with tabs (Grasshopper-like), simple / professional mode, start screen
 - [x] Paste cells from Excel; rules table → property sets; clash check (pipes × walls)
+- [x] Construct / Deconstruct Element, Remove Elements; geometry nodes with
+      booleans (union / difference / intersection) back into new IFC elements
+- [x] A graph that edits a model starts from a freshly loaded model on every run
+- [ ] Friendly nodes for the most used IfcOpenShell modules, step by step
+      (attributes, spatial, types, materials, classification, quantities)
 - [ ] **3D preview**: render the model and highlight elements of the selected
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
 - [ ] glTF export node
 - [ ] IDS check node (`ifctester`, pure Python, works in Pyodide)
 - [ ] IFC2X3: "Owner History" node so new elements can be created
-- [ ] Copy-on-write for model edits (today edits change the loaded model in place)
+- [ ] Faster re-runs of editing graphs (today the model is reloaded on every run)
 - [x] Example graphs with a small sample IFC (Excel export, clash, rules, walls)
 - [ ] More examples: IDS check, quantities, classification, room book
 - [x] Translate built-in node names and descriptions (DE/FR)

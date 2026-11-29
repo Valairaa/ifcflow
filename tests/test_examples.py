@@ -46,6 +46,7 @@ def test_rules_example_applies_rules_top_to_bottom():
     [
         ("clash_pipes_walls.json", lambda r: r["clash"].outputs["count"] == 2),
         ("ifc_to_excel.json", lambda r: len(r["table"].outputs["rows"]) == 5),
+        ("merge_walls.json", lambda r: abs(r["union"].outputs["volume"] - 27.72) < 1e-6),
     ],
 )
 def test_sample_model_examples(example, check, tmp_path, monkeypatch):
@@ -59,7 +60,9 @@ def test_sample_model_examples(example, check, tmp_path, monkeypatch):
         k: r.error for k, r in results.items() if r.error
     }
     assert check(results)
-    assert any(p.suffix == ".xlsx" for p in tmp_path.iterdir())
+    assert any(
+        p.suffix in (".xlsx", ".ifc") and p.name != "sample_model.ifc" for p in tmp_path.iterdir()
+    )
 
 
 def test_editing_graph_gives_the_same_result_every_run():
