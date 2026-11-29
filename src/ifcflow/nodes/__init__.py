@@ -43,6 +43,7 @@ def load_builtin_nodes(
         lists,
         math,
         params,
+        quantities,
         script,
         structure,
     )

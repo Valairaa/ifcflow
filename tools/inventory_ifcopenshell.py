@@ -49,6 +49,12 @@ FRIENDLY_NODES = {
     "api.classification.add_classification": "ifc.add_classification",
     "api.classification.add_reference": "ifc.add_classification",
     "util.classification.get_references": "ifc.get_classification",
+    "util.shape.get_volume": "ifc.quantities",
+    "util.shape.get_area": "ifc.quantities",
+    "util.shape.get_footprint_area": "ifc.quantities",
+    "util.shape.get_side_area": "ifc.quantities",
+    "api.pset.add_qto": "ifc.set_psets",
+    "api.pset.edit_qto": "ifc.set_psets",
 }
 
 

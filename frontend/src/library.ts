@@ -103,6 +103,8 @@ export const NODE_ICONS: Record<string, string> = {
   "ifc.get_property": "🏷",
   "ifc.get_psets": "🗂",
   "ifc.set_property": "✎",
+  "ifc.set_psets": "🗃",
+  "ifc.quantities": "📐",
   "ifc.get_attribute": "🔤",
   "ifc.set_attribute": "✏",
   "ifc.create_project": "🏗",

@@ -21,7 +21,8 @@ Work top to bottom. Each item should become its own commit.
 - Friendly nodes for the most used IfcOpenShell modules, step by step:
   - [x] attributes, spatial structure (Create Project, Storeys, Move to Storey)
   - [x] types, materials, classification (eBKP-H, Uniclass, …)
-  - [ ] quantities (volume, areas, lengths → Qto sets)
+  - [x] quantities (volume, areas, lengths → Qto sets), Set Psets
+  - [ ] next: openings / voids, profiles and layers, georeferencing, IDS check
 - [ ] **3D preview**: render the model and highlight elements of the selected
       node (e.g. three.js + IfcOpenShell geometry → glTF, both run in the browser)
 - [ ] glTF export node

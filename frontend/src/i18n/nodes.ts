@@ -448,6 +448,30 @@ const NODES: NodeTexts = {
       description: "Les codes de classification d'un élément (aussi hérités du type).",
     },
   },
+  "ifc.set_psets": {
+    de: {
+      label: "Psets schreiben",
+      description:
+        "Schreibt ganze Psets, z.B. 'psets' von Element zerlegen (Eigenschaften kopieren) oder 'Mengen' von Mengen berechnen.",
+    },
+    fr: {
+      label: "Écrire Psets",
+      description:
+        "Écrit des Psets entiers, p.ex. les 'psets' de Décomposer élément (copier) ou les 'quantités' de Calculer quantités.",
+    },
+  },
+  "ifc.quantities": {
+    de: {
+      label: "Mengen berechnen",
+      description:
+        "Volumen (m³), Oberfläche, Grundfläche, Seitenfläche (m²), Länge, Breite, Höhe (m) aus der Form.",
+    },
+    fr: {
+      label: "Calculer quantités",
+      description:
+        "Volume (m³), surface, emprise, surface latérale (m²), longueur, largeur, hauteur (m) depuis la forme.",
+    },
+  },
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
@@ -527,6 +551,9 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   code: { de: "Code", fr: "code" },
   codes: { de: "Codes", fr: "codes" },
   systems: { de: "Systeme", fr: "systèmes" },
+  footprint: { de: "Grundfläche", fr: "emprise" },
+  side_area: { de: "Seitenfläche", fr: "surface latérale" },
+  quantities: { de: "Mengen", fr: "quantités" },
 };
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {

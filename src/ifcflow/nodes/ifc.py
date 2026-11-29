@@ -252,6 +252,44 @@ class SetProperty(Node):
 
 
 @register_node
+class SetPsets(Node):
+    type_id = "ifc.set_psets"
+    label = "Set Psets"
+    category = "IFC / Properties"
+    description = (
+        "Writes whole property sets on elements, e.g. the 'psets' of Deconstruct "
+        "Element (copies properties from one element to others) or the "
+        "'quantities' of Calculate Quantities. One dictionary for all, or one per element."
+    )
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port(
+            "psets",
+            PortType.DICT,
+            access=Access.LIST,
+            description='{"Pset_X": {"Prop": value}} or {"Pset_X.Prop": value}',
+        ),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(self, file: ifcopenshell.file, elements: Any, psets: Any) -> dict[str, Any]:
+        from ifcflow.nodes.elements import iter_properties  # avoid an import cycle
+
+        items = elements if isinstance(elements, list) else [elements]
+        values = psets if isinstance(psets, list) else [psets]
+        for index, element in enumerate(items):
+            data = values[min(index, len(values) - 1)] if values else None
+            for pset, prop, value in iter_properties(data):
+                write_property(file, element, pset, prop, value)
+        return {"elements": items, "file": file}
+
+
+@register_node
 class ElementsToGlobalIds(Node):
     """Turns elements into their GlobalIds, e.g. to highlight them in the 3D view."""
 

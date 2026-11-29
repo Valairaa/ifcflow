@@ -43,7 +43,8 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   a shape, a storey and property sets
 - **Structure and classification without code**: create project and
   storeys, move elements to a storey, set attributes, assign types and
-  materials, add classification codes (e.g. eBKP-H) also from Excel lists
+  materials, add classification codes (e.g. eBKP-H) also from Excel lists,
+  calculate quantities and store them as Qto sets
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)

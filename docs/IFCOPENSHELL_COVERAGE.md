@@ -415,10 +415,10 @@ people use most.
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
 | `add_pset`<br>Adds a new property set to a product | `api.pset.add_pset` | file:ifc_file, product:element, name:string, ifc2x3_subclass:string |  | generated |
-| `add_qto`<br>Adds a new quantity set to a product | `api.pset.add_qto` | file:ifc_file, product:element, name:string |  | generated |
+| `add_qto`<br>Adds a new quantity set to a product | `api.pset.add_qto` | file:ifc_file, product:element, name:string |  | friendly: `ifc.set_psets` |
 | `assign_pset`<br>Assign property set to provided elements. | `api.pset.assign_pset` | file:ifc_file, products:element[], pset:element |  | generated |
 | `edit_pset`<br>Edits a property set and its properties | `api.pset.edit_pset` | file:ifc_file, pset:element, name:string, properties:dict, pset_template:element, should_purge:boolean |  | friendly: `ifc.set_property` |
-| `edit_qto`<br>Edits a quantity set and its quantities | `api.pset.edit_qto` | file:ifc_file, qto:element, name:string, properties:dict, pset_template:element |  | generated |
+| `edit_qto`<br>Edits a quantity set and its quantities | `api.pset.edit_qto` | file:ifc_file, qto:element, name:string, properties:dict, pset_template:element |  | friendly: `ifc.set_psets` |
 | `remove_pset`<br>Removes a property set from a product | `api.pset.remove_pset` | file:ifc_file, product:element, pset:element |  | generated |
 | `unassign_pset`<br>Unassign property set from the provided elements. | `api.pset.unassign_pset` | file:ifc_file, products:element[], pset:element |  | generated |
 | `unshare_pset`<br>Copy a shared pset as linked only to the provided elements. | `api.pset.unshare_pset` | file:ifc_file, products:element[], pset:element |  | generated |
@@ -880,7 +880,7 @@ people use most.
 
 | Function | Node id | Inputs | untyped | Status |
 |---|---|---|---|---|
-| `get_area`<br>Calculates the surface area of the geometry | `util.shape.get_area` | geometry:any | 1 | generated |
+| `get_area`<br>Calculates the surface area of the geometry | `util.shape.get_area` | geometry:any | 1 | friendly: `ifc.quantities` |
 | `get_area_vf`<br>Calculates the surface area given a list of vertices and triangulated faces | `util.shape.get_area_vf` | vertices:any[], faces:any[] | 2 | generated |
 | `get_base_extrusions`<br>Gets all base extrusions used to define an element's model body geometry | `util.shape.get_base_extrusions` | element:element |  | generated |
 | `get_bbox`<br>Gets the bounding box of vertices | `util.shape.get_bbox` | vertices:any[] | 1 | generated |
@@ -896,7 +896,7 @@ people use most.
 | `get_faces`<br>Get all the faces as a numpy array | `util.shape.get_faces` | geometry:any | 1 | generated |
 | `get_faces_material_style_ids`<br>Get material styles ids for the geometry faces. | `util.shape.get_faces_material_style_ids` | geometry:any | 1 | generated |
 | `get_faces_representation_item_ids`<br>Get representation item ids for the geometry faces. | `util.shape.get_faces_representation_item_ids` | geometry:any | 1 | generated |
-| `get_footprint_area`<br>Calculates the total footprint (i.e. projected) surface area visible from along an axis | `util.shape.get_footprint_area` | geometry:any, axis:any, direction:any | 3 | generated |
+| `get_footprint_area`<br>Calculates the total footprint (i.e. projected) surface area visible from along an axis | `util.shape.get_footprint_area` | geometry:any, axis:any, direction:any | 3 | friendly: `ifc.quantities` |
 | `get_footprint_perimeter`<br>Calculates the footprint perimeter of the geometry | `util.shape.get_footprint_perimeter` | geometry:any | 1 | generated |
 | `get_material_colors`<br>Get material colors as a numpy array. | `util.shape.get_material_colors` | geometry:any | 1 | generated |
 | `get_max_side_area`<br>Returns the maximum X, Y, or Z side area | `util.shape.get_max_side_area` | geometry:any | 1 | generated |
@@ -912,13 +912,13 @@ people use most.
 | `get_shape_matrix`<br>Formats the transformation matrix of a shape as a 4x4 numpy array | `util.shape.get_shape_matrix` | shape:any | 1 | generated |
 | `get_shape_top_elevation`<br>Gets the highest global Z ordinate of the shape | `util.shape.get_shape_top_elevation` | shape:any, geometry:any | 2 | generated |
 | `get_shape_vertices`<br>Get the shape's vertices as a numpy array | `util.shape.get_shape_vertices` | shape:any, geometry:any | 2 | generated |
-| `get_side_area`<br>Calculates the total surface area of surfaces that are visible from the specified axis | `util.shape.get_side_area` | geometry:any, axis:any, direction:any, angle:number | 3 | generated |
+| `get_side_area`<br>Calculates the total surface area of surfaces that are visible from the specified axis | `util.shape.get_side_area` | geometry:any, axis:any, direction:any, angle:number | 3 | friendly: `ifc.quantities` |
 | `get_top_area`<br> | `util.shape.get_top_area` | geometry:any | 1 | generated |
 | `get_top_elevation`<br>Gets the highest local Z ordinate of the geometry | `util.shape.get_top_elevation` | geometry:any | 1 | generated |
 | `get_total_edge_length`<br>Calculates the total length of edges in a given geometry. | `util.shape.get_total_edge_length` | geometry:any | 1 | generated |
 | `get_vert_centroid`<br>Calculates the average vertex centroid of the geometry | `util.shape.get_vert_centroid` | geometry:any | 1 | generated |
 | `get_vertices`<br>Get all the vertices as a numpy array | `util.shape.get_vertices` | geometry:any, is_2d:boolean | 1 | generated |
-| `get_volume`<br>Calculates the total internal volume of a geometry | `util.shape.get_volume` | geometry:any | 1 | generated |
+| `get_volume`<br>Calculates the total internal volume of a geometry | `util.shape.get_volume` | geometry:any | 1 | friendly: `ifc.quantities` |
 | `get_x`<br>Calculates the X length of the geometry | `util.shape.get_x` | geometry:any | 1 | generated |
 | `get_y`<br>Calculates the Y length of the geometry | `util.shape.get_y` | geometry:any | 1 | generated |
 | `get_z`<br>Calculates the Z length of the geometry | `util.shape.get_z` | geometry:any | 1 | generated |
