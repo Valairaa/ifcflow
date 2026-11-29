@@ -14,7 +14,7 @@
  *   └───────────┴────────────────────────────────────────┴───────────────┘
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --accent: #0071e3;
   --accent-soft: rgb(0 113 227 / 12%);
   --canvas: #f5f5f7;
@@ -45,25 +45,24 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --accent: #0a84ff;
-    --accent-soft: rgb(10 132 255 / 20%);
-    --canvas: #161618;
-    --dots: #3a3a3c;
-    --surface: #242426;
-    --glass: rgb(36 36 38 / 78%);
-    --fill: rgb(118 118 128 / 24%);
-    --fill-strong: rgb(118 118 128 / 34%);
-    --hover: rgb(255 255 255 / 6%);
-    --separator: rgb(84 84 88 / 55%);
-    --label: #f5f5f7;
-    --secondary: #a1a1a6;
-    --tertiary: #6e6e73;
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
-    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
-    --shadow-lg: 0 2px 8px rgb(0 0 0 / 40%), 0 24px 60px rgb(0 0 0 / 50%);
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --accent: #0a84ff;
+  --accent-soft: rgb(10 132 255 / 20%);
+  --canvas: #161618;
+  --dots: #3a3a3c;
+  --surface: #242426;
+  --glass: rgb(36 36 38 / 78%);
+  --fill: rgb(118 118 128 / 24%);
+  --fill-strong: rgb(118 118 128 / 34%);
+  --hover: rgb(255 255 255 / 6%);
+  --separator: rgb(84 84 88 / 55%);
+  --label: #f5f5f7;
+  --secondary: #a1a1a6;
+  --tertiary: #6e6e73;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 35%);
+  --shadow-lg: 0 2px 8px rgb(0 0 0 / 40%), 0 24px 60px rgb(0 0 0 / 50%);
 }
 
 * {
@@ -206,6 +205,7 @@ kbd {
   min-width: 0;
 }
 .segmented.small button {
+  flex: 1;
   min-width: 0;
   padding: 3px 10px;
   font-size: 12px;
@@ -383,7 +383,9 @@ kbd {
 }
 .menu-footer {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
   margin-top: 4px;
   padding: 8px 4px 3px;
   border-top: 0.5px solid var(--separator);
@@ -571,13 +573,11 @@ kbd {
   color: #c93400;
   background: rgb(255 149 0 / 15%);
 }
-@media (prefers-color-scheme: dark) {
-  .tag-read {
-    color: #30d158;
-  }
-  .tag-edit {
-    color: #ff9f0a;
-  }
+:root[data-theme="dark"] .tag-read {
+  color: #30d158;
+}
+:root[data-theme="dark"] .tag-edit {
+  color: #ff9f0a;
 }
 
 /* --- Info panel ------------------------------------------------------------------------ */

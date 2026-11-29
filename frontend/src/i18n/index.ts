@@ -7,6 +7,10 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  appearance: "Appearance",
+  themeLight: "Light",
+  themeDark: "Dark",
+  themeSystem: "System",
   loadingTools: "Loading tools…",
   tablePasted: "Table pasted from the clipboard, rows",
   welcomeTitle: "What do you want to build today?",
@@ -115,6 +119,10 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  appearance: "Darstellung",
+  themeLight: "Hell",
+  themeDark: "Dunkel",
+  themeSystem: "System",
   loadingTools: "Werkzeuge werden geladen…",
   tablePasted: "Tabelle aus der Zwischenablage eingefügt, Zeilen",
   welcomeTitle: "Was möchtest du heute bauen?",
@@ -226,6 +234,10 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  appearance: "Apparence",
+  themeLight: "Clair",
+  themeDark: "Sombre",
+  themeSystem: "Système",
   loadingTools: "Chargement des outils…",
   tablePasted: "Tableau collé depuis le presse-papiers, lignes",
   welcomeTitle: "Que voulez-vous construire aujourd'hui ?",

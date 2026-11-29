@@ -53,6 +53,9 @@ import {
   Search,
   ShieldAlert,
   Lock,
+  Monitor,
+  Moon,
+  Sun,
   Undo2,
   Upload,
 } from "lucide-react";
@@ -77,6 +80,7 @@ import { nodeDescription, nodeLabel, portLabel } from "./i18n/nodes";
 import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from "./library";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
+import { applyTheme, currentTheme, savedTheme, type ThemeChoice } from "./theme";
 
 // Python runs in the browser by default (see engine/index.ts). Progress
 // messages while it starts are shown in the toolbar.
@@ -143,6 +147,11 @@ function Editor() {
     () => localStorage.getItem("ifcflow.inspector") !== "hidden",
   );
   const [inspectorPage, setInspectorPage] = useState<InspectorPage>("info");
+  const [theme, setTheme] = useState<ThemeChoice>(savedTheme);
+  const changeTheme = (choice: ThemeChoice) => {
+    applyTheme(choice);
+    setTheme(choice);
+  };
   const toggleSidebar = (name: "library" | "inspector", visible: boolean) => {
     (name === "library" ? setShowLibrary : setShowInspector)(visible);
     localStorage.setItem(`ifcflow.${name}`, visible ? "shown" : "hidden");
@@ -803,6 +812,14 @@ function Editor() {
             >
               <Link2 size={17} />
             </button>
+            <button
+              className="icon-button"
+              title={t("appearance")}
+              aria-label={t("appearance")}
+              onClick={() => changeTheme(currentTheme() === "dark" ? "light" : "dark")}
+            >
+              {currentTheme() === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
             <MoreMenu
               label={t("more")}
               items={[
@@ -821,22 +838,43 @@ function Editor() {
                 },
               ]}
               footer={
-                <div className="segmented small" role="radiogroup" aria-label={t("language")}>
-                  {(["de", "en", "fr"] as const).map((l) => (
-                    <button
-                      key={l}
-                      role="radio"
-                      aria-checked={lang === l}
-                      className={lang === l ? "active" : ""}
-                      onClick={() => {
-                        setLang(l);
-                        localStorage.setItem("ifcflow.lang", l);
-                      }}
-                    >
-                      {l.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
+                <>
+                  <div className="segmented small" role="radiogroup" aria-label={t("appearance")}>
+                    {(
+                      [
+                        ["light", <Sun size={13} key="i" />, t("themeLight")],
+                        ["dark", <Moon size={13} key="i" />, t("themeDark")],
+                        ["system", <Monitor size={13} key="i" />, t("themeSystem")],
+                      ] as const
+                    ).map(([choice, icon, label]) => (
+                      <button
+                        key={choice}
+                        role="radio"
+                        aria-checked={theme === choice}
+                        className={theme === choice ? "active" : ""}
+                        onClick={() => changeTheme(choice)}
+                      >
+                        {icon} {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="segmented small" role="radiogroup" aria-label={t("language")}>
+                    {(["de", "en", "fr"] as const).map((l) => (
+                      <button
+                        key={l}
+                        role="radio"
+                        aria-checked={lang === l}
+                        className={lang === l ? "active" : ""}
+                        onClick={() => {
+                          setLang(l);
+                          localStorage.setItem("ifcflow.lang", l);
+                        }}
+                      >
+                        {l.toUpperCase()}
+                      </button>
+                    ))}
+                  </div>
+                </>
               }
             />
             <div className="run-group">
