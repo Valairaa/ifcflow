@@ -15,7 +15,9 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.13"
-      - run: uv venv && uv pip install -e ".[dev]"
+      # setup-uv with python-version already creates .venv; newer uv versions
+      # refuse to overwrite it without --clear.
+      - run: uv venv --clear && uv pip install -e ".[dev]"
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
