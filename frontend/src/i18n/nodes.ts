@@ -543,6 +543,18 @@ const NODES: NodeTexts = {
         "Colore les éléments en 3D selon une propriété, avec légende : textes et oui/non une couleur chacun, nombres une échelle du bleu au rouge. Optionnel : votre tableau Si → Alors.",
     },
   },
+  "ifc.by_global_id": {
+    de: {
+      label: "Elemente nach GlobalId",
+      description:
+        "Findet Elemente über ihre GlobalIds (durch Komma, Leerzeichen oder neue Zeile getrennt). Entsteht mit «Als Auswahl übernehmen» nach dem Auswählen im 3D.",
+    },
+    fr: {
+      label: "Éléments par GlobalId",
+      description:
+        "Trouve des éléments par leurs GlobalIds (séparés par virgule, espace ou retour). Créé par 'Utiliser comme sélection' après un choix en 3D.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -735,6 +747,8 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  global_ids: { de: "GlobalIds", fr: "GlobalIds" },
+  missing: { de: "fehlend", fr: "manquants" },
   items: { de: "Elemente/Formen", fr: "éléments/formes" },
   color: { de: "Farbe", fr: "couleur" },
   label: { de: "Legende", fr: "légende" },

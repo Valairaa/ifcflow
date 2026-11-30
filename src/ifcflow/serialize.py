@@ -28,7 +28,7 @@ def to_json(value: Any, depth: int = 0) -> Any:
     if value is None or isinstance(value, str | int | float | bool):
         return value
     if isinstance(value, ifcopenshell.file):
-        return {"kind": "ifc_file", "schema": value.schema}
+        return {"kind": "ifc_file", "schema": value.schema, "model": model_key(value)}
     if isinstance(value, ifcopenshell.entity_instance):
         return {
             "kind": "element",

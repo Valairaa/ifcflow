@@ -66,6 +66,9 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   `IsExternal = wahr und Volumen > 2 oder Name enthält "Aussen"` (German,
   English, French; properties, class, storey, material, quantities measured
   from the shape when missing). Read by a small parser, never run as code
+- **Pick in 3D -> node**: click (Shift / Cmd click for more) elements in 3D,
+  "Use as selection" creates a node with exactly these elements, connected
+  to the node that provides the model
 - **Colours in 3D**: "Color by Property" (e.g. fire rating, class, storey,
   volume as a blue-to-red scale, or your own colour table) with a legend,
   and "Color" for elements or shapes; only the view changes, not the model

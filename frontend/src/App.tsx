@@ -181,11 +181,18 @@ function Editor() {
   const [maximized, setMaximized] = useState<string | null>(null);
   const [scene, setScene] = useState<SceneData | null>(null);
   const [sceneBusy, setSceneBusy] = useState(false);
-  const [picked, setPickedState] = useState<Picked | null>(null);
+  // Elements picked in 3D (Shift / Cmd click adds); the last one is shown in the info panel.
+  const [picks, setPicks] = useState<Picked[]>([]);
+  const picked = picks.length ? picks[picks.length - 1] : null;
   // Elements to show in orange and zoom to (a row of the clash list, ...); token = new request
   const [focus, setFocus] = useState<{ ids: string[]; token: number } | null>(null);
-  const setPicked = useCallback((next: Picked | null) => {
-    setPickedState(next);
+  const setPicked = useCallback((next: Picked | null, add = false) => {
+    setPicks((current) => {
+      if (!next) return add ? current : [];
+      if (!add) return [next];
+      const same = (p: Picked) => p.model === next.model && p.element.id === next.element.id;
+      return current.some(same) ? current.filter((p) => !same(p)) : [...current, next];
+    });
     setFocus(null);
   }, []);
   const [pickedInfo, setPickedInfo] = useState<ElementInfo | null>(null);
@@ -852,6 +859,56 @@ function Editor() {
     },
     [fitView],
   );
+  /**
+   * "Use as selection": a node "Elements by GlobalId" with the picked elements,
+   * connected to the node that provides their model (the last one in the chain).
+   */
+  const useSelection = () => {
+    const spec = specMap.get("ifc.by_global_id");
+    if (!spec || picks.length === 0) return;
+    const byModel = new Map<string, string[]>();
+    for (const p of picks) {
+      if (!p.element.global_id) continue;
+      byModel.set(p.model, [...(byModel.get(p.model) ?? []), p.element.global_id]);
+    }
+    // how far down the graph each node is (longer chain = later state of the model)
+    const depth = new Map<string, number>();
+    const depthOf = (id: string, seen = new Set<string>()): number => {
+      if (depth.has(id)) return depth.get(id)!;
+      if (seen.has(id)) return 0;
+      seen.add(id);
+      const value = Math.max(
+        0,
+        ...edges.filter((e) => e.target === id).map((e) => depthOf(e.source, seen) + 1),
+      );
+      depth.set(id, value);
+      return value;
+    };
+    const created: FlowNode[] = [];
+    for (const [model, ids] of byModel) {
+      let source: { node: FlowNode; port: string } | null = null;
+      for (const node of nodes) {
+        for (const [port, value] of Object.entries(results[node.id]?.outputs ?? {})) {
+          const v = value as { kind?: string; model?: string } | null;
+          if (v?.kind !== "ifc_file" || v.model !== model) continue;
+          if (!source || depthOf(node.id) > depthOf(source.node.id)) source = { node, port };
+        }
+      }
+      const position = source
+        ? { x: source.node.position.x + 300, y: source.node.position.y + 160 + created.length * 40 }
+        : { x: 0, y: 0 };
+      const node = addNodeAt(spec, position, { global_ids: ids.join(", ") });
+      created.push(node);
+      if (source) connect(source.node.id, source.port, node.id, "file", [node]);
+    }
+    if (!hasNodesPane()) changeWorkspace(withNodes(workspace));
+    window.setTimeout(
+      () =>
+        void fitView({ nodes: created.map((n) => ({ id: n.id })), duration: 300, maxZoom: 1.1 }),
+      80,
+    );
+  };
+  const hasNodesPane = () => panes(workspace).some((p) => p.editor === "nodes");
   const workspaceRef = useRef(workspace);
   workspaceRef.current = workspace;
   const focusGlobalIds = useCallback(
@@ -1370,7 +1427,7 @@ function Editor() {
                     scene={scene}
                     highlighted={highlight.elements}
                     highlightedNodes={highlight.nodes}
-                    picked={picked}
+                    picked={picks}
                     onPick={setPicked}
                     stage={
                       scene?.stage
@@ -1427,6 +1484,8 @@ function Editor() {
               onPage={setInspectorPage}
               node={inspected}
               picked={picked ? { ...picked, info: pickedInfo } : null}
+              pickCount={picks.length}
+              onUseSelection={useSelection}
               onClosePicked={() => setPicked(null)}
               selectedCount={selectedNodes.length}
               result={inspected ? results[inspected.id] : undefined}
@@ -1444,6 +1503,9 @@ function Editor() {
                 materials: t("materials"),
                 properties: t("properties"),
                 close: t("close"),
+                picked: t("pickedCount"),
+                useSelection: t("useSelection"),
+                addHint: t("pickAddHint"),
                 status: {
                   ok: t("stOk"),
                   error: t("stError"),

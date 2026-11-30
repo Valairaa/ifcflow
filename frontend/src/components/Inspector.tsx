@@ -32,6 +32,9 @@ interface Props {
   /** Element picked in the 3D view (shown instead of the node). */
   picked: { model: string; element: SceneElement; info: ElementInfo | null } | null;
   onClosePicked: () => void;
+  /** How many elements are picked in 3D, and "Use as selection" (-> node). */
+  pickCount: number;
+  onUseSelection: () => void;
   selectedCount: number;
   result: NodeResultJson | undefined;
   texts: {
@@ -49,6 +52,9 @@ interface Props {
     materials: string;
     properties: string;
     close: string;
+    picked: string;
+    useSelection: string;
+    addHint: string;
   };
   labelOf: (node: FlowNode) => string;
   descriptionOf: (node: FlowNode) => string;
@@ -172,7 +178,7 @@ function InfoPage(props: Props) {
 }
 
 /** An element picked in the 3D view: what it is and all its properties. */
-function ElementPage({ picked, texts, onClosePicked }: Props) {
+function ElementPage({ picked, texts, onClosePicked, pickCount, onUseSelection }: Props) {
   if (!picked) return null;
   const { element, info } = picked;
   const facts: [string, string | null | undefined][] = [
@@ -195,6 +201,15 @@ function ElementPage({ picked, texts, onClosePicked }: Props) {
           <X size={16} />
         </button>
       </div>
+      <div className="selection-bar">
+        <span>
+          <strong>{pickCount}</strong> {texts.picked}
+        </span>
+        <button className="button primary" onClick={onUseSelection}>
+          {texts.useSelection}
+        </button>
+      </div>
+      <p className="muted small-hint">{texts.addHint}</p>
       {info?.description && <p className="description">{info.description}</p>}
       <dl className="facts">
         {facts

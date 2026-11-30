@@ -8,6 +8,7 @@
 // A node is shown as a white line icon on a rounded square in the colour of
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
+  MousePointerClick,
   PaintBucket,
   Palette,
   Expand,
@@ -94,6 +95,7 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "ifc.save": Save,
   "ifc.select": ScanSearch,
   "ifc.filter": ListFilter,
+  "ifc.by_global_id": MousePointerClick,
   "ifc.element_info": Info,
   "ifc.global_ids": Hash,
   "ifc.get_property": Tag,

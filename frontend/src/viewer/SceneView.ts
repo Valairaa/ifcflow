@@ -78,7 +78,7 @@ export class SceneView {
   private showEdges = true;
   private highlighted: Map<string, Set<number>> = new Map();
   private highlightedNodes = new Set<string>();
-  private picked: Picked | null = null;
+  private picked: Picked[] = [];
   private fittedOnce = false;
 
   private materials = {
@@ -391,7 +391,7 @@ export class SceneView {
     return found;
   }
 
-  setPicked(picked: Picked | null) {
+  setPicked(picked: Picked[]) {
     this.picked = picked;
     this.updateHighlight();
   }
@@ -406,7 +406,7 @@ export class SceneView {
       const ids = this.highlighted.get(key);
       if (ids?.size) any = this.addSubset(entry, ids, this.materials.selected) || any;
       const orange = new Set(this.focused.get(key) ?? []);
-      if (this.picked?.model === key) orange.add(this.picked.element.id);
+      for (const p of this.picked) if (p.model === key) orange.add(p.element.id);
       if (orange.size) this.addSubset(entry, orange, this.materials.picked);
     }
     for (const child of this.previews.children) {

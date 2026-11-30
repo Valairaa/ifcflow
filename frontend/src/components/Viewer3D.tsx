@@ -39,8 +39,10 @@ interface Props {
   /** Element ids of the selected nodes, by model key. */
   highlighted: Map<string, Set<number>>;
   highlightedNodes: Set<string>;
-  picked: Picked | null;
-  onPick: (picked: Picked | null) => void;
+  /** Elements picked in 3D (orange). */
+  picked: Picked[];
+  /** add: Shift / Cmd / Ctrl was held -> add to (or remove from) the picked elements */
+  onPick: (picked: Picked | null, add?: boolean) => void;
   /** Name of the node whose stage is shown, or null = the final state. */
   stage: string | null;
   onShowFinal: () => void;
@@ -137,7 +139,7 @@ export default function Viewer3D(props: Props) {
     const start = down.current;
     down.current = null;
     if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) return;
-    onPick(view.current?.pick(e.clientX, e.clientY) ?? null);
+    onPick(view.current?.pick(e.clientX, e.clientY) ?? null, e.shiftKey || e.metaKey || e.ctrlKey);
   };
   const onDoubleClick = (e: React.MouseEvent) => {
     const hit = view.current?.pick(e.clientX, e.clientY);

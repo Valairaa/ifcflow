@@ -87,6 +87,8 @@ def test_sample_model_workflow(workspace):
     inside = next(w for w in walls if w.Name == "Wall Inside")
     east = next(w for w in walls if w.Name == "Wall East")
     assert run("ifc.element_info", element=inside)["ifc_class"] == "IfcWall"
+    picked = run("ifc.by_global_id", file=model, global_ids=f"{inside.GlobalId}, {east.GlobalId} x")
+    assert picked["elements"] == [inside, east] and picked["missing"] == ["x"]
     assert len(run("ifc.global_ids", elements=walls)["global_ids"]) == 5
     assert run("ifc.get_property", element=east, pset="Pset_WallCommon", property="IsExternal")[
         "value"

@@ -7,6 +7,10 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  pickedCount: "selected in 3D",
+  useSelection: "Use as selection",
+  pickAddHint:
+    "Shift- or ⌘-click in 3D adds or removes elements. 'Use as selection' creates a node with exactly these elements.",
   grpView: "View",
   showColors: "Show the colours (legend)",
   sceneBusy: "Computing 3D…",
@@ -162,6 +166,10 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  pickedCount: "im 3D ausgewählt",
+  useSelection: "Als Auswahl übernehmen",
+  pickAddHint:
+    "Shift- oder ⌘-Klick im 3D fügt Elemente hinzu oder entfernt sie. «Als Auswahl übernehmen» erstellt einen Node mit genau diesen Elementen.",
   grpView: "Darstellung",
   showColors: "Farben zeigen (Legende)",
   sceneBusy: "3D wird berechnet…",
@@ -322,6 +330,10 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  pickedCount: "choisis en 3D",
+  useSelection: "Utiliser comme sélection",
+  pickAddHint:
+    "Maj- ou ⌘-clic en 3D ajoute ou retire des éléments. 'Utiliser comme sélection' crée un nœud avec exactement ces éléments.",
   grpView: "Affichage",
   showColors: "Afficher les couleurs (légende)",
   sceneBusy: "Calcul de la 3D…",
