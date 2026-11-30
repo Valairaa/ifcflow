@@ -80,6 +80,15 @@ import {
 } from "./graphTransfer";
 import { createEngine, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
+import FrameView, {
+  FRAME_COLORS,
+  FRAME_PREFIX,
+  FrameContext,
+  flowToFrame,
+  frameToFlow,
+  type Frame,
+  type FrameFlowNode,
+} from "./components/FrameNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
 import { categoryName, domainName, moduleName } from "./i18n/catalog";
@@ -110,14 +119,14 @@ const Viewer3D = lazy(() => import("./components/Viewer3D"));
 // messages while it starts are shown in the toolbar.
 let reportProgress: (text: string) => void = () => undefined;
 const engine = createEngine((text) => reportProgress(text));
-const nodeTypes = { ifc: FlowNodeView };
+const nodeTypes = { ifc: FlowNodeView, frame: FrameView };
 const AUTO_RUN_DELAY_MS = 300;
 const AUTOSAVE_DELAY_MS = 500;
 // Change this if you host a modified version: it must link to YOUR source code.
 const SOURCE_URL = "https://github.com/Valairaa/ifcflow";
 const MAX_LINK_LENGTH = 8000; // longer links may be cut by chat or mail programs
 
-type Snapshot = { nodes: FlowNode[]; edges: Edge[] };
+type Snapshot = { nodes: FlowNode[]; edges: Edge[]; frames: Frame[] };
 
 interface SearchState {
   /** null = spotlight in the middle (⌘K) */
@@ -215,8 +224,24 @@ function Editor() {
   const runCounter = useRef(0);
 
   // Always-current copy of the graph for callbacks (avoids stale closures).
-  const current = useRef<Snapshot>({ nodes, edges });
-  current.current = { nodes, edges };
+  // Frames around node groups (title, colour); moving one moves the nodes inside.
+  // Kept as React Flow nodes (stable objects; rebuilding them on every render
+  // would make React Flow measure them again and again).
+  const [frameNodes, setFrameNodes] = useState<FrameFlowNode[]>([]);
+  const frames = useMemo(() => frameNodes.map(flowToFrame), [frameNodes]);
+  const setFrames = useCallback(
+    (next: Frame[] | ((current: Frame[]) => Frame[])) =>
+      setFrameNodes((nodes) =>
+        (typeof next === "function" ? next(nodes.map(flowToFrame)) : next).map(frameToFlow),
+      ),
+    [],
+  );
+  const flowNodes = useMemo(
+    () => [...frameNodes, ...nodes] as (FlowNode | FrameFlowNode)[],
+    [frameNodes, nodes],
+  );
+  const current = useRef<Snapshot>({ nodes, edges, frames });
+  current.current = { nodes, edges, frames };
   const remember = useCallback(() => pushHistory(current.current), [pushHistory]);
 
   // --- Workspace files ------------------------------------------------------------
@@ -342,13 +367,85 @@ function Editor() {
   }, [runKey, autoRun, specs.length, runNow]);
 
   // --- Canvas events --------------------------------------------------------------
+  const isFrame = (id: string) => id.startsWith(FRAME_PREFIX);
   const onNodesChange = useCallback(
-    (changes: NodeChange<FlowNode>[]) => {
+    (changes: NodeChange<FlowNode | FrameFlowNode>[]) => {
       if (changes.some((c) => c.type === "remove")) remember();
-      setNodes((ns) => applyNodeChanges(changes, ns));
+      const forFrames = changes.filter((c) => "id" in c && isFrame(c.id));
+      const forNodes = changes.filter((c) => !("id" in c) || !isFrame(c.id));
+      if (forNodes.length)
+        setNodes((ns) => applyNodeChanges(forNodes as NodeChange<FlowNode>[], ns));
+      if (forFrames.length)
+        setFrameNodes((fs) => applyNodeChanges(forFrames as NodeChange<FrameFlowNode>[], fs));
     },
     [remember],
   );
+  const updateFrame = useCallback(
+    (id: string, change: Partial<Frame>) => {
+      remember();
+      setFrameNodes((fs) =>
+        fs.map((n) =>
+          n.id === FRAME_PREFIX + id ? frameToFlow({ ...flowToFrame(n), ...change }) : n,
+        ),
+      );
+    },
+    [remember],
+  );
+  const frameContext = useMemo(() => ({ update: updateFrame }), [updateFrame]);
+
+  // Dragging a frame moves the nodes inside it.
+  const frameDrag = useRef<{
+    start: { x: number; y: number };
+    nodes: Map<string, { x: number; y: number }>;
+  } | null>(null);
+  const onNodeDragStart = (_: unknown, node: FlowNode | FrameFlowNode) => {
+    remember();
+    if (node.type !== "frame") return;
+    const frame = (node as FrameFlowNode).data.frame;
+    const inside = new Map<string, { x: number; y: number }>();
+    for (const n of current.current.nodes) {
+      const cx = n.position.x + (n.measured?.width ?? 180) / 2;
+      const cy = n.position.y + (n.measured?.height ?? 80) / 2;
+      if (cx > frame.x && cx < frame.x + frame.width && cy > frame.y && cy < frame.y + frame.height)
+        inside.set(n.id, { ...n.position });
+    }
+    frameDrag.current = { start: { ...node.position }, nodes: inside };
+  };
+  const onNodeDrag = (_: unknown, node: FlowNode | FrameFlowNode) => {
+    const drag = frameDrag.current;
+    if (node.type !== "frame" || !drag) return;
+    const dx = node.position.x - drag.start.x;
+    const dy = node.position.y - drag.start.y;
+    setNodes((ns) =>
+      ns.map((n) => {
+        const start = drag.nodes.get(n.id);
+        return start ? { ...n, position: { x: start.x + dx, y: start.y + dy } } : n;
+      }),
+    );
+  };
+
+  /** Ctrl+G: a frame around the selected nodes. */
+  const frameSelection = () => {
+    const picked = current.current.nodes.filter((n) => n.selected);
+    if (picked.length === 0) return;
+    remember();
+    const left = Math.min(...picked.map((n) => n.position.x)) - 30;
+    const top = Math.min(...picked.map((n) => n.position.y)) - 56;
+    const right = Math.max(...picked.map((n) => n.position.x + (n.measured?.width ?? 180))) + 30;
+    const bottom = Math.max(...picked.map((n) => n.position.y + (n.measured?.height ?? 80))) + 30;
+    const frame: Frame = {
+      id: Math.random().toString(36).slice(2, 9),
+      title: t("frameDefault"),
+      color: FRAME_COLORS[current.current.frames.length % FRAME_COLORS.length],
+      x: left,
+      y: top,
+      width: right - left,
+      height: bottom - top,
+      selected: true,
+    };
+    setFrames((fs) => [...fs.map((f) => ({ ...f, selected: false })), frame]);
+    setNodes((ns) => ns.map((n) => ({ ...n, selected: false })));
+  };
 
   const onEdgesChange = useCallback(
     (changes: EdgeChange[]) => {
@@ -534,6 +631,7 @@ function Editor() {
     if (!state) return;
     setNodes(state.nodes);
     setEdges(state.edges);
+    setFrames(state.frames ?? []);
   };
 
   const toggleEnabled = () => {
@@ -583,6 +681,7 @@ function Editor() {
     if (options.withHistory ?? true) remember();
     setNodes(options.trusted ? loaded.nodes : quarantine(loaded.nodes));
     setEdges(loaded.edges);
+    setFrames((graph.frames ?? []).map((f) => ({ ...f, selected: false })));
     setMessage(null);
     reportMissing(loaded.missing);
   };
@@ -619,12 +718,17 @@ function Editor() {
     remember(); // "New" can be undone with Ctrl+Z
     setNodes([]);
     setEdges([]);
+    setFrames([]);
     setResults({});
   };
 
   // --- Files -------------------------------------------------------------------------
   const save = () => {
-    downloadFile("graph.ifcflow.json", stableJson(toGraphJson(nodes, edges)), "application/json");
+    downloadFile(
+      "graph.ifcflow.json",
+      stableJson(toGraphJson(nodes, edges, frames)),
+      "application/json",
+    );
   };
 
   const openFile = async (file: File) => {
@@ -672,7 +776,7 @@ function Editor() {
   };
 
   const copyShareLink = async () => {
-    const link = await createShareLink(toGraphJson(nodes, edges));
+    const link = await createShareLink(toGraphJson(nodes, edges, frames));
     try {
       await navigator.clipboard.writeText(link);
       setMessage(link.length > MAX_LINK_LENGTH ? t("linkTooLong") : t("linkCopied"));
@@ -707,12 +811,12 @@ function Editor() {
   useEffect(() => {
     if (!restored.current) return; // don't overwrite the autosave before it was restored
     const timer = setTimeout(() => {
-      const graph = toGraphJson(nodes, edges);
+      const graph = toGraphJson(nodes, edges, frames);
       saveAutosave(graph);
       notifyHost({ type: "ifcflow:graph-changed", graph });
     }, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [nodes, edges]);
+  }, [nodes, edges, frames]);
 
   // --- Clipboard: copy / cut / paste nodes as JSON text --------------------------------------
   // Uses the system clipboard, so nodes can be pasted into another tab, another
@@ -773,7 +877,8 @@ function Editor() {
       void runNow();
     },
     run: () => void runNow(),
-    getGraph: () => toGraphJson(current.current.nodes, current.current.edges),
+    getGraph: () =>
+      toGraphJson(current.current.nodes, current.current.edges, current.current.frames),
     readFile: (name) => engine.readFile(name),
   });
   useEffect(() => listenToHost(() => embedHandlers.current()), []);
@@ -799,6 +904,7 @@ function Editor() {
     if (mod && key === "z" && !e.shiftKey) restore(undo(current.current));
     else if (mod && (key === "y" || (key === "z" && e.shiftKey))) restore(redo(current.current));
     else if (mod && key === "e") toggleEnabled();
+    else if (mod && key === "g") frameSelection();
     else if (mod && key === "o") fileInput.current?.click();
     else if (e.key === "F1") {
       const url = nodes.find((n) => n.selected)?.data.spec.docs_url;
@@ -1068,8 +1174,8 @@ function Editor() {
       }}
       onDrop={onCanvasDrop}
     >
-      <ReactFlow
-        nodes={nodes}
+      <ReactFlow<FlowNode | FrameFlowNode>
+        nodes={flowNodes}
         edges={edges}
         nodeTypes={nodeTypes}
         onNodesChange={onNodesChange}
@@ -1077,7 +1183,9 @@ function Editor() {
         onConnect={onConnect}
         onConnectEnd={onConnectEnd}
         isValidConnection={isValidConnection}
-        onNodeDragStart={remember}
+        onNodeDragStart={onNodeDragStart}
+        onNodeDrag={onNodeDrag}
+        onNodeDragStop={() => (frameDrag.current = null)}
         onPaneContextMenu={(e) => e.preventDefault()}
         zoomOnDoubleClick={false}
         panOnDrag={[1, 2]}
@@ -1191,375 +1299,379 @@ function Editor() {
   // --- Render ------------------------------------------------------------------------------
   return (
     <EditorContext.Provider value={context}>
-      <div className="app">
-        <header className="titlebar">
-          <div className="titlebar-side">
-            <button
-              className={`icon-button ${showLibrary ? "active" : ""}`}
-              title={t("toggleLibrary")}
-              aria-label={t("toggleLibrary")}
-              onClick={() => toggleSidebar("library", !showLibrary)}
-            >
-              <PanelLeft size={18} />
-            </button>
-            <span className="brand">
-              <span className="brand-mark" aria-hidden />
-              IfcFlow
-            </span>
-            <div className="divider" />
-            <button
-              className="icon-button"
-              title={`${t("undo")} (Ctrl+Z)`}
-              aria-label={t("undo")}
-              onClick={() => restore(undo(current.current))}
-            >
-              <Undo2 size={17} />
-            </button>
-            <button
-              className="icon-button"
-              title={`${t("redo")} (Ctrl+Shift+Z)`}
-              aria-label={t("redo")}
-              onClick={() => restore(redo(current.current))}
-            >
-              <Redo2 size={17} />
-            </button>
-            <div className="divider" />
-            <div className="segmented icons" role="radiogroup" aria-label={t("layout")}>
-              {(
-                [
-                  ["nodes", <Workflow size={15} key="i" />, t("layoutNodes")],
-                  ["split", <Columns2 size={15} key="i" />, t("layoutSplit")],
-                  ["four", <LayoutGrid size={15} key="i" />, t("layoutFour")],
-                  ["3d", <Box size={15} key="i" />, t("layout3d")],
-                ] as [Preset, JSX.Element, string][]
-              ).map(([name, icon, label]) => (
+      <FrameContext.Provider value={frameContext}>
+        <div className="app">
+          <header className="titlebar">
+            <div className="titlebar-side">
+              <button
+                className={`icon-button ${showLibrary ? "active" : ""}`}
+                title={t("toggleLibrary")}
+                aria-label={t("toggleLibrary")}
+                onClick={() => toggleSidebar("library", !showLibrary)}
+              >
+                <PanelLeft size={18} />
+              </button>
+              <span className="brand">
+                <span className="brand-mark" aria-hidden />
+                IfcFlow
+              </span>
+              <div className="divider" />
+              <button
+                className="icon-button"
+                title={`${t("undo")} (Ctrl+Z)`}
+                aria-label={t("undo")}
+                onClick={() => restore(undo(current.current))}
+              >
+                <Undo2 size={17} />
+              </button>
+              <button
+                className="icon-button"
+                title={`${t("redo")} (Ctrl+Shift+Z)`}
+                aria-label={t("redo")}
+                onClick={() => restore(redo(current.current))}
+              >
+                <Redo2 size={17} />
+              </button>
+              <div className="divider" />
+              <div className="segmented icons" role="radiogroup" aria-label={t("layout")}>
+                {(
+                  [
+                    ["nodes", <Workflow size={15} key="i" />, t("layoutNodes")],
+                    ["split", <Columns2 size={15} key="i" />, t("layoutSplit")],
+                    ["four", <LayoutGrid size={15} key="i" />, t("layoutFour")],
+                    ["3d", <Box size={15} key="i" />, t("layout3d")],
+                  ] as [Preset, JSX.Element, string][]
+                ).map(([name, icon, label]) => (
+                  <button
+                    key={name}
+                    role="radio"
+                    aria-checked={currentPreset === name}
+                    aria-label={label}
+                    title={label}
+                    className={currentPreset === name ? "active" : ""}
+                    onClick={() => {
+                      changeWorkspace(preset(name));
+                      setMaximized(null);
+                    }}
+                  >
+                    {icon}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="segmented" role="radiogroup" aria-label="Mode">
+              {(["simple", "pro"] as const).map((m) => (
                 <button
-                  key={name}
+                  key={m}
                   role="radio"
-                  aria-checked={currentPreset === name}
-                  aria-label={label}
-                  title={label}
-                  className={currentPreset === name ? "active" : ""}
-                  onClick={() => {
-                    changeWorkspace(preset(name));
-                    setMaximized(null);
-                  }}
+                  aria-checked={mode === m}
+                  className={mode === m ? "active" : ""}
+                  title={t(m === "simple" ? "modeSimpleHint" : "modeProHint")}
+                  onClick={() => changeMode(m)}
                 >
-                  {icon}
+                  {t(m === "simple" ? "modeSimple" : "modePro")}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="segmented" role="radiogroup" aria-label="Mode">
-            {(["simple", "pro"] as const).map((m) => (
+            <div className="titlebar-side right">
+              <span className="status-text" role="status">
+                {running && <LoaderCircle className="spin" size={14} />}
+                {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
+              </span>
               <button
-                key={m}
-                role="radio"
-                aria-checked={mode === m}
-                className={mode === m ? "active" : ""}
-                title={t(m === "simple" ? "modeSimpleHint" : "modeProHint")}
-                onClick={() => changeMode(m)}
+                className="icon-button"
+                title={`${t("searchTools")} (⌘K)`}
+                aria-label={t("searchTools")}
+                onClick={openSpotlight}
               >
-                {t(m === "simple" ? "modeSimple" : "modePro")}
+                <Search size={17} />
               </button>
-            ))}
-          </div>
-
-          <div className="titlebar-side right">
-            <span className="status-text" role="status">
-              {running && <LoaderCircle className="spin" size={14} />}
-              {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
-            </span>
-            <button
-              className="icon-button"
-              title={`${t("searchTools")} (⌘K)`}
-              aria-label={t("searchTools")}
-              onClick={openSpotlight}
-            >
-              <Search size={17} />
-            </button>
-            <button
-              className="icon-button"
-              title={t("shareLink")}
-              aria-label={t("shareLink")}
-              onClick={() => void copyShareLink()}
-            >
-              <Link2 size={17} />
-            </button>
-            <button
-              className="icon-button"
-              title={t("appearance")}
-              aria-label={t("appearance")}
-              onClick={() => changeTheme(currentTheme() === "dark" ? "light" : "dark")}
-            >
-              {currentTheme() === "dark" ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
-            <MoreMenu
-              label={t("more")}
-              items={[
-                { label: t("newGraph"), icon: <FilePlus size={15} />, onClick: newGraph },
-                {
-                  label: t("open"),
-                  icon: <Upload size={15} />,
-                  shortcut: "⌘O",
-                  onClick: () => fileInput.current?.click(),
-                },
-                { label: t("save"), icon: <Download size={15} />, shortcut: "⌘S", onClick: save },
-                {
-                  label: "Source code (AGPL-3.0)",
-                  icon: <Code2 size={15} />,
-                  onClick: () => window.open(SOURCE_URL, "_blank", "noopener"),
-                },
-              ]}
-              footer={
-                <>
-                  <div className="segmented small" role="radiogroup" aria-label={t("appearance")}>
-                    {(
-                      [
-                        ["light", <Sun size={13} key="i" />, t("themeLight")],
-                        ["dark", <Moon size={13} key="i" />, t("themeDark")],
-                        ["system", <Monitor size={13} key="i" />, t("themeSystem")],
-                      ] as const
-                    ).map(([choice, icon, label]) => (
-                      <button
-                        key={choice}
-                        role="radio"
-                        aria-checked={theme === choice}
-                        className={theme === choice ? "active" : ""}
-                        onClick={() => changeTheme(choice)}
-                      >
-                        {icon} {label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="segmented small" role="radiogroup" aria-label={t("language")}>
-                    {(["de", "en", "fr"] as const).map((l) => (
-                      <button
-                        key={l}
-                        role="radio"
-                        aria-checked={lang === l}
-                        className={lang === l ? "active" : ""}
-                        onClick={() => {
-                          setLang(l);
-                          localStorage.setItem("ifcflow.lang", l);
-                        }}
-                      >
-                        {l.toUpperCase()}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              }
-            />
-            <div className="run-group">
               <button
-                className="button primary"
-                onClick={runNow}
-                disabled={specs.length === 0}
-                title={t("run")}
+                className="icon-button"
+                title={t("shareLink")}
+                aria-label={t("shareLink")}
+                onClick={() => void copyShareLink()}
               >
-                <Play size={14} fill="currentColor" /> {t("run")}
+                <Link2 size={17} />
               </button>
-              <label className="switch" title={t("autoRun")}>
-                <input
-                  type="checkbox"
-                  checked={autoRun}
-                  onChange={(e) => setAutoRun(e.target.checked)}
-                />
-                <span className="switch-track" aria-hidden />
-                <span>{t("autoRun")}</span>
-              </label>
-            </div>
-            <button
-              className={`icon-button ${showInspector ? "active" : ""}`}
-              title={t("toggleInspector")}
-              aria-label={t("toggleInspector")}
-              onClick={() => toggleSidebar("inspector", !showInspector)}
-            >
-              <PanelRight size={18} />
-            </button>
-          </div>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void openFile(file);
-              e.target.value = "";
-            }}
-          />
-        </header>
-
-        <div className="workspace-row">
-          {showLibrary && (
-            <Library
-              specs={specs}
-              mode={mode}
-              labelOf={(spec) => nodeLabel(spec, lang)}
-              descriptionOf={(spec) => nodeDescription(spec, lang)}
-              branchName={branchName}
-              texts={{
-                search: t("searchTools"),
-                noResults: t("noResults"),
-                reads: t("reads"),
-                changes: t("changes"),
-                loading: t("loadingTools"),
-              }}
-              onAdd={addNodeInView}
-            />
-          )}
-
-          <Workspace
-            layout={workspace}
-            maximized={maximized}
-            onChange={changeWorkspace}
-            onMaximize={setMaximized}
-            renderPane={(pane) =>
-              pane.editor === "nodes" ? (
-                nodesCanvas
-              ) : (
-                <Suspense fallback={<div className="viewer viewer-loading" />}>
-                  <Viewer3D
-                    camera={pane.camera}
-                    scene={scene}
-                    highlighted={highlight.elements}
-                    highlightedNodes={highlight.nodes}
-                    picked={picks}
-                    onPick={setPicked}
-                    stage={
-                      scene?.stage
-                        ? (() => {
-                            const node = nodes.find((n) => n.id === scene.stage);
-                            return node ? nodeLabel(node.data.spec, lang) : scene.stage;
-                          })()
-                        : null
-                    }
-                    onShowFinal={() => setViewNode(null)}
-                    busy={sceneBusy}
-                    coloring={coloring.map}
-                    focus={focus}
-                    legends={coloring.legends}
-                    texts={{
-                      fit: t("fit"),
-                      xray: t("xray"),
-                      edges: t("edges"),
-                      shapes: t("shapes"),
-                      empty: engine.scene ? t("viewerEmpty") : t("viewerServer"),
-                      lost: t("viewerLost"),
-                      hint: t("viewerHint"),
-                      hintFlat: t("viewerHintFlat"),
-                      stage: t("stageShown"),
-                      final: t("stageFinal"),
-                      finalHint: t("stageFinalHint"),
-                      backToFinal: t("stageBack"),
-                      busy: t("sceneBusy"),
-                      colors: t("showColors"),
-                    }}
+              <button
+                className="icon-button"
+                title={t("appearance")}
+                aria-label={t("appearance")}
+                onClick={() => changeTheme(currentTheme() === "dark" ? "light" : "dark")}
+              >
+                {currentTheme() === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              </button>
+              <MoreMenu
+                label={t("more")}
+                items={[
+                  { label: t("newGraph"), icon: <FilePlus size={15} />, onClick: newGraph },
+                  {
+                    label: t("open"),
+                    icon: <Upload size={15} />,
+                    shortcut: "⌘O",
+                    onClick: () => fileInput.current?.click(),
+                  },
+                  { label: t("save"), icon: <Download size={15} />, shortcut: "⌘S", onClick: save },
+                  {
+                    label: "Source code (AGPL-3.0)",
+                    icon: <Code2 size={15} />,
+                    onClick: () => window.open(SOURCE_URL, "_blank", "noopener"),
+                  },
+                ]}
+                footer={
+                  <>
+                    <div className="segmented small" role="radiogroup" aria-label={t("appearance")}>
+                      {(
+                        [
+                          ["light", <Sun size={13} key="i" />, t("themeLight")],
+                          ["dark", <Moon size={13} key="i" />, t("themeDark")],
+                          ["system", <Monitor size={13} key="i" />, t("themeSystem")],
+                        ] as const
+                      ).map(([choice, icon, label]) => (
+                        <button
+                          key={choice}
+                          role="radio"
+                          aria-checked={theme === choice}
+                          className={theme === choice ? "active" : ""}
+                          onClick={() => changeTheme(choice)}
+                        >
+                          {icon} {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="segmented small" role="radiogroup" aria-label={t("language")}>
+                      {(["de", "en", "fr"] as const).map((l) => (
+                        <button
+                          key={l}
+                          role="radio"
+                          aria-checked={lang === l}
+                          className={lang === l ? "active" : ""}
+                          onClick={() => {
+                            setLang(l);
+                            localStorage.setItem("ifcflow.lang", l);
+                          }}
+                        >
+                          {l.toUpperCase()}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                }
+              />
+              <div className="run-group">
+                <button
+                  className="button primary"
+                  onClick={runNow}
+                  disabled={specs.length === 0}
+                  title={t("run")}
+                >
+                  <Play size={14} fill="currentColor" /> {t("run")}
+                </button>
+                <label className="switch" title={t("autoRun")}>
+                  <input
+                    type="checkbox"
+                    checked={autoRun}
+                    onChange={(e) => setAutoRun(e.target.checked)}
                   />
-                </Suspense>
-              )
-            }
-            texts={{
-              editors: { nodes: t("editorNodes"), "3d": t("editor3d") },
-              cameras: {
-                persp: t("cameraPersp"),
-                top: t("viewTop"),
-                front: t("viewFront"),
-                side: t("viewSide"),
-              },
-              splitRight: t("splitRight"),
-              splitDown: t("splitDown"),
-              maximize: t("maximize"),
-              restore: t("restore"),
-              close: t("closeView"),
-            }}
-          />
-
-          {showInspector && (
-            <Inspector
-              page={inspectorPage}
-              onPage={setInspectorPage}
-              node={inspected}
-              picked={picked ? { ...picked, info: pickedInfo } : null}
-              pickCount={picks.length}
-              onUseSelection={useSelection}
-              onClosePicked={() => setPicked(null)}
-              selectedCount={selectedNodes.length}
-              result={inspected ? results[inspected.id] : undefined}
-              texts={{
-                info: t("info"),
-                files: t("files"),
-                tipsTitle: t("tipsTitle"),
-                tips: [t("tip1"), t("tip2"), t("tip3"), t("tip4"), t("tip5"), t("tip6")],
-                help: t("help"),
-                results: t("results"),
-                selected: t("selected"),
-                element: t("element"),
-                storey: t("storey"),
-                typeName: t("typeName"),
-                materials: t("materials"),
-                properties: t("properties"),
-                close: t("close"),
-                picked: t("pickedCount"),
-                useSelection: t("useSelection"),
-                addHint: t("pickAddHint"),
-                status: {
-                  ok: t("stOk"),
-                  error: t("stError"),
-                  skipped: t("stSkipped"),
-                  disabled: t("stDisabled"),
-                  idle: t("stIdle"),
-                },
+                  <span className="switch-track" aria-hidden />
+                  <span>{t("autoRun")}</span>
+                </label>
+              </div>
+              <button
+                className={`icon-button ${showInspector ? "active" : ""}`}
+                title={t("toggleInspector")}
+                aria-label={t("toggleInspector")}
+                onClick={() => toggleSidebar("inspector", !showInspector)}
+              >
+                <PanelRight size={18} />
+              </button>
+            </div>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".json"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) void openFile(file);
+                e.target.value = "";
               }}
-              labelOf={(node) => nodeLabel(node.data.spec, lang)}
-              descriptionOf={(node) => nodeDescription(node.data.spec, lang)}
-              portLabel={(name) => portLabel(name, lang)}
-              breadcrumb={(node) => categoryOf(node.data.spec)}
-              fileCount={files.length}
-              stageButton={
-                inspected &&
-                inspected.data.spec.outputs.some((p) =>
-                  ["ifc_file", "element", "geometry"].includes(p.type),
-                ) ? (
-                  <button
-                    className={`button stage-button ${viewNode === inspected.id ? "primary" : ""}`}
-                    onClick={() => {
-                      toggleViewNode(inspected.id);
-                      if (count3d(workspace) === 0) changeWorkspace(preset("split"));
-                    }}
-                  >
-                    <Eye size={14} />
-                    {viewNode === inspected.id ? t("stageBack") : t("stageHere")}
-                  </button>
-                ) : null
-              }
-              filesPanel={
-                <FilesPanel
-                  files={files}
-                  labels={{
-                    upload: t("upload"),
-                    download: t("download"),
-                    remove: t("remove"),
-                    dropHint: t("dropHint"),
-                  }}
-                  onUpload={(list) => void uploadFiles(list)}
-                  onDownload={(name) => void downloadWorkspaceFile(name)}
-                  onDelete={(name) => void deleteWorkspaceFile(name)}
-                />
-              }
             />
-          )}
+          </header>
+
+          <div className="workspace-row">
+            {showLibrary && (
+              <Library
+                specs={specs}
+                mode={mode}
+                labelOf={(spec) => nodeLabel(spec, lang)}
+                descriptionOf={(spec) => nodeDescription(spec, lang)}
+                branchName={branchName}
+                texts={{
+                  search: t("searchTools"),
+                  noResults: t("noResults"),
+                  reads: t("reads"),
+                  changes: t("changes"),
+                  loading: t("loadingTools"),
+                }}
+                onAdd={addNodeInView}
+              />
+            )}
+
+            <Workspace
+              layout={workspace}
+              maximized={maximized}
+              onChange={changeWorkspace}
+              onMaximize={setMaximized}
+              renderPane={(pane) =>
+                pane.editor === "nodes" ? (
+                  nodesCanvas
+                ) : (
+                  <Suspense fallback={<div className="viewer viewer-loading" />}>
+                    <Viewer3D
+                      camera={pane.camera}
+                      scene={scene}
+                      highlighted={highlight.elements}
+                      highlightedNodes={highlight.nodes}
+                      picked={picks}
+                      onPick={setPicked}
+                      stage={
+                        scene?.stage
+                          ? (() => {
+                              const node = nodes.find((n) => n.id === scene.stage);
+                              return node ? nodeLabel(node.data.spec, lang) : scene.stage;
+                            })()
+                          : null
+                      }
+                      onShowFinal={() => setViewNode(null)}
+                      busy={sceneBusy}
+                      coloring={coloring.map}
+                      focus={focus}
+                      legends={coloring.legends}
+                      texts={{
+                        fit: t("fit"),
+                        xray: t("xray"),
+                        edges: t("edges"),
+                        shapes: t("shapes"),
+                        empty: engine.scene ? t("viewerEmpty") : t("viewerServer"),
+                        lost: t("viewerLost"),
+                        hint: t("viewerHint"),
+                        hintFlat: t("viewerHintFlat"),
+                        stage: t("stageShown"),
+                        final: t("stageFinal"),
+                        finalHint: t("stageFinalHint"),
+                        backToFinal: t("stageBack"),
+                        busy: t("sceneBusy"),
+                        colors: t("showColors"),
+                      }}
+                    />
+                  </Suspense>
+                )
+              }
+              texts={{
+                editors: { nodes: t("editorNodes"), "3d": t("editor3d") },
+                cameras: {
+                  persp: t("cameraPersp"),
+                  top: t("viewTop"),
+                  front: t("viewFront"),
+                  side: t("viewSide"),
+                },
+                splitRight: t("splitRight"),
+                splitDown: t("splitDown"),
+                maximize: t("maximize"),
+                restore: t("restore"),
+                close: t("closeView"),
+              }}
+            />
+
+            {showInspector && (
+              <Inspector
+                page={inspectorPage}
+                onPage={setInspectorPage}
+                node={inspected}
+                picked={picked ? { ...picked, info: pickedInfo } : null}
+                pickCount={picks.length}
+                onUseSelection={useSelection}
+                onFrameSelection={frameSelection}
+                onClosePicked={() => setPicked(null)}
+                selectedCount={selectedNodes.length}
+                result={inspected ? results[inspected.id] : undefined}
+                texts={{
+                  info: t("info"),
+                  files: t("files"),
+                  tipsTitle: t("tipsTitle"),
+                  tips: [t("tip1"), t("tip2"), t("tip3"), t("tip4"), t("tip5"), t("tip6")],
+                  help: t("help"),
+                  results: t("results"),
+                  selected: t("selected"),
+                  element: t("element"),
+                  storey: t("storey"),
+                  typeName: t("typeName"),
+                  materials: t("materials"),
+                  properties: t("properties"),
+                  close: t("close"),
+                  picked: t("pickedCount"),
+                  useSelection: t("useSelection"),
+                  addHint: t("pickAddHint"),
+                  frameSelection: t("frameSelection"),
+                  status: {
+                    ok: t("stOk"),
+                    error: t("stError"),
+                    skipped: t("stSkipped"),
+                    disabled: t("stDisabled"),
+                    idle: t("stIdle"),
+                  },
+                }}
+                labelOf={(node) => nodeLabel(node.data.spec, lang)}
+                descriptionOf={(node) => nodeDescription(node.data.spec, lang)}
+                portLabel={(name) => portLabel(name, lang)}
+                breadcrumb={(node) => categoryOf(node.data.spec)}
+                fileCount={files.length}
+                stageButton={
+                  inspected &&
+                  inspected.data.spec.outputs.some((p) =>
+                    ["ifc_file", "element", "geometry"].includes(p.type),
+                  ) ? (
+                    <button
+                      className={`button stage-button ${viewNode === inspected.id ? "primary" : ""}`}
+                      onClick={() => {
+                        toggleViewNode(inspected.id);
+                        if (count3d(workspace) === 0) changeWorkspace(preset("split"));
+                      }}
+                    >
+                      <Eye size={14} />
+                      {viewNode === inspected.id ? t("stageBack") : t("stageHere")}
+                    </button>
+                  ) : null
+                }
+                filesPanel={
+                  <FilesPanel
+                    files={files}
+                    labels={{
+                      upload: t("upload"),
+                      download: t("download"),
+                      remove: t("remove"),
+                      dropHint: t("dropHint"),
+                    }}
+                    onUpload={(list) => void uploadFiles(list)}
+                    onDownload={(name) => void downloadWorkspaceFile(name)}
+                    onDelete={(name) => void deleteWorkspaceFile(name)}
+                  />
+                }
+              />
+            )}
+          </div>
+          {/* Suggestions for every file-path input of the nodes */}
+          <datalist id="ifcflow-files">
+            {fileNames.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
         </div>
-        {/* Suggestions for every file-path input of the nodes */}
-        <datalist id="ifcflow-files">
-          {fileNames.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
-      </div>
+      </FrameContext.Provider>
     </EditorContext.Provider>
   );
 }

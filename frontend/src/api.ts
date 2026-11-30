@@ -10,8 +10,25 @@ import type { FlowNodeData, GraphJson, NodeSpec } from "./types";
 export type FlowNode = Node<FlowNodeData, "ifc">;
 
 /** React Flow state -> graph JSON (for running and saving). */
-export function toGraphJson(nodes: FlowNode[], edges: Edge[]): GraphJson {
+export function toGraphJson(
+  nodes: FlowNode[],
+  edges: Edge[],
+  frames: NonNullable<GraphJson["frames"]> = [],
+): GraphJson {
   return {
+    ...(frames.length
+      ? {
+          frames: frames.map(({ id, title, color, x, y, width, height }) => ({
+            id,
+            title,
+            color,
+            x: Math.round(x),
+            y: Math.round(y),
+            width: Math.round(width),
+            height: Math.round(height),
+          })),
+        }
+      : {}),
     format_version: 1,
     nodes: nodes.map((n) => ({
       id: n.id,

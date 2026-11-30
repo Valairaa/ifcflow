@@ -43,6 +43,16 @@ export interface GraphJson {
     enabled: boolean;
   }[];
   edges: { source: string; source_port: string; target: string; target_port: string }[];
+  /** Frames around groups of nodes (editor only, the engine ignores them). */
+  frames?: {
+    id: string;
+    title: string;
+    color: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }[];
 }
 
 /** Result of one node after a run (from serialize.result_to_json). */

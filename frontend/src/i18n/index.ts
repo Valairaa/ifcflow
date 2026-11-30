@@ -7,6 +7,8 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  frameDefault: "Group",
+  frameSelection: "Frame around selection (Ctrl+G)",
   pickedCount: "selected in 3D",
   useSelection: "Use as selection",
   pickAddHint:
@@ -166,6 +168,8 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  frameDefault: "Gruppe",
+  frameSelection: "Rahmen um Auswahl (Ctrl+G)",
   pickedCount: "im 3D ausgewählt",
   useSelection: "Als Auswahl übernehmen",
   pickAddHint:
@@ -330,6 +334,8 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  frameDefault: "Groupe",
+  frameSelection: "Cadre autour de la sélection (Ctrl+G)",
   pickedCount: "choisis en 3D",
   useSelection: "Utiliser comme sélection",
   pickAddHint:

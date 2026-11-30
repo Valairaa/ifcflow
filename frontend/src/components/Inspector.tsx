@@ -35,6 +35,8 @@ interface Props {
   /** How many elements are picked in 3D, and "Use as selection" (-> node). */
   pickCount: number;
   onUseSelection: () => void;
+  /** Several nodes selected: put a frame around them. */
+  onFrameSelection: () => void;
   selectedCount: number;
   result: NodeResultJson | undefined;
   texts: {
@@ -55,6 +57,7 @@ interface Props {
     picked: string;
     useSelection: string;
     addHint: string;
+    frameSelection: string;
   };
   labelOf: (node: FlowNode) => string;
   descriptionOf: (node: FlowNode) => string;
@@ -116,9 +119,14 @@ function InfoPage(props: Props) {
           <Lightbulb size={16} /> {texts.tipsTitle}
         </h3>
         {props.selectedCount > 1 && (
-          <p className="muted">
-            {props.selectedCount} {texts.selected}
-          </p>
+          <div className="selection-bar">
+            <span>
+              <strong>{props.selectedCount}</strong> {texts.selected}
+            </span>
+            <button className="button primary" onClick={props.onFrameSelection}>
+              {texts.frameSelection}
+            </button>
+          </div>
         )}
         <ul>
           {texts.tips.map((tip) => (

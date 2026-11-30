@@ -58,6 +58,9 @@ class Graph:
     nodes: list[NodeInstance] = field(default_factory=list)
     edges: list[Edge] = field(default_factory=list)
     format_version: int = FORMAT_VERSION
+    # Frames drawn around groups of nodes in the editor (title, colour, box).
+    # Only for people reading the graph: the engine ignores them.
+    frames: list[dict[str, Any]] = field(default_factory=list)
 
     # --- Helpers --------------------------------------------------------------
 
@@ -76,11 +79,14 @@ class Graph:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to plain Python data (ready for ``json.dumps``)."""
-        return {
+        data: dict[str, Any] = {
             "format_version": self.format_version,
             "nodes": [asdict(n) for n in self.nodes],
             "edges": [asdict(e) for e in self.edges],
         }
+        if self.frames:
+            data["frames"] = self.frames
+        return data
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Graph:
@@ -96,7 +102,8 @@ class Graph:
             edges = [Edge(**e) for e in data.get("edges", [])]
         except TypeError as exc:
             raise ValueError(f"Invalid graph file: {exc}") from exc
-        return cls(nodes=nodes, edges=edges, format_version=FORMAT_VERSION)
+        frames = [f for f in data.get("frames", []) if isinstance(f, dict)]
+        return cls(nodes=nodes, edges=edges, format_version=FORMAT_VERSION, frames=frames)
 
     def save(self, path: str | Path) -> None:
         """Write the graph to a JSON file (sorted keys -> clean Git diffs)."""
