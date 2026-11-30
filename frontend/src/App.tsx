@@ -1567,6 +1567,10 @@ function Editor() {
                         busy: t("sceneBusy"),
                         colors: t("showColors"),
                         section: t("section"),
+                        measure: t("measure"),
+                        measureFirst: t("measureFirst"),
+                        measureSecond: t("measureSecond"),
+                        distance: t("distance"),
                         sectionPlan: t("sectionPlan"),
                       }}
                     />

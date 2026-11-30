@@ -451,7 +451,8 @@ export class SceneView {
   }
 
   /** The element under a screen point (client coordinates), or null. */
-  pick(clientX: number, clientY: number): Picked | null {
+  /** What is under a screen point (the part cut away by the section plane does not count). */
+  private hitAt(clientX: number, clientY: number, withShapes = false): THREE.Intersection | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const pointer = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -459,8 +460,81 @@ export class SceneView {
     );
     const ray = new THREE.Raycaster();
     ray.setFromCamera(pointer, this.camera);
-    const meshes = [...this.models.values()].map((m) => m.mesh);
-    const hit = ray.intersectObjects(meshes, false)[0];
+    const targets: THREE.Object3D[] = [...this.models.values()].map((m) => m.mesh);
+    if (withShapes && this.previews.visible)
+      targets.push(...this.previews.children.filter((c) => c instanceof THREE.Mesh));
+    const hits = ray.intersectObjects(targets, false);
+    return hits.find((h) => !this.sectionOn || this.section.distanceToPoint(h.point) >= 0) ?? null;
+  }
+
+  /**
+   * A point on a surface for measuring. Clicks near a corner snap to it
+   * (12 pixels), so lengths between corners are exact.
+   */
+  measurePoint(clientX: number, clientY: number): THREE.Vector3 | null {
+    const hit = this.hitAt(clientX, clientY, true);
+    if (!hit || !hit.face) return hit?.point.clone() ?? null;
+    const mesh = hit.object as THREE.Mesh;
+    const position = mesh.geometry.getAttribute("position");
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const toScreen = (p: THREE.Vector3) => {
+      const v = p.clone().project(this.camera);
+      return new THREE.Vector2(((v.x + 1) / 2) * rect.width, ((1 - v.y) / 2) * rect.height);
+    };
+    const clicked = toScreen(hit.point);
+    let best: THREE.Vector3 | null = null;
+    let bestDistance = 12;
+    for (const index of [hit.face.a, hit.face.b, hit.face.c]) {
+      const corner = new THREE.Vector3().fromBufferAttribute(position, index);
+      mesh.localToWorld(corner);
+      const distance = toScreen(corner).distanceTo(clicked);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = corner;
+      }
+    }
+    return best ?? hit.point.clone();
+  }
+
+  private measure = new THREE.Group();
+
+  /** Draw a measurement: dots at the points and a line between them. */
+  setMeasure(points: THREE.Vector3[]) {
+    for (const child of [...this.measure.children]) {
+      this.measure.remove(child);
+      if (child instanceof THREE.Points || child instanceof THREE.Line) {
+        child.geometry.dispose();
+        (child.material as THREE.Material).dispose();
+      }
+    }
+    if (!this.measure.parent) this.scene.add(this.measure);
+    if (points.length) {
+      const geometry = new THREE.BufferGeometry().setFromPoints(points);
+      const dots = new THREE.Points(
+        geometry,
+        new THREE.PointsMaterial({
+          color: 0xff9500,
+          size: 10,
+          sizeAttenuation: false,
+          depthTest: false,
+        }),
+      );
+      dots.renderOrder = 10;
+      this.measure.add(dots);
+      if (points.length > 1) {
+        const line = new THREE.Line(
+          geometry.clone(),
+          new THREE.LineBasicMaterial({ color: 0xff9500, depthTest: false }),
+        );
+        line.renderOrder = 10;
+        this.measure.add(line);
+      }
+    }
+    this.requestRender();
+  }
+
+  pick(clientX: number, clientY: number): Picked | null {
+    const hit = this.hitAt(clientX, clientY);
     if (!hit || hit.faceIndex == null) return null;
     const key = hit.object.userData.model as string;
     const entry = this.models.get(key)!;

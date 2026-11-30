@@ -21,6 +21,7 @@ import {
   LoaderCircle,
   Maximize,
   Palette,
+  Ruler,
   Scissors,
   ScanEye,
   Shapes,
@@ -31,6 +32,7 @@ import { useEffect, useRef, useState } from "react";
 import { onThemeChange, currentTheme } from "../theme";
 import type { Camera } from "../layout";
 import type { SceneData } from "../types";
+import { Vector3 } from "three";
 import { SceneView, type ColorMap, type Picked } from "../viewer/SceneView";
 
 interface Props {
@@ -74,6 +76,10 @@ interface Props {
     busy: string;
     colors: string;
     section: string;
+    measure: string;
+    measureFirst: string;
+    measureSecond: string;
+    distance: string;
     sectionPlan: string;
   };
 }
@@ -86,6 +92,9 @@ export default function Viewer3D(props: Props) {
   const [edges, setEdges] = useState(true);
   const [shapes, setShapes] = useState(true);
   const [colorsOn, setColorsOn] = useState(true);
+  // Measuring: clicks set points instead of picking elements
+  const [measuring, setMeasuring] = useState(false);
+  const [points, setPoints] = useState<{ x: number; y: number; z: number }[]>([]);
   // Section plane: axis (null = off) and where it cuts (0..1 through the model)
   const [section, setSection] = useState<{ axis: "x" | "y" | "z" | null; share: number }>({
     axis: null,
@@ -136,6 +145,19 @@ export default function Viewer3D(props: Props) {
   useEffect(() => view.current?.setXray(xray), [xray]);
   useEffect(() => view.current?.setEdges(edges), [edges]);
   useEffect(() => view.current?.setShapes(shapes), [shapes]);
+  useEffect(() => {
+    view.current?.setMeasure(points.map((p) => new Vector3(p.x, p.y, p.z)));
+  }, [points]);
+  useEffect(() => {
+    if (!measuring) return;
+    const stop = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setMeasuring(false);
+      setPoints([]);
+    };
+    window.addEventListener("keydown", stop);
+    return () => window.removeEventListener("keydown", stop);
+  }, [measuring]);
   useEffect(() => view.current?.setSection(section.axis, section.share), [section, scene]);
   useEffect(() => view.current?.setColoring(colorsOn ? coloring : new Map()), [coloring, colorsOn]);
 
@@ -148,9 +170,15 @@ export default function Viewer3D(props: Props) {
     const start = down.current;
     down.current = null;
     if (!start || Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) return;
+    if (measuring) {
+      const point = view.current?.measurePoint(e.clientX, e.clientY);
+      if (point) setPoints((current) => (current.length >= 2 ? [point] : [...current, point]));
+      return;
+    }
     onPick(view.current?.pick(e.clientX, e.clientY) ?? null, e.shiftKey || e.metaKey || e.ctrlKey);
   };
   const onDoubleClick = (e: React.MouseEvent) => {
+    if (measuring) return;
     const hit = view.current?.pick(e.clientX, e.clientY);
     if (hit) {
       onPick(hit);
@@ -216,6 +244,17 @@ export default function Viewer3D(props: Props) {
           <Grid2x2 size={16} />
         </button>
         <button
+          className={`icon-button ${measuring ? "active" : ""}`}
+          title={texts.measure}
+          aria-pressed={measuring}
+          onClick={() => {
+            setMeasuring(!measuring);
+            setPoints([]);
+          }}
+        >
+          <Ruler size={16} />
+        </button>
+        <button
           className={`icon-button ${section.axis ? "active" : ""}`}
           title={texts.section}
           aria-pressed={Boolean(section.axis)}
@@ -262,6 +301,30 @@ export default function Viewer3D(props: Props) {
               ))}
             </section>
           ))}
+        </div>
+      )}
+      {measuring && (
+        <div className="measure-panel" role="status">
+          {points.length === 2 ? (
+            <>
+              <strong>
+                {texts.distance}{" "}
+                {Math.hypot(
+                  points[1].x - points[0].x,
+                  points[1].y - points[0].y,
+                  points[1].z - points[0].z,
+                ).toFixed(3)}{" "}
+                m
+              </strong>
+              <span className="muted">
+                Δx {Math.abs(points[1].x - points[0].x).toFixed(3)} · Δy{" "}
+                {Math.abs(points[1].y - points[0].y).toFixed(3)} · Δz{" "}
+                {Math.abs(points[1].z - points[0].z).toFixed(3)}
+              </span>
+            </>
+          ) : (
+            <span>{points.length === 0 ? texts.measureFirst : texts.measureSecond}</span>
+          )}
         </div>
       )}
       {section.axis && !empty && (

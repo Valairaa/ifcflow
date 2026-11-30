@@ -7,6 +7,10 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  measure: "Measure",
+  measureFirst: "Click the first point (corners snap) · Esc ends",
+  measureSecond: "Click the second point",
+  distance: "Distance",
   section: "Section plane",
   sectionPlan: "Plan",
   frameDefault: "Group",
@@ -170,6 +174,10 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  measure: "Messen",
+  measureFirst: "Ersten Punkt anklicken (Ecken rasten ein) · Esc beendet",
+  measureSecond: "Zweiten Punkt anklicken",
+  distance: "Abstand",
   section: "Schnittebene",
   sectionPlan: "Grundriss",
   frameDefault: "Gruppe",
@@ -338,6 +346,10 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  measure: "Mesurer",
+  measureFirst: "Cliquez le premier point (les coins s'accrochent) · Échap termine",
+  measureSecond: "Cliquez le deuxième point",
+  distance: "Distance",
   section: "Plan de coupe",
   sectionPlan: "Plan",
   frameDefault: "Groupe",
