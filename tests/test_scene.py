@@ -96,3 +96,28 @@ def test_scene_shows_the_final_model_and_shapes(workspace):
     assert info["ifc_class"] == "IfcWall" and info["container"] == "EG"
     assert "Pset_WallCommon" in info["psets"]
     assert "error" in json.loads(web.element_info("nope", 1))
+
+
+def test_stage_shows_the_model_before_later_edits(workspace):
+    """The eye on a node: 3D shows the model as it was right after that node."""
+    nodes = [
+        {"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}},
+        {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
+        {"id": "del", "type": "ifc.remove_elements", "values": {}},
+    ]
+    edges = [
+        ("load", "file", "sel", "file"),
+        ("load", "file", "del", "file"),
+        ("sel", "elements", "del", "elements"),
+    ]
+    web.run(graph(nodes, edges))
+    final = web.scene()
+    assert not any(e["ifc_class"] == "IfcWall" for e in final["models"][0]["elements"])
+    assert final["stage"] is None
+
+    web.run(graph(nodes, edges), view_node="sel")
+    stage = web.scene()
+    assert stage["stage"] == "sel"
+    walls = [e for e in stage["models"][0]["elements"] if e["ifc_class"] == "IfcWall"]
+    assert len(walls) == 5  # still there at this stage
+    assert stage["models"][0]["version"] != final["models"][0]["version"]

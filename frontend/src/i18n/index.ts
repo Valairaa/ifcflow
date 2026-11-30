@@ -7,6 +7,13 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  stageHere: "Show this stage in 3D",
+  stageShown: "Stage after",
+  stageFinal: "Final state",
+  stageFinalHint: "Click the eye on a node to see the model at that stage of the work.",
+  stageBack: "Show the final state",
+  filesReady: "File written:",
+  filesReadyText: "Download it to keep it (it stays in this browser tab until then).",
   layoutFour: "Nodes and 4 views (top, 3D, front, side)",
   editorNodes: "Nodes",
   editor3d: "3D",
@@ -152,6 +159,14 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  stageHere: "Diesen Arbeitsstand im 3D zeigen",
+  stageShown: "Stand nach",
+  stageFinal: "Endstand",
+  stageFinalHint: "Klicke auf das Auge eines Nodes, um das Modell in diesem Arbeitsstand zu sehen.",
+  stageBack: "Endstand zeigen",
+  filesReady: "Datei geschrieben:",
+  filesReadyText:
+    "Lade sie herunter, um sie zu behalten (bis dahin bleibt sie in diesem Browser-Tab).",
   layoutFour: "Nodes und 4 Ansichten (oben, 3D, vorne, seitlich)",
   editorNodes: "Nodes",
   editor3d: "3D",
@@ -301,6 +316,13 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  stageHere: "Montrer cette étape en 3D",
+  stageShown: "État après",
+  stageFinal: "État final",
+  stageFinalHint: "Cliquez sur l'œil d'un nœud pour voir le modèle à cette étape.",
+  stageBack: "Afficher l'état final",
+  filesReady: "Fichier écrit :",
+  filesReadyText: "Téléchargez-le pour le garder (il reste dans cet onglet jusque-là).",
   layoutFour: "Nœuds et 4 vues (dessus, 3D, face, côté)",
   editorNodes: "Nœuds",
   editor3d: "3D",

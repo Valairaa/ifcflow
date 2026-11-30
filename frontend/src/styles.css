@@ -768,6 +768,10 @@ kbd {
 .value-table p {
   margin: 4px 8px;
 }
+.stage-button {
+  display: flex;
+  margin-top: 16px;
+}
 .link-button {
   display: inline-flex;
   gap: 6px;
@@ -976,6 +980,33 @@ kbd {
 .cached {
   color: var(--tertiary);
 }
+.eye-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--tertiary);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.flow-node:hover .eye-button,
+.flow-node.selected .eye-button,
+.eye-button.on {
+  opacity: 1;
+}
+.eye-button:hover {
+  color: var(--label);
+  background: var(--hover);
+}
+.eye-button.on {
+  color: #fff;
+  background: var(--accent);
+}
 .status-dot {
   flex: none;
   width: 8px;
@@ -1117,6 +1148,26 @@ kbd {
     monospace;
   background: var(--fill);
   border-radius: var(--radius-sm);
+}
+.download-button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  margin: 6px 12px 2px;
+  padding: 4px 10px;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--accent);
+  border: none;
+  border-radius: 8px;
+}
+.download-button:hover {
+  filter: brightness(1.08);
 }
 .more-inputs {
   display: block;
@@ -1562,6 +1613,45 @@ kbd {
 .viewer:hover .viewer-toolbar,
 .viewer-toolbar:focus-within {
   opacity: 1;
+}
+.stage-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  max-width: calc(100% - 200px);
+  height: 28px;
+  padding: 0 10px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--secondary);
+  white-space: nowrap;
+  background: var(--glass);
+  border: 0.5px solid var(--separator);
+  border-radius: 14px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.stage-badge span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-badge.on {
+  padding-right: 3px;
+  color: #fff;
+  background: var(--accent);
+  border-color: transparent;
+}
+.stage-badge.on .icon-button {
+  width: 22px;
+  height: 22px;
+  color: #fff;
+}
+.stage-badge.on .icon-button:hover {
+  background: rgb(255 255 255 / 20%);
 }
 .viewer-message {
   position: absolute;

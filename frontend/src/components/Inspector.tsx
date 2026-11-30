@@ -55,6 +55,8 @@ interface Props {
   portLabel: (name: string) => string;
   breadcrumb: (node: FlowNode) => string;
   filesPanel: ReactNode;
+  /** Button "show this stage in 3D" for the selected node (or null). */
+  stageButton: ReactNode;
   fileCount: number;
 }
 
@@ -157,6 +159,8 @@ function InfoPage(props: Props) {
           </dl>
         </>
       )}
+
+      {props.stageButton}
 
       {spec.docs_url && (
         <a className="link-button" href={spec.docs_url} target="_blank" rel="noopener">

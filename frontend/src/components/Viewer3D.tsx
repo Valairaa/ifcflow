@@ -14,7 +14,7 @@
 // The elements of the selected node are shown in blue, the rest of the model
 // becomes see-through. The picked element is orange; its details appear in
 // the info panel. three.js is only loaded when this view is opened.
-import { Box, Grid2x2, Maximize, ScanEye, Shapes, View } from "lucide-react";
+import { Box, Eye, Grid2x2, Maximize, ScanEye, Shapes, View, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { onThemeChange, currentTheme } from "../theme";
 import type { Camera } from "../layout";
@@ -30,6 +30,9 @@ interface Props {
   highlightedNodes: Set<string>;
   picked: Picked | null;
   onPick: (picked: Picked | null) => void;
+  /** Name of the node whose stage is shown, or null = the final state. */
+  stage: string | null;
+  onShowFinal: () => void;
   texts: {
     fit: string;
     xray: string;
@@ -39,6 +42,10 @@ interface Props {
     lost: string;
     hint: string;
     hintFlat: string;
+    stage: string;
+    final: string;
+    finalHint: string;
+    backToFinal: string;
   };
 }
 
@@ -115,6 +122,31 @@ export default function Viewer3D(props: Props) {
         onDoubleClick={onDoubleClick}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {!lost && !empty && (
+        <div
+          className={`stage-badge ${props.stage ? "on" : ""}`}
+          title={props.stage ? "" : texts.finalHint}
+        >
+          <Eye size={13} />
+          {props.stage ? (
+            <>
+              <span title={`${texts.stage}: ${props.stage}`}>
+                {texts.stage}: <strong>{props.stage}</strong>
+              </span>
+              <button
+                className="icon-button"
+                title={texts.backToFinal}
+                aria-label={texts.backToFinal}
+                onClick={props.onShowFinal}
+              >
+                <X size={13} />
+              </button>
+            </>
+          ) : (
+            <span>{texts.final}</span>
+          )}
+        </div>
+      )}
       <div className="viewer-toolbar">
         <button className="icon-button" title={texts.fit} onClick={() => view.current?.fit()}>
           <Maximize size={16} />

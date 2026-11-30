@@ -14,10 +14,10 @@
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { FolderOpen, Zap } from "lucide-react";
+import { Download, Eye, FolderOpen, Zap } from "lucide-react";
 import { memo, useRef, useState } from "react";
 import type { FlowNode } from "../api";
-import type { PortSpec } from "../types";
+import type { NodeResultJson, PortSpec } from "../types";
 import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
 import { IconTile, nodeIcon } from "../icons";
 import { groupOf } from "../library";
@@ -26,7 +26,13 @@ import { useEditor } from "./EditorContext";
 import ValueView from "./ValueView";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
-  const { setValue, connectedInputs, results, lang, mode } = useEditor();
+  const { setValue, connectedInputs, results, lang, mode, downloadFile, viewNode, toggleViewNode } =
+    useEditor();
+  // Nodes with a model, elements or shapes can be shown in 3D at their stage.
+  const canShow3d = data.spec.outputs.some((p) =>
+    ["ifc_file", "element", "geometry"].includes(p.type),
+  );
+  const shown3d = viewNode === id;
   const [showAll, setShowAll] = useState(false);
   const { spec, values, enabled } = data;
   const result = results[id];
@@ -47,6 +53,22 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
           <Zap className="cached" size={12} aria-label="from cache">
             <title>from cache</title>
           </Zap>
+        )}
+        {canShow3d && (
+          <button
+            className={`eye-button nodrag ${shown3d ? "on" : ""}`}
+            title={
+              lang === "de"
+                ? "3D: diesen Arbeitsstand zeigen"
+                : lang === "fr"
+                  ? "3D : montrer cette étape"
+                  : "3D: show this stage of the work"
+            }
+            aria-pressed={shown3d}
+            onClick={() => toggleViewNode(id)}
+          >
+            <Eye size={13} />
+          </button>
         )}
         <span className="status-dot" title={status} />
       </div>
@@ -96,6 +118,17 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
           </div>
         ))}
 
+        {writtenFiles(spec, result).map((name) => (
+          <button
+            key={name}
+            className="download-button nodrag"
+            title={name}
+            onClick={() => downloadFile(name)}
+          >
+            <Download size={13} /> {name}
+          </button>
+        ))}
+
         {isPanel && result?.status === "ok" && (
           <div className="panel nowheel nodrag">
             <ValueView value={result.outputs.data} />
@@ -110,6 +143,17 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       )}
     </div>
   );
+}
+
+/** Files a writer node (Save IFC, Write Table, ...) has written in its last run. */
+function writtenFiles(
+  spec: FlowNode["data"]["spec"],
+  result: NodeResultJson | undefined,
+): string[] {
+  if (result?.status !== "ok" || !spec.inputs.some((p) => p.widget === "output_file")) return [];
+  const path = result.outputs.path;
+  const names = Array.isArray(path) ? path : [path];
+  return [...new Set(names.filter((n): n is string => typeof n === "string" && n !== ""))];
 }
 
 /**

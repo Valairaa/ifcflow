@@ -98,6 +98,8 @@ export interface ScenePreview {
 export interface SceneData {
   models: SceneModel[];
   previews: ScenePreview[];
+  /** Node whose stage of the work is shown; null/undefined = the final state. */
+  stage?: string | null;
 }
 
 /** Details of an element picked in the 3D view (web.element_info). */

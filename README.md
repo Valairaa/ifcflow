@@ -24,7 +24,8 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   results as lists and tables. Light and dark mode follow the system
 - **3D views next to the nodes** (like Blender's areas and Rhino's
   viewports): split, close and maximise views, Perspective / Top / Front /
-  Side (parallel), presets such as "Nodes + 4 views". The elements of the selected node light up, a click on
+  Side (parallel), presets such as "Nodes + 4 views". The eye on a node
+  shows the model at that stage of the work (e.g. before elements are deleted). The elements of the selected node light up, a click on
   an element shows its storey, type, materials and property sets. Fast for
   big models (one draw call per model, draws only when something changes)
 - **For beginners and professionals**: a *Simple* mode with the basic tools

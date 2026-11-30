@@ -19,6 +19,11 @@ export interface EditorContextValue {
   files: string[];
   /** Put a file chosen in a node's 📂 dialog into the workspace; returns its name. */
   pickFile: (file: File) => Promise<string>;
+  /** Let the browser save a workspace file (e.g. what "Save IFC" wrote). */
+  downloadFile: (name: string) => void;
+  /** Node whose stage of the work the 3D view shows (the "eye"), or null = final state. */
+  viewNode: string | null;
+  toggleViewNode: (nodeId: string) => void;
   /** UI language, used for node and port names. */
   lang: Language;
   /** "simple" (beginner) or "pro" (all tools, all options). */
@@ -31,6 +36,9 @@ export const EditorContext = createContext<EditorContextValue>({
   results: {},
   files: [],
   pickFile: async (file) => file.name,
+  downloadFile: () => undefined,
+  viewNode: null,
+  toggleViewNode: () => undefined,
   lang: "en",
   mode: "simple",
 });

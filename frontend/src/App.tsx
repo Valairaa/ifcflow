@@ -54,6 +54,9 @@ import {
   ShieldAlert,
   Lock,
   Monitor,
+  FileCheck,
+  Eye,
+  X,
   Box,
   Columns2,
   LayoutGrid,
@@ -203,9 +206,17 @@ function Editor() {
   const remember = useCallback(() => pushHistory(current.current), [pushHistory]);
 
   // --- Workspace files ------------------------------------------------------------
-  const refreshFiles = useCallback(async () => {
+  const [readyFiles, setReadyFiles] = useState<string[]>([]);
+  const knownFiles = useRef(new Map<string, number>());
+  /** fromRun: files that are new or changed after a run get a "ready to download" notice. */
+  const refreshFiles = useCallback(async (fromRun = false) => {
     try {
       const list = await engine.listFiles();
+      const before = knownFiles.current;
+      const changed = list.filter((f) => before.get(f.name) !== f.size).map((f) => f.name);
+      knownFiles.current = new Map(list.map((f) => [f.name, f.size]));
+      if (fromRun && changed.length > 0)
+        setReadyFiles((shown) => [...new Set([...shown, ...changed])]);
       setFiles(list);
       notifyHost({ type: "ifcflow:files-changed", files: list });
     } catch {
@@ -229,11 +240,22 @@ function Editor() {
   }, [refreshFiles]);
 
   // --- Running ------------------------------------------------------------------
+  // The "eye": which stage of the work the 3D view shows (null = the final state).
+  const [viewNode, setViewNode] = useState<string | null>(null);
+  const viewNodeRef = useRef(viewNode);
+  viewNodeRef.current = viewNode;
+  const toggleViewNode = useCallback(
+    (nodeId: string) => setViewNode((current) => (current === nodeId ? null : nodeId)),
+    [],
+  );
   const runNow = useCallback(async () => {
     const id = ++runCounter.current;
     setRunning(true);
     try {
-      const res = await engine.run(toGraphJson(current.current.nodes, current.current.edges));
+      const res = await engine.run(
+        toGraphJson(current.current.nodes, current.current.edges),
+        viewNodeRef.current,
+      );
       if (id === runCounter.current) {
         setResults(res);
         notifyHost({ type: "ifcflow:run-finished", results: res });
@@ -243,7 +265,7 @@ function Editor() {
       if (id === runCounter.current) setMessage(err instanceof Error ? err.message : String(err));
     } finally {
       if (id === runCounter.current) setRunning(false);
-      void refreshFiles(); // export nodes may have written new files
+      void refreshFiles(true); // export nodes may have written new files
     }
   }, [refreshFiles]);
 
@@ -262,7 +284,7 @@ function Editor() {
           .filter((m): m is SceneModel => Boolean(m));
         const used = new Set(models.map((m) => m.version));
         for (const version of cache.keys()) if (!used.has(version)) cache.delete(version);
-        setScene({ models, previews: data.previews });
+        setScene({ models, previews: data.previews, stage: data.stage ?? null });
       })
       .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
     return () => {
@@ -289,9 +311,14 @@ function Editor() {
       JSON.stringify([
         nodes.map((n) => [n.id, n.data.spec.type_id, n.data.values, n.data.enabled]),
         edges.map((e) => e.id),
+        viewNode,
       ]),
-    [nodes, edges],
+    [nodes, edges, viewNode],
   );
+  // The shown node was deleted: back to the final state.
+  useEffect(() => {
+    if (viewNode && !nodes.some((n) => n.id === viewNode)) setViewNode(null);
+  }, [nodes, viewNode]);
   useEffect(() => {
     if (!autoRun || specs.length === 0) return;
     const timer = setTimeout(runNow, AUTO_RUN_DELAY_MS);
@@ -792,9 +819,45 @@ function Editor() {
     },
     [refreshFiles, runNow],
   );
+  const downloadNamed = useCallback(async (name: string) => {
+    try {
+      downloadFile(name, await engine.readFile(name));
+      setReadyFiles((shown) => shown.filter((n) => n !== name));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : String(err));
+    }
+  }, []);
+  // The notice disappears by itself after a while.
+  useEffect(() => {
+    if (readyFiles.length === 0) return;
+    const timer = window.setTimeout(() => setReadyFiles([]), 12000);
+    return () => window.clearTimeout(timer);
+  }, [readyFiles]);
   const context = useMemo(
-    () => ({ setValue, connectedInputs, results, files: fileNames, pickFile, lang, mode }),
-    [setValue, connectedInputs, results, fileNames, pickFile, lang, mode],
+    () => ({
+      setValue,
+      connectedInputs,
+      results,
+      files: fileNames,
+      pickFile,
+      downloadFile: (name: string) => void downloadNamed(name),
+      viewNode,
+      toggleViewNode,
+      lang,
+      mode,
+    }),
+    [
+      setValue,
+      connectedInputs,
+      results,
+      fileNames,
+      pickFile,
+      downloadNamed,
+      viewNode,
+      toggleViewNode,
+      lang,
+      mode,
+    ],
   );
 
   // --- Names shown in the library, the search and the info panel ----------------------------
@@ -883,6 +946,31 @@ function Editor() {
       </ReactFlow>
 
       <div className="toasts">
+        {readyFiles.length > 0 && (
+          <div className="toast" role="status">
+            <FileCheck size={16} />
+            <span>
+              <strong>{t("filesReady")}</strong> {t("filesReadyText")}
+            </span>
+            {readyFiles.slice(0, 3).map((name) => (
+              <button
+                key={name}
+                className="button primary"
+                onClick={() => void downloadNamed(name)}
+              >
+                <Download size={14} /> {name}
+              </button>
+            ))}
+            <button
+              className="icon-button"
+              aria-label={t("close")}
+              title={t("close")}
+              onClick={() => setReadyFiles([])}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        )}
         {blockedNodes.length > 0 && (
           <div className="toast" role="status">
             <Lock size={16} />
@@ -1186,6 +1274,15 @@ function Editor() {
                     highlightedNodes={highlight.nodes}
                     picked={picked}
                     onPick={setPicked}
+                    stage={
+                      scene?.stage
+                        ? (() => {
+                            const node = nodes.find((n) => n.id === scene.stage);
+                            return node ? nodeLabel(node.data.spec, lang) : scene.stage;
+                          })()
+                        : null
+                    }
+                    onShowFinal={() => setViewNode(null)}
                     texts={{
                       fit: t("fit"),
                       xray: t("xray"),
@@ -1195,6 +1292,10 @@ function Editor() {
                       lost: t("viewerLost"),
                       hint: t("viewerHint"),
                       hintFlat: t("viewerHintFlat"),
+                      stage: t("stageShown"),
+                      final: t("stageFinal"),
+                      finalHint: t("stageFinalHint"),
+                      backToFinal: t("stageBack"),
                     }}
                   />
                 </Suspense>
@@ -1252,6 +1353,23 @@ function Editor() {
               portLabel={(name) => portLabel(name, lang)}
               breadcrumb={(node) => categoryOf(node.data.spec)}
               fileCount={files.length}
+              stageButton={
+                inspected &&
+                inspected.data.spec.outputs.some((p) =>
+                  ["ifc_file", "element", "geometry"].includes(p.type),
+                ) ? (
+                  <button
+                    className={`button stage-button ${viewNode === inspected.id ? "primary" : ""}`}
+                    onClick={() => {
+                      toggleViewNode(inspected.id);
+                      if (count3d(workspace) === 0) changeWorkspace(preset("split"));
+                    }}
+                  >
+                    <Eye size={14} />
+                    {viewNode === inspected.id ? t("stageBack") : t("stageHere")}
+                  </button>
+                ) : null
+              }
               filesPanel={
                 <FilesPanel
                   files={files}

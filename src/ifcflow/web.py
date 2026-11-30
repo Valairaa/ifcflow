@@ -33,6 +33,9 @@ _engine: Engine | None = None
 _scene_cache = SceneCache()
 _outputs: dict[str, NodeOutputs] = {}
 _model_inputs: dict[str, list[str]] = {}
+# "Show this stage in 3D": the models as they were right after one node.
+_snapshot_cache = SceneCache()
+_snapshot: dict[str, Any] = {"node": None, "models": []}
 
 
 def init(allow_scripts: bool = True) -> str:
@@ -51,26 +54,37 @@ def init(allow_scripts: bool = True) -> str:
     return json.dumps(specs)
 
 
-def run(graph_json: str) -> str:
-    """Run a graph given as JSON text. Returns ``{"results": ...}`` or ``{"error": ...}``."""
+def run(graph_json: str, view_node: str | None = None) -> str:
+    """Run a graph given as JSON text. Returns ``{"results": ...}`` or ``{"error": ...}``.
+
+    ``view_node``: the 3D view shows the models as they are right after this
+    node (a stage of the work), not the final state. They are tessellated at
+    that moment, before later nodes change the model.
+    """
     if _engine is None:
         init()
     assert _engine is not None
     try:
         graph = Graph.from_dict(json.loads(graph_json))
         outputs: dict[str, NodeOutputs] = {}
+        snapshot: dict[str, Any] = {"node": None, "models": []}
 
         def remember(node_id: str, result: Any) -> None:
             found = NodeOutputs()
             for value in result.outputs.values():
                 collect(value, found)
             outputs[node_id] = found
+            if node_id == view_node:
+                snapshot["node"] = node_id
+                snapshot["models"] = [_snapshot_cache.model(f) for f in found.files]
 
         results = run_to_json(_engine, graph, on_result=remember)
     except (GraphError, KeyError, ValueError) as exc:
         return json.dumps({"error": str(exc)})
     _outputs.clear()
     _outputs.update(outputs)
+    _snapshot.update(snapshot)
+    _snapshot_cache.forget_except({m.key for m in snapshot["models"]})
     _model_inputs.clear()
     _model_inputs.update(_model_wires(graph))
     return json.dumps({"results": results}, default=str)
@@ -98,21 +112,28 @@ def scene(known: list[str] | None = None) -> dict[str, Any]:
     passes them to the browser as typed arrays.
     """
     known_set = set(known or [])
+    stage = _snapshot["node"]
+    if stage is not None:  # a stage of the work, see run(view_node=...)
+        meshes, prefix = _snapshot["models"], f"stage-{stage}"
+    else:
+        meshes = [_scene_cache.model(f) for f in final_models(_outputs, _model_inputs)]
+        prefix = "final"
+        _scene_cache.forget_except({m.key for m in meshes})
     models = []
-    for file in final_models(_outputs, _model_inputs):
-        mesh = _scene_cache.model(file)
-        version = f"{mesh.key}:{len(mesh.elements)}:{len(mesh.indices)}"
+    for mesh in meshes:
+        # the stage is part of the version: the same model looks different at each stage
+        version = f"{prefix}:{mesh.key}:{len(mesh.elements)}:{len(mesh.indices)}"
         if version in known_set:
             models.append({"key": mesh.key, "version": version, "unchanged": True})
         else:
             models.append({**mesh.to_dict(), "version": version})
-    _scene_cache.forget_except({m["key"] for m in models})
+    shown = [stage] if stage is not None else list(_outputs)
     previews = [
         {"node": node_id, **preview_mesh(mesh)}
-        for node_id, found in _outputs.items()
-        for mesh in found.meshes
+        for node_id in shown
+        for mesh in _outputs.get(node_id, NodeOutputs()).meshes
     ]
-    return {"models": models, "previews": previews}
+    return {"models": models, "previews": previews, "stage": stage}
 
 
 def element_info(model: str, element_id: int) -> str:

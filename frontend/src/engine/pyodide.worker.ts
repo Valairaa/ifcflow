@@ -25,7 +25,7 @@ export type WorkerRequest =
       ifcopenshellWheel: string;
       allowScripts: boolean;
     }
-  | { id: number; type: "run"; graph: string }
+  | { id: number; type: "run"; graph: string; viewNode: string | null }
   | { id: number; type: "writeFile"; name: string; data: Uint8Array }
   | { id: number; type: "readFile"; name: string }
   | { id: number; type: "deleteFile"; name: string }
@@ -84,6 +84,7 @@ async function init(
 import os
 os.chdir("${WORKSPACE}")
 os.environ["IFCFLOW_WORKSPACE"] = "${WORKSPACE}"
+os.environ["IFCFLOW_FLAT_WORKSPACE"] = "1"  # file names only: everything lands in the workspace
 import ifcflow.web
 ifcflow.web.init(allow_scripts=${allowScripts ? "True" : "False"})
 `) as string;
@@ -110,7 +111,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case "run": {
       const py = requirePyodide();
       const run = py.pyimport("ifcflow.web").run;
-      return JSON.parse(run(request.graph) as string);
+      return JSON.parse(run(request.graph, request.viewNode) as string);
     }
     case "writeFile":
       requirePyodide().FS.writeFile(workspacePath(request.name), request.data);

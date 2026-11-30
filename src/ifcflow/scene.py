@@ -223,6 +223,12 @@ def collect(value: Any, found: NodeOutputs, depth: int = 0) -> None:
     if isinstance(value, ifcopenshell.file):
         if not any(f is value for f in found.files):
             found.files.append(value)
+    elif isinstance(value, ifcopenshell.entity_instance):
+        # an element output shows its model (e.g. "Select Elements")
+        try:
+            collect(value.file, found, depth)
+        except Exception:  # entity without a file (e.g. a scratch shape)
+            pass
     elif isinstance(value, Mesh):
         found.meshes.append(value)
     elif isinstance(value, Vector):

@@ -14,7 +14,7 @@ Nodes accept relative paths like ``"model.ifc"``; they are resolved here.
 from __future__ import annotations
 
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 
 def workspace_dir() -> Path:
@@ -23,7 +23,16 @@ def workspace_dir() -> Path:
 
 
 def resolve(path: str | os.PathLike[str]) -> Path:
-    """Turn a path from a node input into a full path (relative = inside the workspace)."""
+    """Turn a path from a node input into a full path (relative = inside the workspace).
+
+    In the browser (``IFCFLOW_FLAT_WORKSPACE=1``, set by the web worker) only the
+    file name counts: "C:\\Projekt\\model.ifc" or "out/model.ifc" become
+    "model.ifc" in the workspace. Otherwise such a file would be written
+    somewhere in the browser's memory where the editor can't offer it for
+    download.
+    """
+    if os.environ.get("IFCFLOW_FLAT_WORKSPACE") == "1":
+        return workspace_dir() / safe_name(PureWindowsPath(str(path)).name)
     candidate = Path(path).expanduser()
     return candidate if candidate.is_absolute() else workspace_dir() / candidate
 

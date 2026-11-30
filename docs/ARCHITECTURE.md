@@ -94,6 +94,21 @@ All 3D views share the model buffers the editor keeps (one request to Python).
 
 three.js is loaded only when the 3D view is shown (separate chunk).
 
+**Stage of the work ("eye" on a node).** Normally the 3D views show the final
+state. With the eye on a node, `web.run(graph, view_node)` tessellates the
+models of that node's outputs right after it ran (before later nodes edit or
+delete anything), and `web.scene` returns this snapshot instead. The stage is
+part of the model version, so the browser never mixes up the two states.
+
+## Downloading results
+
+Writer nodes (Save IFC, Write Table, Write JSON) write into the workspace.
+In the browser that is memory of this tab, so the editor offers the file
+three ways: a download button on the node, a notice after the run, and the
+Files page of the info panel. In the browser only the file name of a path
+counts (`IFCFLOW_FLAT_WORKSPACE=1`), so "C:\\x\\model.ifc" still lands in the
+workspace.
+
 ## Files and the workspace
 
 Input files (IFC, Excel, CSV, JSON, PDF, ...) are uploaded into the

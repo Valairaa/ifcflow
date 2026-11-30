@@ -18,7 +18,8 @@ export interface WorkspaceFile {
 
 export interface EngineClient {
   listNodes(): Promise<NodeSpec[]>;
-  run(graph: GraphJson): Promise<Record<string, NodeResultJson>>;
+  /** viewNode: the 3D view shows the models as they are right after this node. */
+  run(graph: GraphJson, viewNode?: string | null): Promise<Record<string, NodeResultJson>>;
   writeFile(name: string, data: Uint8Array): Promise<void>;
   readFile(name: string): Promise<Uint8Array>;
   deleteFile(name: string): Promise<void>;
@@ -115,9 +116,13 @@ export class BrowserEngine implements EngineClient {
     return this.ready;
   }
 
-  async run(graph: GraphJson) {
+  async run(graph: GraphJson, viewNode: string | null = null) {
     await this.ready;
-    const answer = (await this.call({ type: "run", graph: JSON.stringify(graph) })) as {
+    const answer = (await this.call({
+      type: "run",
+      graph: JSON.stringify(graph),
+      viewNode,
+    })) as {
       results?: Record<string, NodeResultJson>;
       error?: string;
     };
