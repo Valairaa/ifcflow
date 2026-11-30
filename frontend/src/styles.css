@@ -1849,6 +1849,24 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.highlight-badge {
+  position: absolute;
+  top: 46px;
+  left: 10px;
+  z-index: 2;
+  max-width: calc(100% - 200px);
+  padding: 4px 10px;
+  overflow: hidden;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--label);
+  background: color-mix(in srgb, #5aa9ff 22%, var(--glass));
+  border: 0.5px solid color-mix(in srgb, #5aa9ff 50%, transparent);
+  border-radius: 14px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
 .measure-panel {
   position: absolute;
   top: 56px;

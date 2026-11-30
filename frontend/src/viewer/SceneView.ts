@@ -379,6 +379,16 @@ export class SceneView {
     if (zoom && [...elements.values()].some((ids) => ids.size > 0)) this.fit(true);
   }
 
+  /** How many of these elements the view shows (have a shape in a model). */
+  countVisible(elements: Map<string, Set<number>>): number {
+    let count = 0;
+    for (const [key, ids] of elements) {
+      const entry = this.models.get(key);
+      if (entry) for (const id of ids) if (entry.idToIndex.has(id)) count++;
+    }
+    return count;
+  }
+
   /** Element ids by GlobalId (to find the elements of a table row). */
   findGlobalIds(globalIds: string[]): Map<string, Set<number>> {
     const wanted = new Set(globalIds);

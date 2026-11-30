@@ -1133,29 +1133,54 @@ function Editor() {
   }, [nodes, results, lang]);
   const selectedNodes = nodes.filter((n) => n.selected);
   const selectedKey = selectedNodes.map((n) => n.id).join(",");
-  // Elements in the outputs of the selected nodes -> blue in the 3D view.
+  /**
+   * The elements a selected node is about -> blue in the 3D view:
+   *   1. elements it puts out (not "rest" / "removed" of a filter),
+   *   2. otherwise the elements that come IN (Set Property, Color by Property, ...),
+   *   3. and GlobalIds in table rows (Elements to Table, a pasted Excel list, ...).
+   * The 3D view uses the first of these that is visible in the model (see Viewer3D).
+   */
   const highlight = useMemo(() => {
-    const elements = new Map<string, Set<number>>();
-    const visit = (value: unknown, depth: number) => {
+    const ids = selectedKey ? selectedKey.split(",") : [];
+    const outputs = new Map<string, Set<number>>();
+    const inputs = new Map<string, Set<number>>();
+    const globalIds = new Set<string>();
+    const visit = (value: unknown, into: Map<string, Set<number>>, depth = 0) => {
       if (depth > 8 || !value || typeof value !== "object") return;
-      if (Array.isArray(value)) return value.forEach((v) => visit(v, depth + 1));
+      if (Array.isArray(value)) return value.forEach((v) => visit(v, into, depth + 1));
       const record = value as Record<string, unknown>;
       if (record.kind === "element" && typeof record.model === "string") {
-        if (!elements.has(record.model)) elements.set(record.model, new Set());
-        elements.get(record.model)!.add(Number(record.id));
-      } else Object.values(record).forEach((v) => visit(v, depth + 1));
-    };
-    const ids = selectedKey ? selectedKey.split(",") : [];
-    // Only the FIRST output with elements (e.g. "kept", not "rest" of Filter Elements).
-    for (const id of ids) {
-      for (const value of Object.values(results[id]?.outputs ?? {})) {
-        const before = [...elements.values()].reduce((n, set) => n + set.size, 0);
-        visit(value, 0);
-        if ([...elements.values()].reduce((n, set) => n + set.size, 0) > before) break;
+        if (!into.has(record.model)) into.set(record.model, new Set());
+        into.get(record.model)!.add(Number(record.id));
+        return;
       }
+      if (record.kind) return; // a model, a colouring, a vector, ...
+      for (const [key, v] of Object.entries(record)) {
+        if (typeof v === "string" && /globalid$/i.test(key.replace(/\s/g, ""))) globalIds.add(v);
+        else visit(v, into, depth + 1);
+      }
+    };
+    const NOT_AFFECTED = /^(rest|removed|missing|unmatched_rows)$/;
+    for (const id of ids) {
+      for (const [port, value] of Object.entries(results[id]?.outputs ?? {}))
+        if (!NOT_AFFECTED.test(port)) visit(value, outputs);
+      for (const edge of edges)
+        if (edge.target === id && edge.sourceHandle)
+          visit(results[edge.source]?.outputs[edge.sourceHandle], inputs);
     }
-    return { elements, nodes: new Set(ids) };
-  }, [selectedKey, results]);
+    const names = ids
+      .map((id) => nodes.find((n) => n.id === id))
+      .filter((n): n is FlowNode => Boolean(n))
+      .map((n) => nodeLabel(n.data.spec, lang));
+    return {
+      elements: outputs,
+      fallback: inputs,
+      globalIds: [...globalIds],
+      nodes: new Set(ids),
+      label: names.length > 2 ? `${names.length} Nodes` : names.join(", "),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedKey, results, edges, lang]);
   // Vectors of the selected nodes -> arrows in 3D
   const vectors = useMemo(
     () =>
@@ -1549,6 +1574,9 @@ function Editor() {
                       scene={scene}
                       highlighted={highlight.elements}
                       highlightedNodes={highlight.nodes}
+                      highlightFallback={highlight.fallback}
+                      highlightGlobalIds={highlight.globalIds}
+                      highlightLabel={highlight.label}
                       picked={picks}
                       onPick={setPicked}
                       stage={
@@ -1581,6 +1609,7 @@ function Editor() {
                         busy: t("sceneBusy"),
                         colors: t("showColors"),
                         section: t("section"),
+                        highlighted: t("highlighted"),
                         measure: t("measure"),
                         measureFirst: t("measureFirst"),
                         measureSecond: t("measureSecond"),

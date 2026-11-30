@@ -43,6 +43,11 @@ interface Props {
   /** Element ids of the selected nodes, by model key. */
   highlighted: Map<string, Set<number>>;
   highlightedNodes: Set<string>;
+  /** Used when the outputs have no visible elements: the elements going in, then GlobalIds. */
+  highlightFallback: Map<string, Set<number>>;
+  highlightGlobalIds: string[];
+  /** Name(s) of the selected node(s), shown with the count. */
+  highlightLabel: string;
   /** Elements picked in 3D (orange). */
   picked: Picked[];
   /** add: Shift / Cmd / Ctrl was held -> add to (or remove from) the picked elements */
@@ -79,6 +84,7 @@ interface Props {
     busy: string;
     colors: string;
     section: string;
+    highlighted: string;
     measure: string;
     measureFirst: string;
     measureSecond: string;
@@ -130,10 +136,17 @@ export default function Viewer3D(props: Props) {
   useEffect(() => {
     if (scene) view.current?.setScene(scene);
   }, [scene]);
-  useEffect(
-    () => view.current?.setHighlight(highlighted, highlightedNodes),
-    [highlighted, highlightedNodes],
-  );
+  const { highlightFallback, highlightGlobalIds } = props;
+  const [shownCount, setShownCount] = useState(0);
+  useEffect(() => {
+    const current = view.current;
+    if (!current) return;
+    // the first candidate with elements the model shows: outputs, inputs, GlobalIds
+    const candidates = [highlighted, highlightFallback, current.findGlobalIds(highlightGlobalIds)];
+    const chosen = candidates.find((c) => current.countVisible(c) > 0) ?? new Map();
+    current.setHighlight(chosen, highlightedNodes);
+    setShownCount(current.countVisible(chosen));
+  }, [highlighted, highlightedNodes, highlightFallback, highlightGlobalIds, scene]);
   useEffect(() => view.current?.setPicked(picked), [picked]);
   const { focus } = props;
   const zoomedFor = useRef(0);
@@ -306,6 +319,12 @@ export default function Viewer3D(props: Props) {
               ))}
             </section>
           ))}
+        </div>
+      )}
+      {shownCount > 0 && !measuring && (
+        <div className="highlight-badge" role="status">
+          <strong>{shownCount}</strong> {texts.highlighted}
+          {props.highlightLabel && <span className="muted"> · {props.highlightLabel}</span>}
         </div>
       )}
       {measuring && (

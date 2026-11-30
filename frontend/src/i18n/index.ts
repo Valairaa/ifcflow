@@ -7,6 +7,7 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  highlighted: "highlighted",
   measure: "Measure",
   measureFirst: "Click the first point (corners snap) · Esc ends",
   measureSecond: "Click the second point",
@@ -174,6 +175,7 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  highlighted: "hervorgehoben",
   measure: "Messen",
   measureFirst: "Ersten Punkt anklicken (Ecken rasten ein) · Esc beendet",
   measureSecond: "Zweiten Punkt anklicken",
@@ -346,6 +348,7 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  highlighted: "en surbrillance",
   measure: "Mesurer",
   measureFirst: "Cliquez le premier point (les coins s'accrochent) · Échap termine",
   measureSecond: "Cliquez le deuxième point",
