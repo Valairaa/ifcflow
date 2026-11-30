@@ -31,7 +31,7 @@ from typing import Any, Literal
 
 from ifcflow.core.graph import Edge, Graph, NodeInstance
 from ifcflow.core.matching import call_matched
-from ifcflow.core.node import Node
+from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import NodeRegistry
 from ifcflow.core.registry import registry as default_registry
 from ifcflow.core.types import Access, PortType
@@ -51,6 +51,28 @@ class NodeResult:
     error: str | None = None
     duration_ms: float = 0.0
     cached: bool = False  # True if the outputs came from the cache
+    # Why the node could not run, for the editor to explain and offer a fix:
+    #   {"kind": "missing_input", "port": "file", "type": "ifc_file", "suggest": "ifc.load"}
+    #   {"kind": "upstream", "node": "<id of the node it waits for>"}
+    hint: dict[str, Any] | None = None
+
+
+# A node that usually provides data that can't be typed in (offered as "+ Load IFC").
+# Text, numbers and vectors have an input field on the node instead.
+SUGGESTED_SOURCE: dict[PortType, str] = {
+    PortType.IFC_FILE: "ifc.load",
+    PortType.ELEMENT: "ifc.select",
+    PortType.GEOMETRY: "geom.from_element",
+    PortType.DICT: "ifc.get_psets",
+}
+
+
+class MissingInput(ValueError):
+    """A required input has neither a wire nor a typed-in value."""
+
+    def __init__(self, port: Port) -> None:
+        super().__init__(f"Input '{port.name}' is empty")
+        self.port = port
 
 
 SCRIPTS_OFF = (
@@ -141,11 +163,28 @@ class Engine:
         for edge in graph.incoming(instance.id):
             upstream = results[edge.source]
             if upstream.status != "ok":
-                return NodeResult(status="skipped", error=f"Input from '{edge.source}' is missing")
+                return NodeResult(
+                    status="skipped",
+                    error=f"Waits for '{edge.source}', which has no result",
+                    hint={"kind": "upstream", "node": edge.source},
+                )
 
         start = time.perf_counter()
         try:
             inputs = self._collect_inputs(graph, instance, node_cls, results)
+        except MissingInput as exc:
+            source = SUGGESTED_SOURCE.get(exc.port.type)
+            return NodeResult(
+                status="skipped",
+                error=str(exc),
+                hint={
+                    "kind": "missing_input",
+                    "port": exc.port.name,
+                    "type": exc.port.type.value,
+                    "suggest": source if source and source in self.registry else None,
+                    "widget": exc.port.widget,  # "file": the editor offers the file dialog
+                },
+            )
         except Exception as exc:
             return _error_result(exc, start)
 
@@ -198,7 +237,7 @@ class Engine:
                 value = instance.values.get(port.name, port.default)
 
             if value is None and not port.optional:
-                raise ValueError(f"Input '{port.name}' needs a value")
+                raise MissingInput(port)
             inputs[port.name] = value
         return inputs
 

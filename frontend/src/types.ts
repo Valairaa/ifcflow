@@ -49,6 +49,17 @@ export interface GraphJson {
 export interface NodeResultJson {
   status: "ok" | "error" | "skipped" | "disabled";
   error: string | null;
+  /** Why it could not run, so the editor can explain and offer a fix (see engine.py). */
+  hint?:
+    | {
+        kind: "missing_input";
+        port: string;
+        type: string;
+        suggest: string | null;
+        widget?: string | null;
+      }
+    | { kind: "upstream"; node: string }
+    | null;
   duration_ms: number;
   cached: boolean;
   outputs: Record<string, unknown>;

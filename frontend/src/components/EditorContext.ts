@@ -24,6 +24,13 @@ export interface EditorContextValue {
   /** Node whose stage of the work the 3D view shows (the "eye"), or null = final state. */
   viewNode: string | null;
   toggleViewNode: (nodeId: string) => void;
+  /** Add a node that fills an empty input (e.g. "Load IFC") and connect it. */
+  addSource: (nodeId: string, port: string, typeId: string) => void;
+  /** Select a node and move the view to it. */
+  focusNode: (nodeId: string) => void;
+  /** Display name of a node type / of a node on the canvas. */
+  typeLabel: (typeId: string) => string;
+  nodeName: (nodeId: string) => string;
   /** UI language, used for node and port names. */
   lang: Language;
   /** "simple" (beginner) or "pro" (all tools, all options). */
@@ -38,6 +45,10 @@ export const EditorContext = createContext<EditorContextValue>({
   pickFile: async (file) => file.name,
   downloadFile: () => undefined,
   viewNode: null,
+  addSource: () => undefined,
+  focusNode: () => undefined,
+  typeLabel: (typeId) => typeId,
+  nodeName: (nodeId) => nodeId,
   toggleViewNode: () => undefined,
   lang: "en",
   mode: "simple",

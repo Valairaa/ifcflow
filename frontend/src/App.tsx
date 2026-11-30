@@ -822,6 +822,44 @@ function Editor() {
     },
     [refreshFiles, runNow],
   );
+  /** Fix "input is empty": put the suggested node to the left and connect it. */
+  const addSourceRef = useRef<(nodeId: string, port: string, typeId: string) => void>(
+    () => undefined,
+  );
+  addSourceRef.current = (nodeId, port, typeId) => {
+    const target = current.current.nodes.find((n) => n.id === nodeId);
+    const spec = specMap.get(typeId);
+    const input = target?.data.spec.inputs.find((p) => p.name === port);
+    if (!target || !spec || !input) return;
+    const node = addNodeAt(spec, { x: target.position.x - 280, y: target.position.y });
+    const output = firstCompatiblePort(spec, { portType: input.type, from: "target" });
+    if (output) connect(node.id, output, nodeId, port, [node]);
+  };
+  const addSource = useCallback(
+    (nodeId: string, port: string, typeId: string) => addSourceRef.current(nodeId, port, typeId),
+    [],
+  );
+  const focusNode = useCallback(
+    (nodeId: string) => {
+      setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === nodeId })));
+      void fitView({ nodes: [{ id: nodeId }], duration: 300, maxZoom: 1.2 });
+    },
+    [fitView],
+  );
+  const typeLabel = useCallback(
+    (typeId: string) => {
+      const spec = specMap.get(typeId);
+      return spec ? nodeLabel(spec, lang) : typeId;
+    },
+    [specMap, lang],
+  );
+  const nodeName = useCallback(
+    (nodeId: string) => {
+      const node = current.current.nodes.find((n) => n.id === nodeId);
+      return node ? nodeLabel(node.data.spec, lang) : nodeId;
+    },
+    [lang],
+  );
   const downloadNamed = useCallback(async (name: string) => {
     try {
       downloadFile(name, await engine.readFile(name));
@@ -846,10 +884,18 @@ function Editor() {
       downloadFile: (name: string) => void downloadNamed(name),
       viewNode,
       toggleViewNode,
+      addSource,
+      focusNode,
+      typeLabel,
+      nodeName,
       lang,
       mode,
     }),
     [
+      addSource,
+      focusNode,
+      typeLabel,
+      nodeName,
       setValue,
       connectedInputs,
       results,

@@ -83,5 +83,6 @@ def result_to_json(result: NodeResult) -> dict[str, Any]:
         "error": result.error,
         "duration_ms": result.duration_ms,
         "cached": result.cached,
+        "hint": result.hint,
         "outputs": {name: to_json(value) for name, value in result.outputs.items()},
     }

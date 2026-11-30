@@ -98,3 +98,39 @@ def test_changed_input_file_invalidates_cache(tmp_path, monkeypatch):
     (tmp_path / "t.json").write_text("[1, 2]")
     second = engine.run(graph)["r"]
     assert second.cached is False and second.outputs["data"] == [1, 2]
+
+
+def test_missing_input_explains_what_to_connect():
+    """An empty required input: the node waits and suggests a node that fills it."""
+    from ifcflow.nodes import load_builtin_nodes
+
+    load_builtin_nodes(include_generated=False, include_plugins=False)
+    graph = Graph.from_dict(
+        {
+            "format_version": 1,
+            "nodes": [
+                {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
+                {"id": "info", "type": "ifc.element_info", "values": {}},
+            ],
+            "edges": [
+                {
+                    "source": "sel",
+                    "source_port": "elements",
+                    "target": "info",
+                    "target_port": "element",
+                }
+            ],
+        }
+    )
+    from ifcflow.core.registry import registry as builtin
+
+    results = Engine(builtin).run(graph)
+    assert results["sel"].status == "skipped"
+    assert results["sel"].hint == {
+        "kind": "missing_input",
+        "port": "file",
+        "type": "ifc_file",
+        "suggest": "ifc.load",
+        "widget": None,
+    }
+    assert results["info"].hint == {"kind": "upstream", "node": "sel"}

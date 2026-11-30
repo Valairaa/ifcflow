@@ -1045,6 +1045,38 @@ kbd {
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
+.flow-node-problem {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 10px;
+  font-size: 11px;
+  color: #b25000;
+  background: rgb(255 149 0 / 10%);
+  border-top: 0.5px solid rgb(255 149 0 / 30%);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+:root[data-theme="dark"] .flow-node-problem {
+  color: #ffb340;
+}
+.fix-button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  flex: none;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  background: var(--accent);
+  border: none;
+  border-radius: 7px;
+}
+.fix-button:hover {
+  filter: brightness(1.08);
+}
 .port-row {
   position: relative;
   display: flex;

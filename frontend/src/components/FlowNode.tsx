@@ -136,11 +136,91 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
         )}
       </div>
 
-      {result?.error && (
-        <div className="flow-node-error" title={result.error}>
-          {result.error}
-        </div>
-      )}
+      {result?.error && <Problem nodeId={id} result={result} />}
+    </div>
+  );
+}
+
+const PROBLEM_TEXTS = {
+  en: {
+    empty: "Input «{port}» is empty.",
+    waits: "Waits for «{node}».",
+    show: "Show",
+    file: "Choose file",
+  },
+  de: {
+    empty: "Eingang «{port}» ist leer.",
+    waits: "Wartet auf «{node}».",
+    show: "Zeigen",
+    file: "Datei wählen",
+  },
+  fr: {
+    empty: "L'entrée «{port}» est vide.",
+    waits: "Attend «{node}».",
+    show: "Montrer",
+    file: "Choisir un fichier",
+  },
+};
+
+/**
+ * Why a node did not run, in plain words, with a button that fixes it:
+ *   Input «model» is empty.  [+ Load IFC]      (adds the node and connects it)
+ *   Waits for «Select Elements».  [Show]       (jumps to the node to fix first)
+ */
+function Problem({ nodeId, result }: { nodeId: string; result: NodeResultJson }) {
+  const { lang, addSource, focusNode, typeLabel, nodeName, pickFile, setValue } = useEditor();
+  const dialog = useRef<HTMLInputElement>(null);
+  const texts = PROBLEM_TEXTS[lang];
+  const hint = result.hint;
+  if (hint?.kind === "missing_input" && hint.widget === "file") {
+    // An empty file input: open the file dialog right here.
+    return (
+      <div className="flow-node-problem">
+        <span>{texts.empty.replace("{port}", portLabel(hint.port, lang))}</span>
+        <button className="fix-button nodrag" onClick={() => dialog.current?.click()}>
+          <FolderOpen size={12} /> {texts.file}
+        </button>
+        <input
+          ref={dialog}
+          type="file"
+          hidden
+          onChange={async (e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) setValue(nodeId, hint.port, await pickFile(file));
+          }}
+        />
+      </div>
+    );
+  }
+  if (hint?.kind === "missing_input") {
+    return (
+      <div className="flow-node-problem">
+        <span>{texts.empty.replace("{port}", portLabel(hint.port, lang))}</span>
+        {hint.suggest && (
+          <button
+            className="fix-button nodrag"
+            onClick={() => addSource(nodeId, hint.port, hint.suggest!)}
+          >
+            + {typeLabel(hint.suggest)}
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (hint?.kind === "upstream") {
+    return (
+      <div className="flow-node-problem">
+        <span>{texts.waits.replace("{node}", nodeName(hint.node))}</span>
+        <button className="fix-button nodrag" onClick={() => focusNode(hint.node)}>
+          {texts.show}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flow-node-error" title={result.error ?? ""}>
+      {result.error}
     </div>
   );
 }
