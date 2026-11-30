@@ -765,6 +765,13 @@ kbd {
   font-weight: 600;
   background: var(--surface);
 }
+.value-table tr.clickable {
+  cursor: pointer;
+}
+.value-table tr.clickable:hover td {
+  color: #fff;
+  background: var(--accent);
+}
 .value-table p {
   margin: 4px 8px;
 }

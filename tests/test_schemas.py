@@ -97,7 +97,9 @@ def test_sample_model_workflow(workspace):
     assert east.Description == "checked"
 
     # --- clash check before anything is changed ----------------------------------
-    assert run("check.clash", file=model, group_a=pipes, group_b=walls)["count"] == 2
+    clash = run("check.clash", file=model, group_a=pipes, group_b=walls)
+    assert clash["count"] == 2
+    assert [row["count"] for row in clash["coloring"].legend] == [2, 2]  # A red, B orange
 
     # --- deconstruct, geometry, booleans, create, remove -------------------------
     parts = run("ifc.deconstruct", element=east)

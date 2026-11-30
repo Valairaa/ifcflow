@@ -48,6 +48,8 @@ interface Props {
   busy: boolean;
   /** Colours from the colour nodes, and their legends. */
   coloring: ColorMap;
+  /** GlobalIds to show in orange and zoom to (token: a new request). */
+  focus: { ids: string[]; token: number } | null;
   legends: {
     title: string;
     node: string;
@@ -111,6 +113,16 @@ export default function Viewer3D(props: Props) {
     [highlighted, highlightedNodes],
   );
   useEffect(() => view.current?.setPicked(picked), [picked]);
+  const { focus } = props;
+  const zoomedFor = useRef(0);
+  useEffect(() => {
+    const current = view.current;
+    if (!current) return;
+    // zoom once per click on a row, not again after every run
+    const zoom = Boolean(focus && focus.token !== zoomedFor.current);
+    if (focus) zoomedFor.current = focus.token;
+    current.setFocus(focus ? current.findGlobalIds(focus.ids) : new Map(), zoom);
+  }, [focus, scene]);
   useEffect(() => view.current?.setXray(xray), [xray]);
   useEffect(() => view.current?.setEdges(edges), [edges]);
   useEffect(() => view.current?.setShapes(shapes), [shapes]);

@@ -369,6 +369,28 @@ export class SceneView {
     this.updateHighlight();
   }
 
+  private focused: Map<string, Set<number>> = new Map();
+
+  /** Show elements in orange and zoom to them (e.g. a row of the clash list). */
+  setFocus(elements: Map<string, Set<number>>, zoom = true) {
+    this.focused = elements;
+    this.updateHighlight();
+    if (zoom && [...elements.values()].some((ids) => ids.size > 0)) this.fit(true);
+  }
+
+  /** Element ids by GlobalId (to find the elements of a table row). */
+  findGlobalIds(globalIds: string[]): Map<string, Set<number>> {
+    const wanted = new Set(globalIds);
+    const found = new Map<string, Set<number>>();
+    for (const [key, entry] of this.models)
+      for (const element of entry.elements)
+        if (element.global_id && wanted.has(element.global_id)) {
+          if (!found.has(key)) found.set(key, new Set());
+          found.get(key)!.add(element.id);
+        }
+    return found;
+  }
+
   setPicked(picked: Picked | null) {
     this.picked = picked;
     this.updateHighlight();
@@ -383,8 +405,9 @@ export class SceneView {
     for (const [key, entry] of this.models) {
       const ids = this.highlighted.get(key);
       if (ids?.size) any = this.addSubset(entry, ids, this.materials.selected) || any;
-      if (this.picked?.model === key)
-        this.addSubset(entry, new Set([this.picked.element.id]), this.materials.picked);
+      const orange = new Set(this.focused.get(key) ?? []);
+      if (this.picked?.model === key) orange.add(this.picked.element.id);
+      if (orange.size) this.addSubset(entry, orange, this.materials.picked);
     }
     for (const child of this.previews.children) {
       const selected = this.highlightedNodes.has(child.userData.node);
@@ -445,13 +468,14 @@ export class SceneView {
 
   // --- Camera --------------------------------------------------------------------------------
 
-  private bounds(only?: Picked | null): THREE.Box3 {
+  private bounds(onlyPicked = false): THREE.Box3 {
     const box = new THREE.Box3();
-    if (only) {
-      const sub = this.highlight.children.find(
-        (c) => c instanceof THREE.Mesh && c.material === this.materials.picked,
-      ) as THREE.Mesh | undefined;
-      if (sub) return indexedBounds(sub.geometry);
+    if (onlyPicked) {
+      // the picked / focused elements (orange), if there are any
+      for (const child of this.highlight.children)
+        if (child instanceof THREE.Mesh && child.material === this.materials.picked)
+          box.union(indexedBounds(child.geometry));
+      if (!box.isEmpty()) return box;
     }
     for (const entry of this.models.values()) box.union(entry.geometry.boundingBox!);
     for (const child of this.previews.children) box.expandByObject(child);
@@ -460,7 +484,7 @@ export class SceneView {
 
   /** Look at everything (or the picked element) from a standard direction. */
   view(name: ViewName = "iso", onlyPicked = false) {
-    const box = this.bounds(onlyPicked ? this.picked : null);
+    const box = this.bounds(onlyPicked);
     if (box.isEmpty()) return;
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const radius = Math.max(sphere.radius, 0.5);

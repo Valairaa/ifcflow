@@ -11,6 +11,7 @@
 //
 // The JSON comes from src/ifcflow/serialize.py.
 import { Box, FileBox, MoveUpRight } from "lucide-react";
+import { useEditor } from "./EditorContext";
 
 type Json = unknown;
 const MAX_ROWS = 50;
@@ -102,7 +103,14 @@ function ElementList({ items, more }: { items: Json[]; more?: string | null }) {
 }
 
 function RowTable({ rows, more }: { rows: Record<string, Json>[]; more?: string | null }) {
+  const { focusGlobalIds } = useEditor();
   const columns = [...new Set(rows.flatMap((r) => Object.keys(r)))].slice(0, 8);
+  // Rows with GlobalIds (e.g. the clash list): a click shows those elements in 3D.
+  const idColumns = Object.keys(rows[0] ?? {}).filter((c) =>
+    /globalid$/i.test(c.replace(/\s/g, "")),
+  );
+  const idsOf = (row: Record<string, Json>) =>
+    idColumns.map((c) => row[c]).filter((v): v is string => typeof v === "string" && v !== "");
   return (
     <div className="value-table">
       <table>
@@ -115,7 +123,11 @@ function RowTable({ rows, more }: { rows: Record<string, Json>[]; more?: string 
         </thead>
         <tbody>
           {rows.slice(0, MAX_ROWS).map((row, i) => (
-            <tr key={i}>
+            <tr
+              key={i}
+              className={idColumns.length ? "clickable" : undefined}
+              onClick={idColumns.length ? () => focusGlobalIds(idsOf(row)) : undefined}
+            >
               {columns.map((c) => (
                 <td key={c}>{cell(row[c])}</td>
               ))}

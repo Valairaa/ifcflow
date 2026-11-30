@@ -181,7 +181,13 @@ function Editor() {
   const [maximized, setMaximized] = useState<string | null>(null);
   const [scene, setScene] = useState<SceneData | null>(null);
   const [sceneBusy, setSceneBusy] = useState(false);
-  const [picked, setPicked] = useState<Picked | null>(null);
+  const [picked, setPickedState] = useState<Picked | null>(null);
+  // Elements to show in orange and zoom to (a row of the clash list, ...); token = new request
+  const [focus, setFocus] = useState<{ ids: string[]; token: number } | null>(null);
+  const setPicked = useCallback((next: Picked | null) => {
+    setPickedState(next);
+    setFocus(null);
+  }, []);
   const [pickedInfo, setPickedInfo] = useState<ElementInfo | null>(null);
   // Model buffers by version: every 3D view (and a view opened later) uses the same ones.
   const modelCache = useRef(new Map<string, SceneModel>());
@@ -846,6 +852,17 @@ function Editor() {
     },
     [fitView],
   );
+  const workspaceRef = useRef(workspace);
+  workspaceRef.current = workspace;
+  const focusGlobalIds = useCallback(
+    (ids: string[]) => {
+      if (ids.length === 0) return;
+      // no 3D view open: open one next to the nodes
+      if (count3d(workspaceRef.current) === 0) changeWorkspace(preset("split"));
+      setFocus({ ids, token: Date.now() });
+    },
+    [changeWorkspace],
+  );
   const typeLabel = useCallback(
     (typeId: string) => {
       const spec = specMap.get(typeId);
@@ -886,6 +903,7 @@ function Editor() {
       toggleViewNode,
       addSource,
       focusNode,
+      focusGlobalIds,
       typeLabel,
       nodeName,
       lang,
@@ -894,6 +912,7 @@ function Editor() {
     [
       addSource,
       focusNode,
+      focusGlobalIds,
       typeLabel,
       nodeName,
       setValue,
@@ -1364,6 +1383,7 @@ function Editor() {
                     onShowFinal={() => setViewNode(null)}
                     busy={sceneBusy}
                     coloring={coloring.map}
+                    focus={focus}
                     legends={coloring.legends}
                     texts={{
                       fit: t("fit"),

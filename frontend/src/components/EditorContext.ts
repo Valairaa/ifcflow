@@ -28,6 +28,8 @@ export interface EditorContextValue {
   addSource: (nodeId: string, port: string, typeId: string) => void;
   /** Select a node and move the view to it. */
   focusNode: (nodeId: string) => void;
+  /** Show elements by GlobalId in the 3D view and zoom to them (e.g. a clash row). */
+  focusGlobalIds: (globalIds: string[]) => void;
   /** Display name of a node type / of a node on the canvas. */
   typeLabel: (typeId: string) => string;
   nodeName: (nodeId: string) => string;
@@ -47,6 +49,7 @@ export const EditorContext = createContext<EditorContextValue>({
   viewNode: null,
   addSource: () => undefined,
   focusNode: () => undefined,
+  focusGlobalIds: () => undefined,
   typeLabel: (typeId) => typeId,
   nodeName: (nodeId) => nodeId,
   toggleViewNode: () => undefined,

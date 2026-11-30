@@ -23,9 +23,14 @@ import ifcopenshell
 import ifcopenshell.geom
 import ifcopenshell.ifcopenshell_wrapper as wrapper
 
+from ifcflow.colors import Coloring
 from ifcflow.core.node import Node, Port
 from ifcflow.core.registry import register_node
 from ifcflow.core.types import Access, PortType
+
+# Clashes in the 3D view: elements of group A red, of group B orange.
+CLASH_A = "#ff3b30"
+CLASH_B = "#ff9500"
 
 
 def _as_list(value: Any) -> list[Any]:
@@ -101,6 +106,7 @@ class ClashCheck(Node):
         Port("count", PortType.NUMBER),
         Port("elements_a", PortType.ELEMENT, description="Elements of A that clash"),
         Port("elements_b", PortType.ELEMENT, description="Elements of B that clash"),
+        Port("coloring", PortType.ANY, description="3D view: A red, B orange"),
     ]
 
     def run(
@@ -113,4 +119,20 @@ class ClashCheck(Node):
         ]
         unique_a = list({a.id(): a for a, _ in pairs}.values())
         unique_b = list({b.id(): b for _, b in pairs}.values())
-        return {"clashes": rows, "count": len(rows), "elements_a": unique_a, "elements_b": unique_b}
+        coloring = Coloring(
+            legend=[
+                {"label": "A", "color": CLASH_A, "count": len(unique_a)},
+                {"label": "B", "color": CLASH_B, "count": len(unique_b)},
+            ]
+        )
+        for element in unique_a:
+            coloring.paint(element, CLASH_A)
+        for element in unique_b:
+            coloring.paint(element, CLASH_B)
+        return {
+            "clashes": rows,
+            "count": len(rows),
+            "elements_a": unique_a,
+            "elements_b": unique_b,
+            "coloring": coloring,
+        }

@@ -48,7 +48,9 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   and drawings as document references
 - **No-code rules**: a table "Query | Pset | Property | Value" writes property
   sets by if-then rules
-- **Clash check** between any two groups (e.g. pipes × walls), with clearance,
+- **Clash check** between any two groups (e.g. pipes × walls), with clearance;
+  in 3D group A is red and B orange, a click on a row of the clash list zooms
+  to the two elements,
   running in the browser
 - **Construct / deconstruct elements**: explode an element into class, name,
   storey, property sets, materials and position; create new elements from
