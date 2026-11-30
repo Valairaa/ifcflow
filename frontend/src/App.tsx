@@ -1566,6 +1566,8 @@ function Editor() {
                         backToFinal: t("stageBack"),
                         busy: t("sceneBusy"),
                         colors: t("showColors"),
+                        section: t("section"),
+                        sectionPlan: t("sectionPlan"),
                       }}
                     />
                   </Suspense>

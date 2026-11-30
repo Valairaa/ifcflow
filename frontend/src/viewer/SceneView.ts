@@ -138,6 +138,7 @@ export class SceneView {
     });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.localClippingEnabled = true; // section plane
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
@@ -553,6 +554,36 @@ export class SceneView {
   setXray(on: boolean) {
     this.xray = on;
     this.updateHighlight();
+  }
+
+  // --- Section plane ------------------------------------------------------------------------
+
+  private section = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
+  private sectionOn = false;
+
+  /**
+   * Cut the model: everything above the height (axis z, like a floor plan) or
+   * beyond the position (x / y) is hidden. `share` 0..1 goes through the model.
+   */
+  setSection(axis: "x" | "y" | "z" | null, share = 0.5) {
+    this.sectionOn = axis !== null;
+    if (axis) {
+      const box = this.bounds();
+      if (!box.isEmpty()) {
+        const index = { x: 0, y: 1, z: 2 }[axis];
+        const low = box.min.getComponent(index);
+        const high = box.max.getComponent(index);
+        const normal = new THREE.Vector3();
+        normal.setComponent(index, -1); // keep what is below / before the cut
+        this.section.set(normal, low + (high - low) * share);
+      }
+    }
+    const planes = this.sectionOn ? [this.section] : [];
+    for (const material of Object.values(this.materials)) material.clippingPlanes = planes;
+    for (const child of this.previews.children)
+      if (child instanceof THREE.Mesh || child instanceof THREE.LineSegments)
+        (child.material as THREE.Material).clippingPlanes = planes;
+    this.requestRender();
   }
 
   setShapes(on: boolean) {

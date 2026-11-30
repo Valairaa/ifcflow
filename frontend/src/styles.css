@@ -1849,6 +1849,27 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.section-panel {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 220px;
+  padding: 10px;
+  background: var(--glass);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+.section-panel input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
 .viewer-busy {
   position: absolute;
   bottom: 14px;

@@ -21,6 +21,7 @@ import {
   LoaderCircle,
   Maximize,
   Palette,
+  Scissors,
   ScanEye,
   Shapes,
   View,
@@ -72,6 +73,8 @@ interface Props {
     backToFinal: string;
     busy: string;
     colors: string;
+    section: string;
+    sectionPlan: string;
   };
 }
 
@@ -83,6 +86,11 @@ export default function Viewer3D(props: Props) {
   const [edges, setEdges] = useState(true);
   const [shapes, setShapes] = useState(true);
   const [colorsOn, setColorsOn] = useState(true);
+  // Section plane: axis (null = off) and where it cuts (0..1 through the model)
+  const [section, setSection] = useState<{ axis: "x" | "y" | "z" | null; share: number }>({
+    axis: null,
+    share: 0.5,
+  });
   const { coloring, legends } = props;
   const { camera, scene, highlighted, highlightedNodes, picked, onPick } = props;
 
@@ -128,6 +136,7 @@ export default function Viewer3D(props: Props) {
   useEffect(() => view.current?.setXray(xray), [xray]);
   useEffect(() => view.current?.setEdges(edges), [edges]);
   useEffect(() => view.current?.setShapes(shapes), [shapes]);
+  useEffect(() => view.current?.setSection(section.axis, section.share), [section, scene]);
   useEffect(() => view.current?.setColoring(colorsOn ? coloring : new Map()), [coloring, colorsOn]);
 
   // A click (not a drag) picks the element under the mouse.
@@ -207,6 +216,14 @@ export default function Viewer3D(props: Props) {
           <Grid2x2 size={16} />
         </button>
         <button
+          className={`icon-button ${section.axis ? "active" : ""}`}
+          title={texts.section}
+          aria-pressed={Boolean(section.axis)}
+          onClick={() => setSection({ ...section, axis: section.axis ? null : "z" })}
+        >
+          <Scissors size={16} />
+        </button>
+        <button
           className={`icon-button ${shapes ? "active" : ""}`}
           title={texts.shapes}
           aria-pressed={shapes}
@@ -245,6 +262,30 @@ export default function Viewer3D(props: Props) {
               ))}
             </section>
           ))}
+        </div>
+      )}
+      {section.axis && !empty && (
+        <div className="section-panel">
+          <div className="segmented small">
+            {(["z", "x", "y"] as const).map((axis) => (
+              <button
+                key={axis}
+                className={section.axis === axis ? "active" : ""}
+                onClick={() => setSection({ ...section, axis })}
+              >
+                {axis === "z" ? texts.sectionPlan : axis.toUpperCase()}
+              </button>
+            ))}
+          </div>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.005}
+            value={section.share}
+            aria-label={texts.section}
+            onChange={(e) => setSection({ ...section, share: Number(e.target.value) })}
+          />
         </div>
       )}
       {props.busy && (

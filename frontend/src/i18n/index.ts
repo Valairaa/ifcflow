@@ -7,6 +7,8 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  section: "Section plane",
+  sectionPlan: "Plan",
   frameDefault: "Group",
   frameSelection: "Frame around selection (Ctrl+G)",
   pickedCount: "selected in 3D",
@@ -168,6 +170,8 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  section: "Schnittebene",
+  sectionPlan: "Grundriss",
   frameDefault: "Gruppe",
   frameSelection: "Rahmen um Auswahl (Ctrl+G)",
   pickedCount: "im 3D ausgewählt",
@@ -334,6 +338,8 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  section: "Plan de coupe",
+  sectionPlan: "Plan",
   frameDefault: "Groupe",
   frameSelection: "Cadre autour de la sélection (Ctrl+G)",
   pickedCount: "choisis en 3D",
