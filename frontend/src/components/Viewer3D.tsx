@@ -14,7 +14,7 @@
 // The elements of the selected node are shown in blue, the rest of the model
 // becomes see-through. The picked element is orange; its details appear in
 // the info panel. three.js is only loaded when this view is opened.
-import { Box, Eye, Grid2x2, Maximize, ScanEye, Shapes, View, X } from "lucide-react";
+import { Box, Eye, Grid2x2, LoaderCircle, Maximize, ScanEye, Shapes, View, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { onThemeChange, currentTheme } from "../theme";
 import type { Camera } from "../layout";
@@ -33,6 +33,8 @@ interface Props {
   /** Name of the node whose stage is shown, or null = the final state. */
   stage: string | null;
   onShowFinal: () => void;
+  /** The 3D shapes of a run are being computed (big models take a while). */
+  busy: boolean;
   texts: {
     fit: string;
     xray: string;
@@ -46,6 +48,7 @@ interface Props {
     final: string;
     finalHint: string;
     backToFinal: string;
+    busy: string;
   };
 }
 
@@ -182,7 +185,12 @@ export default function Viewer3D(props: Props) {
           {texts.lost}
         </div>
       )}
-      {!lost && empty && (
+      {props.busy && (
+        <div className="viewer-busy" role="status">
+          <LoaderCircle className="spin" size={14} /> {texts.busy}
+        </div>
+      )}
+      {!lost && empty && !props.busy && (
         <div className="viewer-message">
           <Box size={22} />
           {texts.empty}

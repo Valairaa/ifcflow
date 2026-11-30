@@ -7,6 +7,7 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  sceneBusy: "Computing 3D…",
   stageHere: "Show this stage in 3D",
   stageShown: "Stage after",
   stageFinal: "Final state",
@@ -159,6 +160,7 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  sceneBusy: "3D wird berechnet…",
   stageHere: "Diesen Arbeitsstand im 3D zeigen",
   stageShown: "Stand nach",
   stageFinal: "Endstand",
@@ -316,6 +318,7 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  sceneBusy: "Calcul de la 3D…",
   stageHere: "Montrer cette étape en 3D",
   stageShown: "État après",
   stageFinal: "État final",

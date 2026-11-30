@@ -180,6 +180,7 @@ function Editor() {
   }, []);
   const [maximized, setMaximized] = useState<string | null>(null);
   const [scene, setScene] = useState<SceneData | null>(null);
+  const [sceneBusy, setSceneBusy] = useState(false);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [pickedInfo, setPickedInfo] = useState<ElementInfo | null>(null);
   // Model buffers by version: every 3D view (and a view opened later) uses the same ones.
@@ -275,6 +276,7 @@ function Editor() {
     if (!show3d || !engine.scene || Object.keys(results).length === 0) return;
     let cancelled = false;
     const cache = modelCache.current;
+    setSceneBusy(true);
     engine
       .scene([...cache.keys()]) // models we have are not sent again
       .then((data) => {
@@ -286,7 +288,8 @@ function Editor() {
         for (const version of cache.keys()) if (!used.has(version)) cache.delete(version);
         setScene({ models, previews: data.previews, stage: data.stage ?? null });
       })
-      .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
+      .catch((err) => setMessage(err instanceof Error ? err.message : String(err)))
+      .finally(() => !cancelled && setSceneBusy(false));
     return () => {
       cancelled = true;
     };
@@ -1283,6 +1286,7 @@ function Editor() {
                         : null
                     }
                     onShowFinal={() => setViewNode(null)}
+                    busy={sceneBusy}
                     texts={{
                       fit: t("fit"),
                       xray: t("xray"),
@@ -1296,6 +1300,7 @@ function Editor() {
                       final: t("stageFinal"),
                       finalHint: t("stageFinalHint"),
                       backToFinal: t("stageBack"),
+                      busy: t("sceneBusy"),
                     }}
                   />
                 </Suspense>

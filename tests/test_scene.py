@@ -121,3 +121,28 @@ def test_stage_shows_the_model_before_later_edits(workspace):
     walls = [e for e in stage["models"][0]["elements"] if e["ifc_class"] == "IfcWall"]
     assert len(walls) == 5  # still there at this stage
     assert stage["models"][0]["version"] != final["models"][0]["version"]
+
+
+@pytest.mark.parametrize("schema", ["IFC2X3", "IFC4", "IFC4X3"])
+def test_local_shapes_land_where_world_coordinates_put_them(schema):
+    """Speed trick (shared shapes in local coordinates) must not move anything."""
+    import ifcopenshell.geom
+
+    model = sample.build(schema)
+    mesh = tessellate(model)
+    settings = ifcopenshell.geom.settings()
+    settings.set("use-world-coords", True)
+    iterator = ifcopenshell.geom.iterator(settings, model, 1)
+    assert iterator.initialize()
+    reference = {}
+    while True:
+        shape = iterator.get()
+        verts = np.array(shape.geometry.verts).reshape(-1, 3)
+        reference[shape.id] = (verts.min(axis=0), verts.max(axis=0))
+        if not iterator.next():
+            break
+    for index, element in enumerate(mesh.elements):
+        corners = mesh.positions[mesh.indices[mesh.triangle_element == index].reshape(-1)]
+        low, high = reference[element["id"]]
+        assert corners.min(axis=0) == pytest.approx(low, abs=1e-4)
+        assert corners.max(axis=0) == pytest.approx(high, abs=1e-4)
