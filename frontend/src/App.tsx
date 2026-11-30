@@ -111,6 +111,7 @@ import {
 } from "./layout";
 import type { ColoringJson, ElementInfo, SceneData, SceneModel } from "./types";
 import type { ColorMap, Picked } from "./viewer/SceneView";
+import { vectorPreview } from "./viewer/vectors";
 
 // three.js is big: the 3D view is only loaded when it is shown.
 const Viewer3D = lazy(() => import("./components/Viewer3D"));
@@ -1155,6 +1156,18 @@ function Editor() {
     }
     return { elements, nodes: new Set(ids) };
   }, [selectedKey, results]);
+  // Vectors of the selected nodes -> arrows in 3D
+  const vectors = useMemo(
+    () =>
+      vectorPreview(
+        (selectedKey ? selectedKey.split(",") : []).flatMap((id) => {
+          const node = nodes.find((n) => n.id === id);
+          return node ? [{ spec: node.data.spec, result: results[id] }] : [];
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [selectedKey, results],
+  );
   // Selecting a node shows the node again in the info panel, not the picked element.
   useEffect(() => {
     if (selectedKey) setPicked(null);
@@ -1549,6 +1562,7 @@ function Editor() {
                       onShowFinal={() => setViewNode(null)}
                       busy={sceneBusy}
                       coloring={coloring.map}
+                      vectors={vectors}
                       focus={focus}
                       legends={coloring.legends}
                       texts={{

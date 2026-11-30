@@ -630,6 +630,61 @@ export class SceneView {
     this.updateHighlight();
   }
 
+  // --- Vectors of the selected nodes (arrows and dots) -----------------------------------
+
+  private vectors = new THREE.Group();
+
+  setVectors(arrows: { from: number[]; direction: number[] }[], points: number[][]) {
+    for (const child of [...this.vectors.children]) {
+      this.vectors.remove(child);
+      child.traverse((part) => {
+        if (
+          part instanceof THREE.Mesh ||
+          part instanceof THREE.Line ||
+          part instanceof THREE.Points
+        ) {
+          part.geometry.dispose();
+          (part.material as THREE.Material).dispose();
+        }
+      });
+    }
+    if (!this.vectors.parent) this.scene.add(this.vectors);
+    const color = 0xf9a825; // the colour of vector ports and wires
+    for (const { from, direction } of arrows) {
+      const d = new THREE.Vector3(...direction);
+      const length = d.length();
+      if (length < 1e-9) continue;
+      const head = Math.min(length * 0.25, 0.35);
+      const arrow = new THREE.ArrowHelper(
+        d.normalize(),
+        new THREE.Vector3(...from),
+        length,
+        color,
+        head,
+        head * 0.55,
+      );
+      arrow.traverse((part) => {
+        if (part instanceof THREE.Mesh || part instanceof THREE.Line) {
+          (part.material as THREE.Material).depthTest = false; // always visible
+          part.renderOrder = 9;
+        }
+      });
+      this.vectors.add(arrow);
+    }
+    if (points.length) {
+      const geometry = new THREE.BufferGeometry().setFromPoints(
+        points.map((p) => new THREE.Vector3(p[0], p[1], p[2])),
+      );
+      const dots = new THREE.Points(
+        geometry,
+        new THREE.PointsMaterial({ color, size: 8, sizeAttenuation: false, depthTest: false }),
+      );
+      dots.renderOrder = 9;
+      this.vectors.add(dots);
+    }
+    this.requestRender();
+  }
+
   // --- Section plane ------------------------------------------------------------------------
 
   private section = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);

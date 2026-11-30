@@ -20,7 +20,9 @@ Work top to bottom. Each item should become its own commit.
 - [x] Logic (if/else, and/or/not, all/any) and vector nodes (vectors, normals, axes, ...)
 - [x] Light / dark / system theme switch (title bar and menu)
 - [x] 3D view next to the node editor (split view, like Blender): highlight, pick, element details
-- [ ] 3D: section planes, measure, show vectors / points as arrows
+- [x] 3D: section plane, measure (corner snapping), vectors / points as arrows
+- [x] Filter Elements (condition as a sentence), Map Values (if -> then table), colours
+      with legend, clash results in 3D, pick in 3D -> node, frames, hints with fixes
 - [x] Paste cells from Excel; rules table → property sets; clash check (pipes × walls)
 - [x] Construct / Deconstruct Element, Remove Elements; geometry nodes with
       booleans (union / difference / intersection) back into new IFC elements

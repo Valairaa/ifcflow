@@ -28,6 +28,8 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   shows the model at that stage of the work (e.g. before elements are deleted). The elements of the selected node light up, a click on
   an element shows its storey, type, materials and property sets. Fast for
   big models (one draw call per model, draws only when something changes)
+- **3D tools**: section plane (plan or across X / Y), measuring with corner
+  snapping, vectors of the selected node as arrows (normals, element axes)
 - **For beginners and professionals**: a *Simple* mode with the basic tools
   and compact nodes, a *Professional* mode with everything; start screen
   with one-click examples and a sample model

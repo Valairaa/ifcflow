@@ -34,6 +34,7 @@ import type { Camera } from "../layout";
 import type { SceneData } from "../types";
 import { Vector3 } from "three";
 import { SceneView, type ColorMap, type Picked } from "../viewer/SceneView";
+import type { VectorPreview } from "../viewer/vectors";
 
 interface Props {
   /** perspective, or a parallel view from the top / front / side */
@@ -53,6 +54,8 @@ interface Props {
   busy: boolean;
   /** Colours from the colour nodes, and their legends. */
   coloring: ColorMap;
+  /** Vectors of the selected nodes, drawn as arrows and dots. */
+  vectors: VectorPreview;
   /** GlobalIds to show in orange and zoom to (token: a new request). */
   focus: { ids: string[]; token: number } | null;
   legends: {
@@ -145,6 +148,8 @@ export default function Viewer3D(props: Props) {
   useEffect(() => view.current?.setXray(xray), [xray]);
   useEffect(() => view.current?.setEdges(edges), [edges]);
   useEffect(() => view.current?.setShapes(shapes), [shapes]);
+  const { vectors } = props;
+  useEffect(() => view.current?.setVectors(vectors.arrows, vectors.points), [vectors, scene]);
   useEffect(() => {
     view.current?.setMeasure(points.map((p) => new Vector3(p.x, p.y, p.z)));
   }, [points]);
