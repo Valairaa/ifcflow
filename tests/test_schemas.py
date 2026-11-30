@@ -178,6 +178,14 @@ def test_sample_model_workflow(workspace):
     assert ifcopenshell.util.element.get_pset(inside, "Pset_WallCommon", "FireRating") == "EI60"
     table = run("data.elements_to_table", elements=[merged, inside], fields="Name, IfcClass")
     assert [r["Name"] for r in table["rows"]] == ["External walls", "Wall Inside"]
+    to_model = run(
+        "data.table_to_model",
+        file=model,
+        rows=[{"Name": "Wall Inside", "Cost": 1200}],
+        column="Name",
+        element_key="Name",
+    )
+    assert to_model["elements"] == [inside]
     matched = run(
         "data.match_table", elements=[inside], rows=table["rows"], column="Name", element_key="Name"
     )

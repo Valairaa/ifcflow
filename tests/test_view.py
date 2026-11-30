@@ -67,3 +67,9 @@ def test_color_elements_and_shapes(walls):
     assert data["kind"] == "coloring" and data["legend"][0]["count"] == 2
     with pytest.raises(ValueError, match="Unknown colour"):
         run("view.color", items=[walls[0]], color="sparkly")
+
+
+def test_legend_numbers_are_readable():
+    from ifcflow.nodes.view import _number
+
+    assert [_number(v) for v in (1020.4, 3.75, 2.0, 0.125)] == ["1020", "3.75", "2", "0.125"]

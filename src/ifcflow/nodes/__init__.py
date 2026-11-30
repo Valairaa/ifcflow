@@ -41,6 +41,7 @@ def load_builtin_nodes(
         classify,
         data,
         elements,
+        exchange,
         filter,
         geometry,
         ifc,

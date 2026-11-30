@@ -76,6 +76,11 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - **Colours in 3D**: "Color by Property" (e.g. fire rating, class, storey,
   volume as a blue-to-red scale, or your own colour table) with a legend,
   and "Color" for elements or shapes; only the view changes, not the model
+- **Excel / CSV / JSON in both directions**: "Table to Model" writes the
+  columns of a table as properties onto the elements (matched by GlobalId,
+  Name, Tag or any property, with a report of what did not match); "Update
+  Excel" writes values into your existing Excel file (matching rows updated,
+  new columns added, formatting and other sheets kept)
 - **Map values with an "if -> then" table** (like IFS in Excel): EI30 ->
   orange, "> 100" -> blue, "EI*" -> grey, "*" -> everything else; type the
   rows or paste them from Excel

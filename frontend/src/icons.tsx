@@ -8,6 +8,8 @@
 // A node is shown as a white line icon on a rounded square in the colour of
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
+  FilePen,
+  TableProperties,
   MousePointerClick,
   PaintBucket,
   Palette,
@@ -137,6 +139,8 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "data.column": Columns3,
   "data.elements_to_table": Table2,
   "data.match_table": Link,
+  "data.table_to_model": TableProperties,
+  "data.update_excel": FilePen,
   "data.write_table": FileOutput,
   "data.write_json": Braces,
   "data.link_document": Paperclip,

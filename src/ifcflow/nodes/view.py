@@ -33,13 +33,22 @@ def _flat(value: Any) -> list[Any]:
     return [] if value is None else [value]
 
 
+def _number(value: float) -> str:
+    """Readable numbers for the legend: 1020, 3.75, 0.125 (no 1.02e+03)."""
+    if abs(value) >= 100:
+        return f"{value:.0f}"
+    if abs(value) >= 1:
+        return f"{value:.2f}".rstrip("0").rstrip(".")
+    return f"{value:.3g}"
+
+
 def _label(value: Any) -> str:
     if value is None or value == "":
         return "—"
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, float):
-        return f"{value:.3g}"
+        return _number(value)
     return str(value)
 
 
@@ -158,7 +167,7 @@ class ColorByProperty(Node):
         for i in range(steps if high > low else 1):
             start, end = low + i * width, low + (i + 1) * width if high > low else high
             count = sum(1 for v in numbers if step(v) == i)
-            label = f"{start:.3g} – {end:.3g}" if high > low else f"{low:.3g}"
+            label = f"{_number(start)} – {_number(end)}" if high > low else _number(low)
             legend.append({"label": label, "color": GRADIENT[i], "count": count})
         missing = sum(1 for v in values if v is None)
         if missing:

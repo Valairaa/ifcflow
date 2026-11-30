@@ -555,6 +555,30 @@ const NODES: NodeTexts = {
         "Trouve des éléments par leurs GlobalIds (séparés par virgule, espace ou retour). Créé par 'Utiliser comme sélection' après un choix en 3D.",
     },
   },
+  "data.table_to_model": {
+    de: {
+      label: "Tabelle ins Modell",
+      description:
+        "Schreibt die Spalten einer Tabelle (Excel, CSV, JSON) als Eigenschaften auf die Elemente: jede Zeile wird über ihre Schlüsselspalte zugeordnet (z.B. GlobalId, Name, Tag oder eine Eigenschaft). Eine Spalte 'Pset_X.Eigenschaft' kommt in dieses Set, die anderen in 'Pset'. Leere Zellen werden übersprungen; der Bericht zeigt, was geschrieben wurde.",
+    },
+    fr: {
+      label: "Tableau vers modèle",
+      description:
+        "Écrit les colonnes d'un tableau (Excel, CSV, JSON) comme propriétés des éléments, associés par une colonne clé (GlobalId, Name, Tag ou une propriété). Les cellules vides sont ignorées.",
+    },
+  },
+  "data.update_excel": {
+    de: {
+      label: "In bestehendes Excel schreiben",
+      description:
+        "Schreibt Werte in DEINE Excel- (oder CSV-)Datei: Zeilen mit gleichem Schlüssel (z.B. GlobalId) werden aktualisiert, fehlende Spalten ergänzt, neue Schlüssel angehängt. Formatierung, Formeln und andere Blätter bleiben erhalten. Gespeichert als neue Datei.",
+    },
+    fr: {
+      label: "Mettre à jour un Excel",
+      description:
+        "Écrit des valeurs dans VOTRE fichier Excel (ou CSV) : lignes avec la même clé mises à jour, colonnes manquantes ajoutées. Mise en forme, formules et autres feuilles conservées. Enregistré comme nouveau fichier.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -747,6 +771,11 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  output: { de: "neue Datei", fr: "nouveau fichier" },
+  add_missing: { de: "fehlende anhängen", fr: "ajouter manquants" },
+  updated: { de: "aktualisiert", fr: "mis à jour" },
+  added: { de: "angehängt", fr: "ajoutés" },
+  pset: { de: "Pset", fr: "pset" },
   global_ids: { de: "GlobalIds", fr: "GlobalIds" },
   missing: { de: "fehlend", fr: "manquants" },
   items: { de: "Elemente/Formen", fr: "éléments/formes" },

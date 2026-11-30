@@ -88,6 +88,20 @@ ok
 `);
 if (!roundtrip) throw new Error("Excel/CSV roundtrip failed");
 
+// Your own Excel file: values written in, formatting and other sheets kept
+const excelUpdated = py.runPython(`
+import openpyxl
+from pathlib import Path
+from ifcflow import tables
+from ifcflow.nodes.exchange import UpdateExcel
+book = openpyxl.Workbook(); book.active.append(["GlobalId", "Name"]); book.active.append(["A1", "x"])
+book.create_sheet("Notes"); book.save("/workspace/list.xlsx")
+out = UpdateExcel("u").run("list.xlsx", [{"GlobalId": "A1", "Cost": 5}], "GlobalId")
+rows = tables.read_table(Path("/workspace") / out["path"])
+out["updated"] == 1 and rows[0]["Cost"] == 5 and openpyxl.load_workbook("/workspace/" + out["path"]).sheetnames == ["Sheet", "Notes"]
+`);
+if (!excelUpdated) throw new Error("Update Excel failed in Pyodide");
+
 // Clash check with real geometry (must work single-threaded in WebAssembly)
 const clashes = py.runPython(`
 import numpy as np, ifcopenshell

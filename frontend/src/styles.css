@@ -925,8 +925,11 @@ kbd {
   flex: none;
   color: var(--secondary);
 }
+.toast {
+  flex-wrap: wrap;
+}
 .toast span {
-  flex: 1;
+  flex: 1 1 220px;
 }
 .toast.warning > svg {
   color: var(--warning);
