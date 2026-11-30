@@ -104,6 +104,16 @@ export interface ScenePreview {
   node: string;
   positions: Uint8Array;
   indices: Uint8Array;
+  /** "#rrggbb" when the Color node coloured the shape */
+  color?: string | null;
+}
+
+/** Output of the colour nodes (src/ifcflow/colors.py). */
+export interface ColoringJson {
+  kind: "coloring";
+  title: string;
+  elements: Record<string, Record<string, string>>;
+  legend: { label: string; color: string; count: number }[];
 }
 
 export interface SceneData {

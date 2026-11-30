@@ -519,6 +519,30 @@ const NODES: NodeTexts = {
         "Cherche une valeur dans un tableau Si → Alors, comme SI.CONDITIONS dans Excel : p.ex. EI30 → orange. 'Si' peut être une valeur, une comparaison ('> 100'), un motif ('EI*') ou '*' pour le reste.",
     },
   },
+  "view.color": {
+    de: {
+      label: "Färben",
+      description:
+        "Zeigt Elemente oder Formen im 3D in einer Farbe, z.B. 'rot', 'grün' oder '#ff9500'. Nur die Ansicht ändert sich, nicht das Modell.",
+    },
+    fr: {
+      label: "Colorer",
+      description:
+        "Affiche des éléments ou des formes dans une couleur en 3D, p.ex. 'rouge' ou '#ff9500'. Seule la vue change, pas le modèle.",
+    },
+  },
+  "view.color_by": {
+    de: {
+      label: "Färben nach Eigenschaft",
+      description:
+        "Färbt Elemente im 3D nach einer Eigenschaft, mit Legende: z.B. 'FireRating', 'Klasse', 'Geschoss', 'Volumen' oder 'Pset_WallCommon.IsExternal'. Texte und Ja/Nein bekommen je eine Farbe, Zahlen eine Skala von blau bis rot. Optional eine eigene Wenn → Dann-Farbtabelle.",
+    },
+    fr: {
+      label: "Colorer par propriété",
+      description:
+        "Colore les éléments en 3D selon une propriété, avec légende : textes et oui/non une couleur chacun, nombres une échelle du bleu au rouge. Optionnel : votre tableau Si → Alors.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -711,6 +735,13 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  items: { de: "Elemente/Formen", fr: "éléments/formes" },
+  color: { de: "Farbe", fr: "couleur" },
+  label: { de: "Legende", fr: "légende" },
+  coloring: { de: "Färbung", fr: "coloration" },
+  legend: { de: "Legende", fr: "légende" },
+  colors: { de: "eigene Farben", fr: "couleurs" },
+  property: { de: "Eigenschaft", fr: "propriété" },
   table: { de: "Tabelle", fr: "tableau" },
   otherwise: { de: "sonst", fr: "sinon" },
   rest: { de: "Rest", fr: "reste" },

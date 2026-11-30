@@ -1746,6 +1746,46 @@ kbd {
 .stage-badge.on .icon-button:hover {
   background: rgb(255 255 255 / 20%);
 }
+.legend {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 2;
+  max-width: 240px;
+  max-height: calc(100% - 90px);
+  padding: 8px 10px;
+  overflow-y: auto;
+  font-size: 12px;
+  background: var(--glass);
+  border: 0.5px solid var(--separator);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+.legend section + section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--separator);
+}
+.legend h5 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.legend-row {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  padding: 2px 0;
+}
+.legend-label {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .viewer-busy {
   position: absolute;
   bottom: 14px;

@@ -25,6 +25,7 @@ const CATEGORIES: Names = {
   "Data / Documents": { en: "Documents", de: "Dokumente", fr: "Documents" },
   Vector: { en: "Vectors", de: "Vektoren", fr: "Vecteurs" },
   Logic: { en: "Logic", de: "Logik", fr: "Logique" },
+  View: { en: "Colours", de: "Farben", fr: "Couleurs" },
   Params: { en: "Inputs", de: "Eingaben", fr: "Entrées" },
   Math: { en: "Calculate", de: "Rechnen", fr: "Calculer" },
   Lists: { en: "Lists", de: "Listen", fr: "Listes" },

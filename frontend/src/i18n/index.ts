@@ -7,6 +7,8 @@
 // Node names come from Python and are English for now (see docs/ROADMAP.md).
 
 const en = {
+  grpView: "View",
+  showColors: "Show the colours (legend)",
   sceneBusy: "Computing 3D…",
   stageHere: "Show this stage in 3D",
   stageShown: "Stage after",
@@ -160,6 +162,8 @@ const en = {
 type Dictionary = typeof en;
 
 const de: Dictionary = {
+  grpView: "Darstellung",
+  showColors: "Farben zeigen (Legende)",
   sceneBusy: "3D wird berechnet…",
   stageHere: "Diesen Arbeitsstand im 3D zeigen",
   stageShown: "Stand nach",
@@ -318,6 +322,8 @@ const de: Dictionary = {
 };
 
 const fr: Dictionary = {
+  grpView: "Affichage",
+  showColors: "Afficher les couleurs (légende)",
   sceneBusy: "Calcul de la 3D…",
   stageHere: "Montrer cette étape en 3D",
   stageShown: "État après",

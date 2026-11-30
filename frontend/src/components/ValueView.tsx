@@ -40,6 +40,19 @@ export default function ValueView({ value }: { value: Json }) {
   }
   if (isKind(value, "element")) return <ElementList items={[value]} />;
   if (isKind(value, "vector")) return <VectorChip value={value as Record<string, Json>} />;
+  if (isKind(value, "coloring")) {
+    const legend = (value as { legend: { label: string; color: string; count: number }[] }).legend;
+    return (
+      <div className="value-chips">
+        {legend.map((entry) => (
+          <span className="value-chip" key={entry.label}>
+            <span className="swatch" style={{ background: entry.color }} /> {entry.label} ·{" "}
+            {entry.count}
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   if (Array.isArray(value)) {
     const items = value.filter((v) => typeof v !== "string" || !v.startsWith("… "));

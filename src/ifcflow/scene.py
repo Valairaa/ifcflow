@@ -324,6 +324,7 @@ def preview_mesh(mesh: Mesh) -> dict[str, Any]:
     return {
         "positions": mesh.vertices.astype(np.float32).tobytes(),
         "indices": mesh.faces.astype(np.uint32).tobytes(),
+        "color": mesh.color,
     }
 
 

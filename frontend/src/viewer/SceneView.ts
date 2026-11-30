@@ -34,7 +34,14 @@ interface ModelEntry {
   triangleElement: Uint32Array;
   elements: SceneElement[];
   idToIndex: Map<number, number>;
+  /** The model's own colours (shared, never changed) and the element of each vertex. */
+  originalColors: Float32Array;
+  vertexElement: Int32Array;
 }
+
+/** Colours from the colour nodes: model key -> element id -> "#rrggbb". */
+export type ColorMap = Map<string, Map<number, string>>;
+const NEUTRAL = "#d1d1d6"; // elements without a colour while a colouring is shown
 
 const EDGE_LIMIT = 400_000; // triangles; above this no edge lines (too slow to build)
 const VIEW_DIRECTIONS: Record<ViewName, THREE.Vector3> = {
@@ -227,7 +234,8 @@ export class SceneView {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.BufferAttribute(floats(model.positions), 3));
     geometry.setAttribute("normal", new THREE.BufferAttribute(floats(model.normals!), 3));
-    geometry.setAttribute("color", new THREE.BufferAttribute(floats(model.colors!), 3));
+    // own copy: colourings change it, the editor's buffer stays as it is
+    geometry.setAttribute("color", new THREE.BufferAttribute(floats(model.colors!).slice(), 3));
     const index = uints(model.indices);
     geometry.setIndex(new THREE.BufferAttribute(index, 1));
     const opaque = (model.transparent_from ?? index.length / 3) * 3;
@@ -246,15 +254,65 @@ export class SceneView {
       this.scene.add(edges);
     }
     const elements = model.elements ?? [];
-    this.models.set(model.key, {
+    const triangleElement = uints(model.triangle_element);
+    const vertexElement = new Int32Array(model.positions.byteLength / 12).fill(-1);
+    for (let t = 0; t < triangleElement.length; t++) {
+      for (let k = 0; k < 3; k++) vertexElement[index[t * 3 + k]] = triangleElement[t];
+    }
+    const entry: ModelEntry = {
       version: model.version,
       geometry,
       mesh,
       edges,
-      triangleElement: uints(model.triangle_element),
+      triangleElement,
       elements,
       idToIndex: new Map(elements.map((e, i) => [e.id, i])),
-    });
+      originalColors: floats(model.colors!),
+      vertexElement,
+    };
+    this.models.set(model.key, entry);
+    this.paint(model.key, entry);
+  }
+
+  // --- Colourings (Color / Color by Property nodes) ---------------------------------------
+
+  private coloring: ColorMap = new Map();
+
+  /** Show colours from the colour nodes; an empty map shows the model's own colours. */
+  setColoring(coloring: ColorMap) {
+    this.coloring = coloring;
+    for (const [key, entry] of this.models) this.paint(key, entry);
+    this.requestRender();
+  }
+
+  private paint(key: string, entry: ModelEntry) {
+    const attribute = entry.geometry.getAttribute("color") as THREE.BufferAttribute;
+    const target = attribute.array as Float32Array;
+    const active = [...this.coloring.values()].some((m) => m.size > 0);
+    if (!active) {
+      target.set(entry.originalColors);
+    } else {
+      // one colour per element (r, g, b); elements without one: neutral grey
+      const neutral = new THREE.Color(NEUTRAL);
+      const perElement = new Float32Array(entry.elements.length * 3);
+      for (let i = 0; i < entry.elements.length; i++)
+        perElement.set([neutral.r, neutral.g, neutral.b], i * 3);
+      const color = new THREE.Color();
+      for (const [id, hex] of this.coloring.get(key) ?? []) {
+        const index = entry.idToIndex.get(id);
+        if (index === undefined) continue;
+        color.setStyle(hex);
+        perElement.set([color.r, color.g, color.b], index * 3);
+      }
+      for (let v = 0; v < entry.vertexElement.length; v++) {
+        const owner = entry.vertexElement[v];
+        if (owner < 0) continue;
+        target[v * 3] = perElement[owner * 3];
+        target[v * 3 + 1] = perElement[owner * 3 + 1];
+        target[v * 3 + 2] = perElement[owner * 3 + 2];
+      }
+    }
+    attribute.needsUpdate = true;
   }
 
   private removeModel(key: string) {
@@ -280,12 +338,22 @@ export class SceneView {
       geometry.setAttribute("position", new THREE.BufferAttribute(floats(preview.positions), 3));
       geometry.setIndex(new THREE.BufferAttribute(uints(preview.indices), 1));
       geometry.computeVertexNormals();
-      const mesh = new THREE.Mesh(geometry, this.materials.preview);
+      // a shape coloured by the Color node gets its own, nearly solid colour
+      const material = preview.color
+        ? new THREE.MeshStandardMaterial({
+            color: preview.color,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+          })
+        : this.materials.preview;
+      const mesh = new THREE.Mesh(geometry, material);
       mesh.userData.node = preview.node;
+      mesh.userData.material = material;
       this.previews.add(mesh);
       const lines = new THREE.LineSegments(
         new THREE.EdgesGeometry(geometry, 25),
-        new THREE.LineBasicMaterial({ color: 0x00a19a }),
+        new THREE.LineBasicMaterial({ color: preview.color ?? 0x00a19a }),
       );
       lines.userData.node = preview.node;
       this.previews.add(lines);
@@ -321,7 +389,7 @@ export class SceneView {
     for (const child of this.previews.children) {
       const selected = this.highlightedNodes.has(child.userData.node);
       if (child instanceof THREE.Mesh)
-        child.material = selected ? this.materials.selected : this.materials.preview;
+        child.material = selected ? this.materials.selected : child.userData.material;
       any = any || selected;
     }
     // Something selected (or x-ray on): the rest of the model becomes see-through.

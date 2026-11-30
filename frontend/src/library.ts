@@ -50,6 +50,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     color: "#34c759",
     categories: ["Data / Import", "Data / Table", "Data / Export", "Data / Documents"],
   },
+  { id: "view", label: "grpView", color: "#ff6b6b", categories: ["View"] },
   { id: "params", label: "grpParams", color: "#5856d6", categories: ["Params"] },
   { id: "logic", label: "grpLogic", color: "#e6a700", categories: ["Logic"] },
   { id: "math", label: "grpMath", color: "#af52de", categories: ["Math"] },

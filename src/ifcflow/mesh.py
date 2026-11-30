@@ -34,6 +34,7 @@ class Mesh:
 
     vertices: np.ndarray  # shape (n, 3), float
     faces: np.ndarray  # shape (m, 3), int
+    color: str | None = None  # "#rrggbb" in the 3D view (set by the Color node)
 
     def __post_init__(self) -> None:
         self.vertices = np.asarray(self.vertices, dtype=float).reshape(-1, 3)

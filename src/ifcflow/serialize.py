@@ -13,6 +13,7 @@ from typing import Any
 
 import ifcopenshell
 
+from ifcflow.colors import Coloring
 from ifcflow.core.engine import Engine, NodeResult
 from ifcflow.core.graph import Graph
 from ifcflow.mesh import Mesh
@@ -40,6 +41,8 @@ def to_json(value: Any, depth: int = 0) -> Any:
     if isinstance(value, Mesh):
         return value.summary()
     if isinstance(value, Vector):
+        return value.to_json()
+    if isinstance(value, Coloring):
         return value.to_json()
     if depth > 10:
         return "…"

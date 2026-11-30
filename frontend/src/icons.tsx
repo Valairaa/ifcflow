@@ -8,6 +8,8 @@
 // A node is shown as a white line icon on a rounded square in the colour of
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
+  PaintBucket,
+  Palette,
   Expand,
   Ampersand,
   Ban,
@@ -154,6 +156,8 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "logic.not": Ban,
   "logic.all_any": ListChecks,
   "data.map_values": Table2,
+  "view.color": PaintBucket,
+  "view.color_by": Palette,
   "vec.vector": MoveUpRight,
   "vec.deconstruct": Axis3d,
   "vec.math": Sigma,
@@ -176,6 +180,7 @@ export const GROUP_ICONS: Record<string, LucideIcon> = {
   check: ShieldCheck,
   geometry: Shapes,
   vector: MoveUpRight,
+  view: Palette,
   logic: GitBranch,
   data: FileSpreadsheet,
   params: SlidersHorizontal,

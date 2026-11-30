@@ -14,12 +14,23 @@
 // The elements of the selected node are shown in blue, the rest of the model
 // becomes see-through. The picked element is orange; its details appear in
 // the info panel. three.js is only loaded when this view is opened.
-import { Box, Eye, Grid2x2, LoaderCircle, Maximize, ScanEye, Shapes, View, X } from "lucide-react";
+import {
+  Box,
+  Eye,
+  Grid2x2,
+  LoaderCircle,
+  Maximize,
+  Palette,
+  ScanEye,
+  Shapes,
+  View,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { onThemeChange, currentTheme } from "../theme";
 import type { Camera } from "../layout";
 import type { SceneData } from "../types";
-import { SceneView, type Picked } from "../viewer/SceneView";
+import { SceneView, type ColorMap, type Picked } from "../viewer/SceneView";
 
 interface Props {
   /** perspective, or a parallel view from the top / front / side */
@@ -35,6 +46,13 @@ interface Props {
   onShowFinal: () => void;
   /** The 3D shapes of a run are being computed (big models take a while). */
   busy: boolean;
+  /** Colours from the colour nodes, and their legends. */
+  coloring: ColorMap;
+  legends: {
+    title: string;
+    node: string;
+    entries: { label: string; color: string; count: number }[];
+  }[];
   texts: {
     fit: string;
     xray: string;
@@ -49,6 +67,7 @@ interface Props {
     finalHint: string;
     backToFinal: string;
     busy: string;
+    colors: string;
   };
 }
 
@@ -59,6 +78,8 @@ export default function Viewer3D(props: Props) {
   const [xray, setXray] = useState(false);
   const [edges, setEdges] = useState(true);
   const [shapes, setShapes] = useState(true);
+  const [colorsOn, setColorsOn] = useState(true);
+  const { coloring, legends } = props;
   const { camera, scene, highlighted, highlightedNodes, picked, onPick } = props;
 
   useEffect(() => {
@@ -93,6 +114,7 @@ export default function Viewer3D(props: Props) {
   useEffect(() => view.current?.setXray(xray), [xray]);
   useEffect(() => view.current?.setEdges(edges), [edges]);
   useEffect(() => view.current?.setShapes(shapes), [shapes]);
+  useEffect(() => view.current?.setColoring(colorsOn ? coloring : new Map()), [coloring, colorsOn]);
 
   // A click (not a drag) picks the element under the mouse.
   const down = useRef<{ x: number; y: number } | null>(null);
@@ -178,11 +200,37 @@ export default function Viewer3D(props: Props) {
         >
           <Shapes size={16} />
         </button>
+        {legends.length > 0 && (
+          <button
+            className={`icon-button ${colorsOn ? "active" : ""}`}
+            title={texts.colors}
+            aria-pressed={colorsOn}
+            onClick={() => setColorsOn(!colorsOn)}
+          >
+            <Palette size={16} />
+          </button>
+        )}
       </div>
       {lost && (
         <div className="viewer-message">
           <View size={22} />
           {texts.lost}
+        </div>
+      )}
+      {colorsOn && legends.length > 0 && !empty && (
+        <div className="legend">
+          {legends.map((legend, i) => (
+            <section key={i}>
+              <h5>{legend.title || legend.node}</h5>
+              {legend.entries.slice(0, 12).map((entry) => (
+                <div className="legend-row" key={entry.label}>
+                  <span className="swatch" style={{ background: entry.color }} />
+                  <span className="legend-label">{entry.label}</span>
+                  <span className="count">{entry.count}</span>
+                </div>
+              ))}
+            </section>
+          ))}
         </div>
       )}
       {props.busy && (

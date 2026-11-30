@@ -100,8 +100,8 @@ import {
   type LayoutNode,
   type Preset,
 } from "./layout";
-import type { ElementInfo, SceneData, SceneModel } from "./types";
-import type { Picked } from "./viewer/SceneView";
+import type { ColoringJson, ElementInfo, SceneData, SceneModel } from "./types";
+import type { ColorMap, Picked } from "./viewer/SceneView";
 
 // three.js is big: the 3D view is only loaded when it is shown.
 const Viewer3D = lazy(() => import("./components/Viewer3D"));
@@ -925,6 +925,29 @@ function Editor() {
         : `${group} › ${categoryName(spec.category, lang)}`;
     return `${group} › ${moduleName(advancedPath(spec).module, lang)}`;
   };
+  // Colours from the colour nodes (Color, Color by Property, clash check): later nodes win.
+  const coloring = useMemo(() => {
+    const map: ColorMap = new Map();
+    const legends: { title: string; node: string; entries: ColoringJson["legend"] }[] = [];
+    for (const node of nodes) {
+      if (!node.data.enabled) continue;
+      for (const value of Object.values(results[node.id]?.outputs ?? {})) {
+        const item = value as ColoringJson | null;
+        if (!item || typeof item !== "object" || item.kind !== "coloring") continue;
+        for (const [model, ids] of Object.entries(item.elements)) {
+          if (!map.has(model)) map.set(model, new Map());
+          for (const [id, hex] of Object.entries(ids)) map.get(model)!.set(Number(id), hex);
+        }
+        if (item.legend.length)
+          legends.push({
+            title: item.title,
+            node: nodeLabel(node.data.spec, lang),
+            entries: item.legend,
+          });
+      }
+    }
+    return { map, legends };
+  }, [nodes, results, lang]);
   const selectedNodes = nodes.filter((n) => n.selected);
   const selectedKey = selectedNodes.map((n) => n.id).join(",");
   // Elements in the outputs of the selected nodes -> blue in the 3D view.
@@ -1340,6 +1363,8 @@ function Editor() {
                     }
                     onShowFinal={() => setViewNode(null)}
                     busy={sceneBusy}
+                    coloring={coloring.map}
+                    legends={coloring.legends}
                     texts={{
                       fit: t("fit"),
                       xray: t("xray"),
@@ -1354,6 +1379,7 @@ function Editor() {
                       finalHint: t("stageFinalHint"),
                       backToFinal: t("stageBack"),
                       busy: t("sceneBusy"),
+                      colors: t("showColors"),
                     }}
                   />
                 </Suspense>

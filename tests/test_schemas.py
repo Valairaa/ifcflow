@@ -81,6 +81,9 @@ def test_sample_model_workflow(workspace):
     assert (len(walls), external["count"], len(pipes)) == (5, 4, 3)
     filtered = run("ifc.filter", elements=walls, condition="IsExternal = wahr und Volumen > 8")
     assert sorted(w.Name for w in filtered["kept"]) == ["Wall North", "Wall South"]
+    colored = run("view.color_by", elements=walls, property="Pset_WallCommon.IsExternal")
+    assert sum(row["count"] for row in colored["legend"]) == 5
+    run("view.color", items=filtered["kept"], color="red")
     inside = next(w for w in walls if w.Name == "Wall Inside")
     east = next(w for w in walls if w.Name == "Wall East")
     assert run("ifc.element_info", element=inside)["ifc_class"] == "IfcWall"
