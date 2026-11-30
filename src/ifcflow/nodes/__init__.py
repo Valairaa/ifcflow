@@ -46,6 +46,7 @@ def load_builtin_nodes(
         ifc,
         lists,
         logic,
+        mapping,
         math,
         params,
         patch,

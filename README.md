@@ -64,6 +64,9 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   `IsExternal = wahr und Volumen > 2 oder Name enthält "Aussen"` (German,
   English, French; properties, class, storey, material, quantities measured
   from the shape when missing). Read by a small parser, never run as code
+- **Map values with an "if -> then" table** (like IFS in Excel): EI30 ->
+  orange, "> 100" -> blue, "EI*" -> grey, "*" -> everything else; type the
+  rows or paste them from Excel
 - **Logic and vectors like in Grasshopper**: if / else, and, or, not,
   all / any (per list item); vectors and points, add / subtract / cross,
   dot product, angle, rotate, distance, surface normals of shapes, the

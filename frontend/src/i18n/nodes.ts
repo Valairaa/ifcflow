@@ -507,6 +507,18 @@ const NODES: NodeTexts = {
         "Garde les éléments qui remplissent une condition écrite comme une phrase, p.ex. 'IsExternal = vrai et Volume > 2 ou Name contient Ext'. Mots : et, ou, non, contient, commence par, est vide.",
     },
   },
+  "data.map_values": {
+    de: {
+      label: "Zuordnen (Wenn → Dann)",
+      description:
+        "Schlägt einen Wert in einer Wenn → Dann-Tabelle nach, wie WENNS in Excel: z.B. EI30 → orange, EI60 → grün. 'Wenn' kann ein Wert sein, ein Vergleich ('> 100'), ein Muster ('EI*') oder '*' für alles andere. Die erste passende Zeile gilt.",
+    },
+    fr: {
+      label: "Associer (Si → Alors)",
+      description:
+        "Cherche une valeur dans un tableau Si → Alors, comme SI.CONDITIONS dans Excel : p.ex. EI30 → orange. 'Si' peut être une valeur, une comparaison ('> 100'), un motif ('EI*') ou '*' pour le reste.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -699,6 +711,8 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  table: { de: "Tabelle", fr: "tableau" },
+  otherwise: { de: "sonst", fr: "sinon" },
   rest: { de: "Rest", fr: "reste" },
   condition: { de: "Bedingung", fr: "condition" },
   then: { de: "dann", fr: "alors" },

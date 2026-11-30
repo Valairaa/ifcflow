@@ -73,6 +73,7 @@ def test_compare_rules():
     assert compare(None, "!=", "x") and not compare(None, "=", "x")
     assert compare("3,5", ">", 3) and compare(".T.", "=", True)
     assert compare("EI60", "=", "ei60")
+    assert not compare("EI90", ">", 90)  # text vs number: no order
 
 
 def test_matches_helper():

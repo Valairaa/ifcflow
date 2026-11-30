@@ -1258,6 +1258,67 @@ kbd {
   color: var(--secondary);
 }
 
+/* "If -> then" table of Map Values */
+.mapping-widget {
+  flex: 1;
+  min-width: 210px;
+  padding: 4px;
+  background: var(--fill);
+  border-radius: var(--radius-sm);
+}
+.mapping-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 18px;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 3px;
+}
+.mapping-head {
+  margin: 0 0 4px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--secondary);
+  text-transform: uppercase;
+}
+.port-row .mapping-row input {
+  width: 100%;
+  height: 22px;
+  background: var(--surface);
+}
+.mapping-then {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 20%);
+}
+.mapping-row .icon-button {
+  width: 18px;
+  height: 18px;
+}
+.mapping-foot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.mapping-foot .more-inputs {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  margin: 2px 0;
+}
+.mapping-foot small {
+  color: var(--tertiary);
+  font-size: 10px;
+}
+
 /* --- Quick search / spotlight ---------------------------------------------------------------- */
 .node-search {
   position: fixed;

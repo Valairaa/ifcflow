@@ -153,6 +153,7 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "logic.or": GitBranch,
   "logic.not": Ban,
   "logic.all_any": ListChecks,
+  "data.map_values": Table2,
   "vec.vector": MoveUpRight,
   "vec.deconstruct": Axis3d,
   "vec.math": Sigma,

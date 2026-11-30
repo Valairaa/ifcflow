@@ -229,6 +229,16 @@ def _literal(token: Token) -> Any:
     return token.text  # unquoted text, e.g. EI60 or IfcWall
 
 
+def literal(text: Any) -> Any:
+    """A typed value as the conditions read it: wahr/false -> bool, "2,5" -> 2.5."""
+    if not isinstance(text, str):
+        return text
+    token = tokenize(text)
+    if len(token) == 1 and token[0].kind in ("word", "number", "string"):
+        return _literal(token[0])
+    return text.strip()
+
+
 def parse(text: str) -> tuple:
     """Read a condition; raises :class:`ConditionError` with a readable message."""
     return _Parser(tokenize(text)).parse()
@@ -376,6 +386,8 @@ def compare(actual: Any, operator: str, wanted: Any) -> bool:
         if operator == "!=":
             return not same
     a, w = _number(actual), _number(wanted)
+    if operator in ("<", "<=", ">", ">=") and (a is None) != (w is None):
+        return False  # "EI90" > 90: text and a number can't be ordered
     if a is not None and w is not None and operator in ("=", "!=", "<", "<=", ">", ">="):
         return {
             "=": abs(a - w) < 1e-9,
@@ -422,4 +434,12 @@ def matches(element: ifcopenshell.entity_instance, condition: str | tuple) -> bo
     return evaluate(tree, ElementValues(element).get)
 
 
-__all__ = ["ConditionError", "ElementValues", "compare", "evaluate", "matches", "parse"]
+__all__ = [
+    "ConditionError",
+    "ElementValues",
+    "compare",
+    "evaluate",
+    "literal",
+    "matches",
+    "parse",
+]

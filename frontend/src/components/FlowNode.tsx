@@ -14,7 +14,8 @@
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import { Download, Eye, FolderOpen, Zap } from "lucide-react";
+import { Download, Eye, FolderOpen, Plus, X, Zap } from "lucide-react";
+import { cssColor } from "../colors";
 import { memo, useRef, useState } from "react";
 import type { FlowNode } from "../api";
 import type { NodeResultJson, PortSpec } from "../types";
@@ -338,6 +339,9 @@ function InputWidget({
   if (port.widget === "table") {
     return <TableWidget value={current} onChange={onChange} />;
   }
+  if (port.widget === "mapping") {
+    return <MappingWidget value={current} onChange={onChange} />;
+  }
   if (port.widget === "file") {
     // 📂 opens the file dialog; the file goes into the workspace and its name
     // is filled in. Typing a name also works (suggestions: see <datalist> in App.tsx).
@@ -443,6 +447,85 @@ function TableWidget({ value, onChange }: { value: unknown; onChange: (v: unknow
           </small>
         </>
       )}
+    </div>
+  );
+}
+
+const MAPPING_TEXTS = {
+  en: { if: "If", then: "Then", add: "Row", hint: "* = everything else, > 100, EI*" },
+  de: { if: "Wenn", then: "Dann", add: "Zeile", hint: "* = alles andere, > 100, EI*" },
+  fr: { if: "Si", then: "Alors", add: "Ligne", hint: "* = tout le reste, > 100, EI*" },
+};
+
+/**
+ * "If -> then" table of Map Values (like IFS in Excel). Rows can be typed,
+ * added and removed, or pasted from Excel (two columns). Colour names in
+ * "then" get a swatch, so a colour table can be read at a glance.
+ */
+function MappingWidget({ value, onChange }: { value: unknown; onChange: (v: unknown) => void }) {
+  const { lang } = useEditor();
+  const texts = MAPPING_TEXTS[lang];
+  const rows = (Array.isArray(value) ? value : []).map((row) => {
+    const cells = row && typeof row === "object" ? Object.values(row as object) : [];
+    return { if: String(cells[0] ?? ""), then: String(cells[1] ?? "") };
+  });
+  const update = (next: { if: string; then: string }[]) => onChange(next);
+  return (
+    <div
+      className="mapping-widget nodrag nowheel"
+      onPaste={(e) => {
+        const text = e.clipboardData.getData("text/plain");
+        if (!looksLikeTable(text)) return;
+        e.preventDefault();
+        e.stopPropagation(); // don't also create a table node
+        const pasted = parseTsv(text)
+          .filter((cells) => cells.length >= 2)
+          .map((cells) => ({ if: cells[0], then: cells[1] }));
+        if (pasted.length) update(pasted);
+      }}
+    >
+      <div className="mapping-row mapping-head">
+        <span>{texts.if}</span>
+        <span>{texts.then}</span>
+      </div>
+      {rows.map((row, index) => {
+        const color = cssColor(row.then);
+        return (
+          <div className="mapping-row" key={index}>
+            <input
+              type="text"
+              value={row.if}
+              placeholder="*"
+              onChange={(e) =>
+                update(rows.map((r, i) => (i === index ? { ...r, if: e.target.value } : r)))
+              }
+            />
+            <span className="mapping-then">
+              {color && <span className="swatch" style={{ background: color }} />}
+              <input
+                type="text"
+                value={row.then}
+                onChange={(e) =>
+                  update(rows.map((r, i) => (i === index ? { ...r, then: e.target.value } : r)))
+                }
+              />
+            </span>
+            <button
+              className="icon-button"
+              aria-label="Remove"
+              onClick={() => update(rows.filter((_, i) => i !== index))}
+            >
+              <X size={11} />
+            </button>
+          </div>
+        );
+      })}
+      <div className="mapping-foot">
+        <button className="more-inputs" onClick={() => update([...rows, { if: "", then: "" }])}>
+          <Plus size={11} /> {texts.add}
+        </button>
+        <small>{texts.hint}</small>
+      </div>
     </div>
   );
 }
