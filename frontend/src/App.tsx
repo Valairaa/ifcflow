@@ -940,7 +940,14 @@ function Editor() {
       } else Object.values(record).forEach((v) => visit(v, depth + 1));
     };
     const ids = selectedKey ? selectedKey.split(",") : [];
-    for (const id of ids) visit(results[id]?.outputs, 0);
+    // Only the FIRST output with elements (e.g. "kept", not "rest" of Filter Elements).
+    for (const id of ids) {
+      for (const value of Object.values(results[id]?.outputs ?? {})) {
+        const before = [...elements.values()].reduce((n, set) => n + set.size, 0);
+        visit(value, 0);
+        if ([...elements.values()].reduce((n, set) => n + set.size, 0) > before) break;
+      }
+    }
     return { elements, nodes: new Set(ids) };
   }, [selectedKey, results]);
   // Selecting a node shows the node again in the info panel, not the picked element.

@@ -79,6 +79,8 @@ def test_sample_model_workflow(workspace):
     external = run("ifc.select", file=model, query="IfcWall, Pset_WallCommon.IsExternal=TRUE")
     pipes = run("ifc.select", file=model, query=pipe_class)["elements"]
     assert (len(walls), external["count"], len(pipes)) == (5, 4, 3)
+    filtered = run("ifc.filter", elements=walls, condition="IsExternal = wahr und Volumen > 8")
+    assert sorted(w.Name for w in filtered["kept"]) == ["Wall North", "Wall South"]
     inside = next(w for w in walls if w.Name == "Wall Inside")
     east = next(w for w in walls if w.Name == "Wall East")
     assert run("ifc.element_info", element=inside)["ifc_class"] == "IfcWall"

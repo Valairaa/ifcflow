@@ -91,6 +91,7 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "ifc.new": FilePlus,
   "ifc.save": Save,
   "ifc.select": ScanSearch,
+  "ifc.filter": ListFilter,
   "ifc.element_info": Info,
   "ifc.global_ids": Hash,
   "ifc.get_property": Tag,

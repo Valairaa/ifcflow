@@ -60,6 +60,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)
+- **Conditions as sentences**: "Filter Elements" with e.g.
+  `IsExternal = wahr und Volumen > 2 oder Name enthält "Aussen"` (German,
+  English, French; properties, class, storey, material, quantities measured
+  from the shape when missing). Read by a small parser, never run as code
 - **Logic and vectors like in Grasshopper**: if / else, and, or, not,
   all / any (per list item); vectors and points, add / subtract / cross,
   dot product, angle, rotate, distance, surface normals of shapes, the

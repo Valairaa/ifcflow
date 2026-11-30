@@ -495,6 +495,18 @@ const NODES: NodeTexts = {
         "Où se trouve un élément et comment il est tourné : origine (point, mètres) et directions locales x / y / z.",
     },
   },
+  "ifc.filter": {
+    de: {
+      label: "Elemente filtern",
+      description:
+        "Behält die Elemente, die eine Bedingung als Satz erfüllen, z.B. 'IsExternal = wahr und Volumen > 2 oder Name enthält Aussen'. Wörter: und, oder, nicht, enthält, beginnt mit, ist leer; Eigenschaften wie Name, Klasse, Geschoss, Material, Volumen, Höhe oder Pset_WallCommon.FireRating.",
+    },
+    fr: {
+      label: "Filtrer éléments",
+      description:
+        "Garde les éléments qui remplissent une condition écrite comme une phrase, p.ex. 'IsExternal = vrai et Volume > 2 ou Name contient Ext'. Mots : et, ou, non, contient, commence par, est vide.",
+    },
+  },
   "geom.from_element": {
     de: {
       label: "Element-Geometrie",
@@ -687,6 +699,7 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  rest: { de: "Rest", fr: "reste" },
   condition: { de: "Bedingung", fr: "condition" },
   then: { de: "dann", fr: "alors" },
   else: { de: "sonst", fr: "sinon" },
