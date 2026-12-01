@@ -1,8 +1,8 @@
 {
-  "name": "ifcflow-editor",
+  "name": "ifcwizard-editor",
   "version": "0.1.0",
   "private": true,
-  "description": "Browser node editor for IfcFlow",
+  "description": "Browser node editor for IFC Wizard",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {

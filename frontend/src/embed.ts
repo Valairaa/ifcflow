@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Lukas Stöckli
 //
-// Embedding API: lets a host website (e.g. bimvibe) put IfcFlow into an
+// Embedding API: lets a host website (e.g. bimvibe) put IFC Wizard into an
 // <iframe> and talk to it with window.postMessage. See docs/EMBEDDING.md.
 //
 // Security: messages are only accepted from, and only sent to, the origin
@@ -10,23 +10,23 @@
 import type { GraphJson, NodeResultJson } from "./types";
 import type { WorkspaceFile } from "./engine";
 
-/** Messages the host can send to IfcFlow. */
+/** Messages the host can send to IFC Wizard. */
 export type HostMessage =
-  | { type: "ifcflow:load-graph"; graph: GraphJson }
-  | { type: "ifcflow:add-file"; name: string; data: ArrayBuffer }
-  | { type: "ifcflow:run" }
-  | { type: "ifcflow:get-graph"; requestId?: string }
-  | { type: "ifcflow:get-file"; name: string; requestId?: string };
+  | { type: "ifcwizard:load-graph"; graph: GraphJson }
+  | { type: "ifcwizard:add-file"; name: string; data: ArrayBuffer }
+  | { type: "ifcwizard:run" }
+  | { type: "ifcwizard:get-graph"; requestId?: string }
+  | { type: "ifcwizard:get-file"; name: string; requestId?: string };
 
-/** Messages IfcFlow sends to the host. */
+/** Messages IFC Wizard sends to the host. */
 export type EditorMessage =
-  | { type: "ifcflow:ready"; version: string; nodeCount: number }
-  | { type: "ifcflow:graph-changed"; graph: GraphJson }
-  | { type: "ifcflow:run-finished"; results: Record<string, NodeResultJson> }
-  | { type: "ifcflow:files-changed"; files: WorkspaceFile[] }
-  | { type: "ifcflow:graph"; requestId?: string; graph: GraphJson }
-  | { type: "ifcflow:file"; requestId?: string; name: string; data: ArrayBuffer }
-  | { type: "ifcflow:error"; requestId?: string; message: string };
+  | { type: "ifcwizard:ready"; version: string; nodeCount: number }
+  | { type: "ifcwizard:graph-changed"; graph: GraphJson }
+  | { type: "ifcwizard:run-finished"; results: Record<string, NodeResultJson> }
+  | { type: "ifcwizard:files-changed"; files: WorkspaceFile[] }
+  | { type: "ifcwizard:graph"; requestId?: string; graph: GraphJson }
+  | { type: "ifcwizard:file"; requestId?: string; name: string; data: ArrayBuffer }
+  | { type: "ifcwizard:error"; requestId?: string; message: string };
 
 export interface EmbedHandlers {
   loadGraph: (graph: GraphJson) => void;
@@ -36,7 +36,7 @@ export interface EmbedHandlers {
   readFile: (name: string) => Promise<Uint8Array>;
 }
 
-/** The allowed host origin, or null when IfcFlow is not embedded. */
+/** The allowed host origin, or null when IFC Wizard is not embedded. */
 export function hostOrigin(): string | null {
   const host = new URLSearchParams(window.location.search).get("host");
   if (!host || window.parent === window) return null;
@@ -65,28 +65,28 @@ export function listenToHost(handlers: () => EmbedHandlers): () => void {
     const requestId = "requestId" in msg ? msg.requestId : undefined;
     try {
       switch (msg.type) {
-        case "ifcflow:load-graph":
+        case "ifcwizard:load-graph":
           h.loadGraph(msg.graph);
           break;
-        case "ifcflow:add-file":
+        case "ifcwizard:add-file":
           await h.addFile(msg.name, new Uint8Array(msg.data));
           break;
-        case "ifcflow:run":
+        case "ifcwizard:run":
           h.run();
           break;
-        case "ifcflow:get-graph":
-          notifyHost({ type: "ifcflow:graph", requestId, graph: h.getGraph() });
+        case "ifcwizard:get-graph":
+          notifyHost({ type: "ifcwizard:graph", requestId, graph: h.getGraph() });
           break;
-        case "ifcflow:get-file": {
+        case "ifcwizard:get-file": {
           const bytes = await h.readFile(msg.name);
           const data = new Uint8Array(bytes).buffer;
-          notifyHost({ type: "ifcflow:file", requestId, name: msg.name, data }, [data]);
+          notifyHost({ type: "ifcwizard:file", requestId, name: msg.name, data }, [data]);
           break;
         }
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      notifyHost({ type: "ifcflow:error", requestId, message });
+      notifyHost({ type: "ifcwizard:error", requestId, message });
     }
   };
   window.addEventListener("message", onMessage);

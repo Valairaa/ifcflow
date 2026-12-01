@@ -6,7 +6,7 @@
 //
 //   BrowserEngine (default)  Python runs in the user's browser (Pyodide).
 //                            No server work at all -> free hosting, data stays local.
-//   HttpEngine               Python runs in `ifcflow serve` on this computer.
+//   HttpEngine               Python runs in `ifcwizard serve` on this computer.
 //                            Useful for development: open the editor with ?engine=server
 import type { ElementInfo, GraphJson, NodeResultJson, NodeSpec, SceneData } from "../types";
 import type { WorkerRequest, WorkerResponse } from "./pyodide.worker";
@@ -46,7 +46,7 @@ const DEFAULT_IFCOPENSHELL_WHEEL =
 /**
  * A runtime address from the URL (?pyodide=, ?ifcopenshell=), but ONLY on this
  * site. Security: a link like ?pyodide=https://evil.example/ would otherwise
- * run someone else's code inside IfcFlow, which could read the models the
+ * run someone else's code inside IFC Wizard, which could read the models the
  * user opens afterwards. Other sources can only be set when building.
  */
 export function runtimeUrl(value: string | null, fallback: string): string {
@@ -62,7 +62,7 @@ export function runtimeUrl(value: string | null, fallback: string): string {
 /**
  * May Python Script nodes run? (Security setting, see docs/SECURITY.md.)
  *
- *   built with VITE_IFCFLOW_SCRIPTS=off  never (e.g. the bimvibe deployment);
+ *   built with VITE_IFCWIZARD_SCRIPTS=off  never (e.g. the bimvibe deployment);
  *                                        a link can NOT switch them on again
  *   ?scripts=off                         no
  *   embedded (?host=...)                 no, unless the host adds ?scripts=on
@@ -73,7 +73,7 @@ export function runtimeUrl(value: string | null, fallback: string): string {
 export function scriptsAllowed(
   params: URLSearchParams = new URLSearchParams(window.location.search),
 ): boolean {
-  if (import.meta.env.VITE_IFCFLOW_SCRIPTS === "off") return false;
+  if (import.meta.env.VITE_IFCWIZARD_SCRIPTS === "off") return false;
   const value = params.get("scripts");
   if (value === "off") return false;
   if (params.has("host")) return value === "on";
@@ -82,7 +82,7 @@ export function scriptsAllowed(
 
 export function createEngine(onProgress: (text: string) => void): EngineClient {
   const params = new URLSearchParams(window.location.search);
-  // Server mode: the server decides (`ifcflow serve --no-scripts`).
+  // Server mode: the server decides (`ifcwizard serve --no-scripts`).
   if (params.get("engine") === "server") return new HttpEngine();
   return new BrowserEngine(onProgress, {
     pyodideUrl: runtimeUrl(params.get("pyodide"), DEFAULT_PYODIDE_URL),
@@ -119,7 +119,7 @@ export class BrowserEngine implements EngineClient {
       if (msg.ok) waiting?.resolve(msg.result);
       else waiting?.reject(new Error(msg.error));
     };
-    // The wheel of IfcFlow itself is served next to the editor (public/wheels/).
+    // The wheel of IFC Wizard itself is served next to the editor (public/wheels/).
     const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
     this.ready = this.call({ type: "init", baseUrl, ...options }) as Promise<NodeSpec[]>;
   }

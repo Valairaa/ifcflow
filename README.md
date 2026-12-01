@@ -1,4 +1,4 @@
-# IfcFlow
+# IFC Wizard
 
 **Visual node-based programming for IFC, powered by [IfcOpenShell](https://ifcopenshell.org).**
 
@@ -8,17 +8,14 @@ and export the results. You don't need Blender or Rhino.
 
 **Everything runs on your own computer.** The editor loads Python and
 IfcOpenShell into the browser as WebAssembly. Your models never leave your
-machine, and the website hosting IfcFlow only serves static files. That
+machine, and the website hosting IFC Wizard only serves static files. That
 makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md)).
-
-**Try it online: <https://valairaa.github.io/ifcflow/>** (nothing to install;
-your files stay in your browser).
 
 > **Status:** pre-alpha, under active development. Not ready for production use.
 
 ## Features
 
-- **Works like Grasshopper, looks calm and modern**: a tool library on the
+- **Visual programming that looks calm and modern**: a tool library on the
   left, grouped by what you want to do (Model, Find, Build, Properties,
   Check, Geometry, Data & Excel, ...), drag a tool onto the canvas, connect
   output to input, results update live. Spotlight search (⌘K / Ctrl+K or
@@ -44,7 +41,7 @@ your files stay in your browser).
 - **Friendly core nodes**: Load/Save IFC, Select (selector syntax such as
   `IfcWall, Pset_WallCommon.IsExternal=TRUE`), Get/Set Property, lists, math,
   Python Script
-- **Lists and data trees** that work like Grasshopper: item/list access,
+- **Lists and data trees** as known from visual programming tools: item/list access,
   longest-list matching, Flatten, Graft, Filter
 - **Incremental computation**: only the parts that changed are recomputed,
   and errors are shown on the node that failed
@@ -87,7 +84,7 @@ your files stay in your browser).
 - **Map values with an "if -> then" table** (like IFS in Excel): EI30 ->
   orange, "> 100" -> blue, "EI*" -> grey, "*" -> everything else; type the
   rows or paste them from Excel
-- **Logic and vectors like in Grasshopper**: if / else, and, or, not,
+- **Logic and vectors**: if / else, and, or, not,
   all / any (per list item); vectors and points, add / subtract / cross,
   dot product, angle, rotate, distance, surface normals of shapes, the
   local axes of elements, move shapes along a vector
@@ -122,12 +119,12 @@ Python package, tests and headless mode:
 ```bash
 uv venv && uv pip install -e ".[dev]"
 uv run pytest
-uv run ifcflow run examples/create_walls.json
-uv run ifcflow run examples/external_walls.json --set load.path=my_model.ifc
-uv run ifcflow nodes --search pset
+uv run ifcwizard run examples/create_walls.json
+uv run ifcwizard run examples/external_walls.json --set load.path=my_model.ifc
+uv run ifcwizard nodes --search pset
 ```
 
-Optional local server (instead of the browser engine): run `uv run ifcflow serve`,
+Optional local server (instead of the browser engine): run `uv run ifcwizard serve`,
 then open the editor with `http://localhost:5173/?engine=server`.
 
 ### Hosting
@@ -137,20 +134,20 @@ that work on any web space, in any sub-folder. The public version is
 published by [.github/workflows/pages.yml](.github/workflows/pages.yml) to
 GitHub Pages after CI passed on `main`. If you host a modified version, set
 `VITE_SOURCE_URL` to your source code (AGPL-3.0 §13); for a host that must
-never run Python scripts, build with `VITE_IFCFLOW_SCRIPTS=off`
+never run Python scripts, build with `VITE_IFCWIZARD_SCRIPTS=off`
 ([docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Project layout
 
 ```
-src/ifcflow/
+src/ifcwizard/
   core/          engine, graph model, node base class, list matching (no IFC code)
   nodes/         built-in nodes + generator for IfcOpenShell nodes
   server/        optional local HTTP API (FastAPI)
   web.py         bridge for the in-browser engine (Pyodide)
   tables.py      CSV / Excel / JSON tables
   introspect.py  reads IfcOpenShell function signatures
-  cli.py         `ifcflow` command
+  cli.py         `ifcwizard` command
 frontend/        browser editor (React + React Flow + TypeScript, Pyodide worker)
 examples/        example graphs
 tools/           developer scripts (e.g. IfcOpenShell coverage list)
@@ -165,12 +162,12 @@ More: [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) ·
 
 Copyright (C) 2026 Lukas Stöckli
 
-IfcFlow is dual-licensed:
+IFC Wizard is dual-licensed:
 
-- **Open source**: [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, change and share it. If you distribute IfcFlow, or a program that includes it, or let others use it over a network (e.g. as a web service), you must publish the complete source code of your version under the AGPL as well.
-- **Commercial license**: for integrating IfcFlow into a closed-source product or service without the AGPL obligations. Ask via [GitHub](https://github.com/Valairaa).
+- **Open source**: [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, change and share it. If you distribute IFC Wizard, or a program that includes it, or let others use it over a network (e.g. as a web service), you must publish the complete source code of your version under the AGPL as well.
+- **Commercial license**: for integrating IFC Wizard into a closed-source product or service without the AGPL obligations. Ask via [GitHub](https://github.com/Valairaa).
 
-Graphs (`.json` files) you create with IfcFlow and the IFC models you process with it are your own data; the AGPL does not apply to them.
+Graphs (`.json` files) you create with IFC Wizard and the IFC models you process with it are your own data; the AGPL does not apply to them.
 
 Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
@@ -178,6 +175,6 @@ Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_
 
 Contributions are welcome. Before a pull request can be merged, you agree to the [Contributor Assignment Agreement](CLA.md): you assign the copyright of your contribution to the maintainer, who in turn keeps the project available under an open source license. This allows offering the commercial license without asking every contributor. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-IfcFlow is an independent project. It is not affiliated with or endorsed by
+IFC Wizard is an independent project. It is not affiliated with or endorsed by
 the IfcOpenShell project, buildingSMART, Robert McNeel & Associates
 (Grasshopper/Rhino) or the Blender Foundation.

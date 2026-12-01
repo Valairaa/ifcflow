@@ -11,9 +11,9 @@ import ifcopenshell.util.element
 import openpyxl
 import pytest
 
-from ifcflow import tables
-from ifcflow.core.registry import registry
-from ifcflow.nodes import load_builtin_nodes
+from ifcwizard import tables
+from ifcwizard.core.registry import registry
+from ifcwizard.nodes import load_builtin_nodes
 
 load_builtin_nodes(include_generated=False, include_plugins=False)
 _spec = importlib.util.spec_from_file_location(
@@ -39,7 +39,7 @@ def test_table_to_model_by_global_id(schema):
     ]
     out = run("data.table_to_model", file=model, rows=rows)
     assert out["elements"] == [east]
-    assert ifcopenshell.util.element.get_pset(east, "IfcFlow", "Cost") == 1200
+    assert ifcopenshell.util.element.get_pset(east, "IFC Wizard", "Cost") == 1200
     assert ifcopenshell.util.element.get_pset(east, "Pset_WallCommon", "FireRating") == "EI60"
     assert [r["Found"] for r in out["report"]] == [True, False]
     assert out["unmatched_rows"] == [rows[1]]
@@ -69,7 +69,7 @@ def test_missing_key_column_is_explained():
 
 
 def test_update_excel_keeps_the_file_and_adds_columns(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     workbook = openpyxl.Workbook()
     sheet = workbook.active
     sheet.append(["GlobalId", "Name", "Comment"])
@@ -93,7 +93,7 @@ def test_update_excel_keeps_the_file_and_adds_columns(tmp_path, monkeypatch):
 
 
 def test_update_csv(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     (tmp_path / "list.csv").write_text("GlobalId;Name\nA1;Wall A\n", encoding="utf-8")
     out = run(
         "data.update_excel", path="list.csv", rows=[{"GlobalId": "A1", "Cost": 9}], output="out.csv"

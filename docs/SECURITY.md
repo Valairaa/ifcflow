@@ -1,6 +1,6 @@
 # Security model and risk analysis
 
-Status: 2026-11-28, IfcFlow 0.1 (pre-alpha). Written to decide how IfcFlow can
+Status: 2026-11-28, IFC Wizard 0.1 (pre-alpha). Written to decide how IFC Wizard can
 be offered inside a platform like **bimvibe**, especially with Python scripts
 and, later, language models (LLMs).
 
@@ -9,8 +9,8 @@ and, later, language models (LLMs).
 | Mode | Who runs the Python code | Who is at risk |
 |---|---|---|
 | Browser (default) | the visitor's browser, in a Web Worker (Pyodide/WebAssembly) | that visitor |
-| CLI `ifcflow run` | the user's own computer | that user |
-| Local server `ifcflow serve` | the developer's computer | that developer |
+| CLI `ifcwizard run` | the user's own computer | that user |
+| Local server `ifcwizard serve` | the developer's computer | that developer |
 
 The bimvibe server **never runs graph code**. It only serves static files. So
 Python scripts can't take over the server, use its CPU or run up costs.
@@ -25,7 +25,7 @@ browser sandbox still protects the operating system and other websites.
 | # | Threat | Severity | Status |
 |---|---|---|---|
 | T1 | A shared graph (link, file, clipboard, embedding host) contains a Python Script that runs automatically and steals models or calls APIs as the user | **High** | **Fixed**: code nodes from other sources load disabled; a banner explains the risk and asks for approval. The remaining risk is social engineering (the user clicks "trust"); on platforms, scripts can be switched off completely (§3.4). |
-| T2 | IfcFlow runs on the **same origin** as bimvibe, so a script can call bimvibe's API with the user's session cookies | **High** | Deployment rule, see §3.1 |
+| T2 | IFC Wizard runs on the **same origin** as bimvibe, so a script can call bimvibe's API with the user's session cookies | **High** | Deployment rule, see §3.1 |
 | T3 | Local server reached by a malicious website through DNS rebinding, then a script runs on the developer's machine | **Critical** | **Fixed**: only `localhost`/`127.0.0.1` Host headers are accepted. Cross-site `text/plain` POSTs are rejected because FastAPI requires JSON. |
 | T4 | Exported Excel/CSV contains `=HYPERLINK(...)` (formula injection) | Medium | **Fixed**: formula-like text is stored as text |
 | T5 | Supply chain: Pyodide, IfcOpenShell and openpyxl are loaded from CDNs or PyPI at runtime | Medium | openpyxl pinned (3.1.5), other versions fixed. For production, self-host everything (§3.3). |
@@ -36,27 +36,27 @@ browser sandbox still protects the operating system and other websites.
 | T10 | A crafted link `?pyodide=https://evil…` (or `?ifcopenshell=`) makes the editor load someone else's runtime, which can read every model opened afterwards | **High** | **Fixed** (2026-12-01): these parameters only accept addresses on the editor's own site; other sources only at build time (`VITE_PYODIDE_URL`, `VITE_IFCOPENSHELL_WHEEL`). Tested: no request leaves for the foreign address. |
 | T11 | Any website embeds the public editor with `?host=` its own origin and asks for the graph: it got the visitor's **autosave** (last graph: file names, rules, values) | **High** | **Fixed** (2026-12-01): an embedded editor uses its own autosave per host origin. Tested: before 10 nodes leaked, now 0. |
 | T12 | Static hosts (GitHub Pages) send no security headers | Medium | Built pages carry a Content Security Policy as `<meta>`: the page loads only its own files and talks only to its own site (`connect-src 'self'`), plus `referrer: no-referrer`. The Python worker loads its runtime itself. Not possible as `<meta>`: `frame-ancestors` (embedding is a feature here). |
-| T13 | All GitHub Pages sites of one account share one origin (`valairaa.github.io`), so they share `localStorage` | Low | Only the owner's own projects; IfcFlow keys start with `ifcflow.`. A custom domain separates them. |
+| T13 | All GitHub Pages sites of one account share one origin (`valairaa.github.io`), so they share `localStorage` | Low | Only the owner's own projects; IFC Wizard keys start with `ifcwizard.`. A custom domain separates them. |
 
-## 3. Rules for running IfcFlow inside bimvibe
+## 3. Rules for running IFC Wizard inside bimvibe
 
 ### 3.1 Separate origin (most important)
 
-Serve IfcFlow from its **own site**, for example `https://ifcflow-app.example`,
-not under `bimvibe.ch/...`. A subdomain like `ifcflow.bimvibe.ch` is only
+Serve IFC Wizard from its **own site**, for example `https://ifcwizard-app.example`,
+not under `bimvibe.ch/...`. A subdomain like `ifcwizard.bimvibe.ch` is only
 enough if bimvibe's login cookies are **not** set for `.bimvibe.ch`, use
 `SameSite=Strict`, and are `HttpOnly`. Embed it with:
 
 ```html
-<iframe src="https://ifcflow-app.example/?host=https://bimvibe.ch"
+<iframe src="https://ifcwizard-app.example/?host=https://bimvibe.ch"
         sandbox="allow-scripts allow-same-origin allow-downloads allow-popups"
         allow="clipboard-write"></iframe>
 ```
 
-`allow-same-origin` here means IfcFlow's **own** origin (needed for autosave
+`allow-same-origin` here means IFC Wizard's **own** origin (needed for autosave
 and workers), never bimvibe's.
 
-### 3.2 Content Security Policy for the IfcFlow site
+### 3.2 Content Security Policy for the IFC Wizard site
 
 Limit where scripts may send data. Even an approved script can then only
 talk to these hosts:
@@ -75,7 +75,7 @@ can't send anything anywhere else.
 
 ### 3.3 Self-host the runtime
 
-Copy Pyodide, the IfcOpenShell wheel and the openpyxl wheel to the IfcFlow
+Copy Pyodide, the IfcOpenShell wheel and the openpyxl wheel to the IFC Wizard
 site and build with `VITE_PYODIDE_URL=/pyodide/` and
 `VITE_IFCOPENSHELL_WHEEL=/wheels/ifcopenshell-….whl` (or use
 `?pyodide=/pyodide/`: the URL parameters only accept addresses on the same
@@ -83,7 +83,7 @@ site, see T10). That removes T5 and allows the strict CSP.
 
 ### 3.4 Switch scripts off for the platform
 
-Build the bimvibe version with `VITE_IFCFLOW_SCRIPTS=off`. Then the engine
+Build the bimvibe version with `VITE_IFCWIZARD_SCRIPTS=off`. Then the engine
 refuses Python Script nodes; no link, file or URL parameter can switch them
 on. Embedded editors (`?host=`) have scripts off by default anyway. Opened
 directly on the user's own computer, scripts stay allowed (with the
@@ -92,7 +92,7 @@ quarantine for graphs from elsewhere). Details: EMBEDDING.md, "Python scripts".
 Checked 2026-11-29: none of the generated IfcOpenShell nodes (`api`, `util`)
 runs `eval`/`exec`, starts processes or unpickles data, so the Python Script
 node is the only way to run own code. The same holds for the IfcPatch 0.8.5
-recipes; IfcFlow calls each recipe's `Patcher` directly and never uses
+recipes; IFC Wizard calls each recipe's `Patcher` directly and never uses
 `ifcpatch.execute`, which can load recipe files from the `IFCPATCH_RECIPE_DIR`
 folder. Recipes that need paths on disk or a database are not offered.
 Re-check this when updating IfcOpenShell or IfcPatch.
@@ -101,7 +101,7 @@ The "simple" mode also hides the Python Script node.
 
 ## 4. Language models (LLMs): analysis only, not implemented
 
-Possible uses: "describe what you want → IfcFlow suggests a graph", explain
+Possible uses: "describe what you want → IFC Wizard suggests a graph", explain
 errors, write Python for the script node.
 
 ### 4.1 Where the model runs

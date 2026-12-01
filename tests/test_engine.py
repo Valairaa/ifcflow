@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import pytest
 
-from ifcflow.core import Edge, Engine, Graph, GraphError, NodeInstance
-from ifcflow.core.matching import call_matched
+from ifcwizard.core import Edge, Engine, Graph, GraphError, NodeInstance
+from ifcwizard.core.matching import call_matched
 
 
 def math_graph(a, b, op="+") -> Graph:
@@ -89,7 +89,7 @@ def test_graph_json_roundtrip(tmp_path):
 
 
 def test_changed_input_file_invalidates_cache(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     (tmp_path / "t.json").write_text("[1]")
     engine = Engine()
     graph = Graph(nodes=[NodeInstance("r", "data.read_json", values={"path": "t.json"})])
@@ -102,7 +102,7 @@ def test_changed_input_file_invalidates_cache(tmp_path, monkeypatch):
 
 def test_missing_input_explains_what_to_connect():
     """An empty required input: the node waits and suggests a node that fills it."""
-    from ifcflow.nodes import load_builtin_nodes
+    from ifcwizard.nodes import load_builtin_nodes
 
     load_builtin_nodes(include_generated=False, include_plugins=False)
     graph = Graph.from_dict(
@@ -122,7 +122,7 @@ def test_missing_input_explains_what_to_connect():
             ],
         }
     )
-    from ifcflow.core.registry import registry as builtin
+    from ifcwizard.core.registry import registry as builtin
 
     results = Engine(builtin).run(graph)
     assert results["sel"].status == "skipped"

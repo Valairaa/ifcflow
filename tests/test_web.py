@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ifcflow import web
+from ifcwizard import web
 
 EXAMPLE = Path(__file__).parent.parent / "examples" / "create_walls.json"
 
@@ -31,7 +31,7 @@ def test_scripts_can_be_switched_off():
     """Host setting: the engine refuses Python Script nodes, the rest still runs."""
     import json
 
-    from ifcflow import web
+    from ifcwizard import web
 
     specs = json.loads(web.init(allow_scripts=False))
     assert next(s for s in specs if s["type_id"] == "script.python")["blocked"] is True

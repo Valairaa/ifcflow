@@ -19,9 +19,9 @@ from pathlib import Path
 
 import ifcopenshell
 
-from ifcflow.core.types import PortType
-from ifcflow.introspect import FunctionInfo, iter_all_functions
-from ifcflow.nodes.generated import node_class_from_function
+from ifcwizard.core.types import PortType
+from ifcwizard.introspect import FunctionInfo, iter_all_functions
+from ifcwizard.nodes.generated import node_class_from_function
 
 OUTPUT = Path(__file__).resolve().parent.parent / "docs" / "IFCOPENSHELL_COVERAGE.md"
 

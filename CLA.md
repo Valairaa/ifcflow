@@ -1,12 +1,12 @@
-# IfcFlow Contributor Assignment Agreement
+# IFC Wizard Contributor Assignment Agreement
 
 Version 1.0
 
-This agreement is between you (the **Contributor**) and **Lukas Stöckli** (the **Maintainer**), who maintains IfcFlow at <https://github.com/Valairaa/ifcflow> (the **Project**). It applies to every Contribution you submit to the Project, now or in the future. You accept it by commenting on your pull request as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+This agreement is between you (the **Contributor**) and **Lukas Stöckli** (the **Maintainer**), who maintains IFC Wizard at <https://github.com/Valairaa/ifcflow> (the **Project**). It applies to every Contribution you submit to the Project, now or in the future. You accept it by commenting on your pull request as described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Why this agreement exists
 
-IfcFlow is published under the GNU Affero General Public License (AGPL) and is also offered under a commercial license to organisations that cannot meet the AGPL's obligations. To offer both without asking every contributor each time, the Maintainer needs to hold the rights to all code in the Project. In return, the Maintainer commits to keeping the Project open source (section 5).
+IFC Wizard is published under the GNU Affero General Public License (AGPL) and is also offered under a commercial license to organisations that cannot meet the AGPL's obligations. To offer both without asking every contributor each time, the Maintainer needs to hold the rights to all code in the Project. In return, the Maintainer commits to keeping the Project open source (section 5).
 
 ## 1. Definitions
 

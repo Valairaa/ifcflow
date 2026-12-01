@@ -8,7 +8,7 @@
 │  Editor (React + React Flow)          Web Worker (Pyodide)       │
 │  ┌───────────────────────────┐        ┌───────────────────────┐  │
 │  │ canvas, search, files,    │ JSON   │ Python 3.13 (WASM)    │  │
-│  │ undo, autosave, share link├───────►│ ifcflow engine        │  │
+│  │ undo, autosave, share link├───────►│ ifcwizard engine        │  │
 │  │                           │◄───────┤ IfcOpenShell (WASM)   │  │
 │  └───────────────────────────┘        │ /workspace (files)    │  │
 │                                       └───────────────────────┘  │
@@ -20,8 +20,8 @@
 
 The **same Python engine** also runs:
 
-- on the command line: `ifcflow run graph.json` (headless, CI)
-- behind a local server: `ifcflow serve` + editor with `?engine=server`
+- on the command line: `ifcwizard run graph.json` (headless, CI)
+- behind a local server: `ifcwizard serve` + editor with `?engine=server`
   (development, or very large models on a strong local machine)
 
 ## Folders and responsibilities
@@ -59,7 +59,7 @@ The **same Python engine** also runs:
   function. Port types come from the type hints, `Literal[...]` becomes a
   dropdown, and api nodes pass the `file` through for chaining.
   Coverage: [IFCOPENSHELL_COVERAGE.md](IFCOPENSHELL_COVERAGE.md).
-- **Plugins**: separate packages with the entry point group `ifcflow.nodes`.
+- **Plugins**: separate packages with the entry point group `ifcwizard.nodes`.
 
 `type_id`s are permanent: saved graphs reference them.
 
@@ -106,7 +106,7 @@ Writer nodes (Save IFC, Write Table, Write JSON) write into the workspace.
 In the browser that is memory of this tab, so the editor offers the file
 three ways: a download button on the node, a notice after the run, and the
 Files page of the info panel. In the browser only the file name of a path
-counts (`IFCFLOW_FLAT_WORKSPACE=1`), so "C:\\x\\model.ifc" still lands in the
+counts (`IFCWIZARD_FLAT_WORKSPACE=1`), so "C:\\x\\model.ifc" still lands in the
 workspace.
 
 ## Files and the workspace
@@ -127,7 +127,7 @@ same folder. The editor lists the files there for download.
 
 ## IFC schemas
 
-IFC2X3, IFC4 and IFC4X3 are supported by IfcOpenShell. IfcFlow **never
+IFC2X3, IFC4 and IFC4X3 are supported by IfcOpenShell. IFC Wizard **never
 converts schemas silently**: Load/New IFC output the schema, and nodes that
 depend on the schema use the attribute names of the file's own schema.
 
@@ -136,18 +136,18 @@ start-screen examples in IFC2X3, IFC4 and IFC4X3, saves the result and checks
 it with IfcOpenShell's validator **including the EXPRESS where rules**. A new
 IFC node that is not used there makes the test fail.
 
-Schema differences IfcFlow handles:
+Schema differences IFC Wizard handles:
 
 | Topic | IFC2X3 | IFC4 / IFC4X3 |
 |---|---|---|
-| Owner history | required on every object: the model's own user/application is used, otherwise "IfcFlow" is added once (`ifcflow/owner.py`); Save IFC fills gaps left by IfcOpenShell | optional, not created |
+| Owner history | required on every object: the model's own user/application is used, otherwise "IFC Wizard" is added once (`ifcwizard/owner.py`); Save IFC fills gaps left by IfcOpenShell | optional, not created |
 | Pipes | `IfcFlowSegment` (+ `IfcPipeSegmentType`) | `IfcPipeSegment` |
 | Shapes of new elements | `IfcFacetedBrep` | `IfcPolygonalFaceSet` |
 | Classification | `Source`/`Edition` required; system not linked to the project | system linked to the project |
 | Codes, document ids | `ItemReference`, `DocumentId` | `Identification` |
 
 A host such as bimvibe can write its logged-in user into IFC2X3 owner
-histories with `ifcflow.owner.set_user(given_name, family_name, organisation)`.
+histories with `ifcwizard.owner.set_user(given_name, family_name, organisation)`.
 
 ## Legal notes on the design
 
@@ -155,7 +155,7 @@ histories with `ifcflow.owner.set_user(given_name, family_name, organisation)`.
   (as known from Grasshopper, Dynamo, Blender nodes): double-click search,
   wire-drop search, typed coloured ports, item/list access, longest list,
   flatten/graft. These are functional ideas, which copyright does not
-  protect. IfcFlow copies **no** code, icons, names, artwork or
+  protect. IFC Wizard copies **no** code, icons, names, artwork or
   documentation from those products. Keep it that way: draw your own
   icons, and don't name nodes after another product's trademarked
   components.

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lukas Stöckli
 //
 // Smoke test for the in-browser engine, run in Node.js (same Pyodide as the
-// browser): installs IfcOpenShell (WebAssembly) + the ifcflow wheel and runs
+// browser): installs IfcOpenShell (WebAssembly) + the ifcwizard wheel and runs
 // examples/create_walls.json.
 //
 //   npm run wheel && npm run test:pyodide
@@ -20,22 +20,22 @@ const py = await loadPyodide();
 await py.loadPackage(["micropip", "numpy", "shapely"]);
 
 // Put the local wheel into Pyodide's virtual file system and install it from there.
-const wheelBytes = await readFile(new URL(`frontend/public/wheels/${manifest.ifcflow}`, root));
-py.FS.writeFile(`/tmp/${manifest.ifcflow}`, wheelBytes);
+const wheelBytes = await readFile(new URL(`frontend/public/wheels/${manifest.ifcwizard}`, root));
+py.FS.writeFile(`/tmp/${manifest.ifcwizard}`, wheelBytes);
 const micropip = py.pyimport("micropip");
 await micropip.install([
   IFCOPENSHELL_WHEEL,
-  `emfs:/tmp/${manifest.ifcflow}`,
+  `emfs:/tmp/${manifest.ifcwizard}`,
   "openpyxl==3.1.5",
   "ifcpatch==0.8.5",
   "toposort==1.10",
 ]);
 
-const specs = JSON.parse(py.runPython("import ifcflow.web; ifcflow.web.init()"));
+const specs = JSON.parse(py.runPython("import ifcwizard.web; ifcwizard.web.init()"));
 console.log(`Nodes: ${specs.length} (startup ${((Date.now() - started) / 1000).toFixed(1)} s)`);
 
 const graph = await readFile(new URL("examples/create_walls.json", root), "utf8");
-const answer = JSON.parse(py.pyimport("ifcflow.web").run(graph));
+const answer = JSON.parse(py.pyimport("ifcwizard.web").run(graph));
 if (answer.error) throw new Error(answer.error);
 for (const [id, r] of Object.entries(answer.results)) {
   console.log(`${id.padEnd(8)} ${r.status}${r.error ? `  ${r.error}` : ""}`);
@@ -49,12 +49,12 @@ py.FS.writeFile(
   "/workspace/sample_model.ifc",
   await readFile(new URL("examples/sample_model.ifc", root)),
 );
-py.runPython(`import os; os.chdir("/workspace"); os.environ["IFCFLOW_WORKSPACE"] = "/workspace"`);
+py.runPython(`import os; os.chdir("/workspace"); os.environ["IFCWIZARD_WORKSPACE"] = "/workspace"`);
 for (const name of ["ifc_to_excel", "clash_pipes_walls", "merge_walls"]) {
   const example = await readFile(new URL(`examples/${name}.json`, root), "utf8");
   for (const run of [1, 2]) {
     // twice: the second run uses the cache and must give the same result
-    const result = JSON.parse(py.pyimport("ifcflow.web").run(example));
+    const result = JSON.parse(py.pyimport("ifcwizard.web").run(example));
     if (result.error) throw new Error(`${name}: ${result.error}`);
     const failed = Object.entries(result.results).filter(([, r]) => r.status !== "ok");
     if (failed.length) throw new Error(`${name} (run ${run}): ${JSON.stringify(failed)}`);
@@ -64,7 +64,7 @@ for (const name of ["ifc_to_excel", "clash_pipes_walls", "merge_walls"]) {
 
 // 3D view: the scene of the last run (merge_walls) as typed-array buffers
 {
-  const proxy = py.pyimport("ifcflow.web").scene(py.toPy([]));
+  const proxy = py.pyimport("ifcwizard.web").scene(py.toPy([]));
   const scene = proxy.toJs({ dict_converter: Object.fromEntries });
   proxy.destroy();
   const model = scene.models[0];
@@ -81,7 +81,7 @@ for (const name of ["ifc_to_excel", "clash_pipes_walls", "merge_walls"]) {
 // Excel + CSV in the browser (openpyxl from PyPI)
 const roundtrip = py.runPython(`
 from pathlib import Path
-from ifcflow import tables
+from ifcwizard import tables
 rows = [{"GlobalId": "abc", "Area": 12.5}]
 ok = all(tables.read_table(tables.write_table(rows, Path(f"/tmp/t{s}"))) == rows for s in (".xlsx", ".csv"))
 ok
@@ -92,8 +92,8 @@ if (!roundtrip) throw new Error("Excel/CSV roundtrip failed");
 const excelUpdated = py.runPython(`
 import openpyxl
 from pathlib import Path
-from ifcflow import tables
-from ifcflow.nodes.exchange import UpdateExcel
+from ifcwizard import tables
+from ifcwizard.nodes.exchange import UpdateExcel
 book = openpyxl.Workbook(); book.active.append(["GlobalId", "Name"]); book.active.append(["A1", "x"])
 book.create_sheet("Notes"); book.save("/workspace/list.xlsx")
 out = UpdateExcel("u").run("list.xlsx", [{"GlobalId": "A1", "Cost": 5}], "GlobalId")
@@ -106,7 +106,7 @@ if (!excelUpdated) throw new Error("Update Excel failed in Pyodide");
 const clashes = py.runPython(`
 import numpy as np, ifcopenshell
 import ifcopenshell.api.root, ifcopenshell.api.unit, ifcopenshell.api.context, ifcopenshell.api.geometry
-from ifcflow.nodes.checks import find_clashes
+from ifcwizard.nodes.checks import find_clashes
 f = ifcopenshell.file(schema="IFC4")
 ifcopenshell.api.root.create_entity(f, ifc_class="IfcProject")
 ifcopenshell.api.unit.assign_unit(f)
@@ -129,8 +129,8 @@ if (clashes !== 1) throw new Error(`Clash check found ${clashes} clashes, expect
 // Boolean with IfcOpenShell's kernel, then back into a new IFC element
 const volume = py.runPython(`
 import ifcopenshell
-from ifcflow import mesh
-from ifcflow.nodes.elements import CreateElement
+from ifcwizard import mesh
+from ifcwizard.nodes.elements import CreateElement
 shape = mesh.boolean([mesh.box(0, 0, 0, 2, 2, 2)], [mesh.box(1, 1, 1, 2, 2, 2)], "union")
 model = ifcopenshell.file(schema="IFC4")
 element = CreateElement("c").run(model, "IfcWall", "W", shape, None, None)["element"]
@@ -148,17 +148,17 @@ if (!ownerOk) throw new Error("Creating an element in IFC2X3 failed");
 
 // Host setting scripts=off: the engine refuses Python Script nodes
 const refused = py.runPython(`
-import json, ifcflow.web
-ifcflow.web.init(allow_scripts=False)
+import json, ifcwizard.web
+ifcwizard.web.init(allow_scripts=False)
 g = {"format_version": 1, "edges": [], "nodes": [{"id": "s", "type": "script.python", "values": {"code": "result = 1"}}]}
-r = json.loads(ifcflow.web.run(json.dumps(g)))["results"]["s"]
-ifcflow.web.init(allow_scripts=True)
+r = json.loads(ifcwizard.web.run(json.dumps(g)))["results"]["s"]
+ifcwizard.web.init(allow_scripts=True)
 r["status"] == "error"
 `);
 if (!refused) throw new Error("scripts=off did not stop the Python Script node");
 // IfcPatch: move and turn the whole model, then merge it with a copy
 const patched = py.runPython(`
-from ifcflow.nodes.patch import MergeModels, MoveRotateModel
+from ifcwizard.nodes.patch import MergeModels, MoveRotateModel
 import ifcopenshell.util.placement
 model = ifcopenshell.file(schema="IFC4")
 ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")

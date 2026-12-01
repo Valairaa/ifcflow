@@ -28,7 +28,7 @@ import type { NodeSpec } from "../types";
 import { rankSpecs } from "./NodeSearch";
 
 /** Data type used when a tool is dragged onto the canvas. */
-export const DRAG_TYPE = "application/x-ifcflow-node";
+export const DRAG_TYPE = "application/x-ifcwizard-node";
 
 interface Props {
   specs: NodeSpec[];

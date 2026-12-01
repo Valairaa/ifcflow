@@ -7,7 +7,7 @@
 // (any web space, GitHub Pages, a folder on bimvibe). No server code needed.
 //
 // /api/... is only used in server mode (?engine=server) and is forwarded to
-// `ifcflow serve`.
+// `ifcwizard serve`.
 import { defineConfig, type Plugin } from "vite";
 
 /**
@@ -32,7 +32,7 @@ const CSP = [
 
 function contentSecurityPolicy(): Plugin {
   return {
-    name: "ifcflow-csp",
+    name: "ifcwizard-csp",
     apply: "build",
     transformIndexHtml: (html) =>
       html.replace(
@@ -45,7 +45,7 @@ import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react(), contentSecurityPolicy()],
-  // Relative paths: the built editor works in any sub-folder (e.g. /tools/ifcflow/).
+  // Relative paths: the built editor works in any sub-folder (e.g. /tools/ifcwizard/).
   base: "./",
   worker: { format: "es" },
   server: {

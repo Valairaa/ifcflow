@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from ifcflow.core import Engine, Graph
-from ifcflow.core.registry import registry
-from ifcflow.nodes import load_builtin_nodes
+from ifcwizard.core import Engine, Graph
+from ifcwizard.core.registry import registry
+from ifcwizard.nodes import load_builtin_nodes
 
 EXAMPLES = sorted((Path(__file__).parent.parent / "examples").glob("*.json"))
 
@@ -54,7 +54,7 @@ def test_sample_model_examples(example, check, tmp_path, monkeypatch):
     import shutil
 
     shutil.copy(EXAMPLES[0].parent / "sample_model.ifc", tmp_path)
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     results = Engine(registry).run(Graph.load(EXAMPLES[0].parent / example))
     assert all(r.status == "ok" for r in results.values()), {
         k: r.error for k, r in results.items() if r.error
@@ -80,7 +80,7 @@ def test_read_only_graph_stays_cached(tmp_path, monkeypatch):
     import shutil
 
     shutil.copy(EXAMPLES[0].parent / "sample_model.ifc", tmp_path)
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     engine = Engine(registry)
     graph = Graph.load(EXAMPLES[0].parent / "clash_pipes_walls.json")
     engine.run(graph)

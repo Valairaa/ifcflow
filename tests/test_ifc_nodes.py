@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import ifcopenshell
 
-from ifcflow.core import Edge, Engine, Graph, NodeInstance
+from ifcwizard.core import Edge, Engine, Graph, NodeInstance
 
 
 def select_graph(path, query) -> Graph:
@@ -72,7 +72,7 @@ def test_missing_file_gives_clear_error(tmp_path):
 
 
 def test_only_the_script_node_is_marked_as_running_code():
-    from ifcflow.core.registry import registry
+    from ifcwizard.core.registry import registry
 
     flagged = [spec["type_id"] for spec in registry.specs() if spec["runs_code"]]
     assert flagged == ["script.python"]

@@ -156,11 +156,11 @@ function Editor() {
   const [lang, setLang] = useState<Language>(detectLanguage);
   // Beginners start in simple mode; the choice is remembered in this browser.
   const [mode, setMode] = useState<Mode>(() =>
-    localStorage.getItem("ifcflow.mode") === "pro" ? "pro" : "simple",
+    localStorage.getItem("ifcwizard.mode") === "pro" ? "pro" : "simple",
   );
   const changeMode = (next: Mode) => {
     setMode(next);
-    localStorage.setItem("ifcflow.mode", next);
+    localStorage.setItem("ifcwizard.mode", next);
   };
   const t = (key: TranslationKey) => languages[lang][key];
   const [specs, setSpecs] = useState<NodeSpec[]>([]);
@@ -176,10 +176,10 @@ function Editor() {
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   // Sidebars: shown by default, the choice is remembered in this browser.
   const [showLibrary, setShowLibrary] = useState(
-    () => localStorage.getItem("ifcflow.library") !== "hidden",
+    () => localStorage.getItem("ifcwizard.library") !== "hidden",
   );
   const [showInspector, setShowInspector] = useState(
-    () => localStorage.getItem("ifcflow.inspector") !== "hidden",
+    () => localStorage.getItem("ifcwizard.inspector") !== "hidden",
   );
   const [inspectorPage, setInspectorPage] = useState<InspectorPage>("info");
   const [theme, setTheme] = useState<ThemeChoice>(savedTheme);
@@ -215,7 +215,7 @@ function Editor() {
   };
   const toggleSidebar = (name: "library" | "inspector", visible: boolean) => {
     (name === "library" ? setShowLibrary : setShowInspector)(visible);
-    localStorage.setItem(`ifcflow.${name}`, visible ? "shown" : "hidden");
+    localStorage.setItem(`ifcwizard.${name}`, visible ? "shown" : "hidden");
   };
 
   const { screenToFlowPosition, fitView } = useReactFlow();
@@ -259,7 +259,7 @@ function Editor() {
       if (fromRun && changed.length > 0)
         setReadyFiles((shown) => [...new Set([...shown, ...changed])]);
       setFiles(list);
-      notifyHost({ type: "ifcflow:files-changed", files: list });
+      notifyHost({ type: "ifcwizard:files-changed", files: list });
     } catch {
       // engine not ready yet: the list is refreshed after the next run
     }
@@ -271,7 +271,11 @@ function Editor() {
       .listNodes()
       .then((list) => {
         setSpecs(list);
-        notifyHost({ type: "ifcflow:ready", version: packageInfo.version, nodeCount: list.length });
+        notifyHost({
+          type: "ifcwizard:ready",
+          version: packageInfo.version,
+          nodeCount: list.length,
+        });
         setMessage(null);
         void refreshFiles();
       })
@@ -299,7 +303,7 @@ function Editor() {
       );
       if (id === runCounter.current) {
         setResults(res);
-        notifyHost({ type: "ifcflow:run-finished", results: res });
+        notifyHost({ type: "ifcwizard:run-finished", results: res });
         setMessage(null);
       }
     } catch (err) {
@@ -727,7 +731,7 @@ function Editor() {
   // --- Files -------------------------------------------------------------------------
   const save = () => {
     downloadFile(
-      "graph.ifcflow.json",
+      "graph.ifcwizard.json",
       stableJson(toGraphJson(nodes, edges, frames)),
       "application/json",
     );
@@ -736,7 +740,7 @@ function Editor() {
   const openFile = async (file: File) => {
     try {
       const graph = JSON.parse(await file.text()) as GraphJson;
-      if (!looksLikeGraph(graph)) throw new Error(`${file.name}: not an IfcFlow graph`);
+      if (!looksLikeGraph(graph)) throw new Error(`${file.name}: not an IFC Wizard graph`);
       loadGraph(graph);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : String(err));
@@ -744,7 +748,7 @@ function Editor() {
   };
 
   /**
-   * Files dropped or chosen by the user. IfcFlow graphs are opened, everything
+   * Files dropped or chosen by the user. IFC Wizard graphs are opened, everything
    * else (IFC, Excel, CSV, PDF, ...) goes into the workspace for the nodes.
    */
   const uploadFiles = async (list: FileList | File[]) => {
@@ -815,14 +819,14 @@ function Editor() {
     const timer = setTimeout(() => {
       const graph = toGraphJson(nodes, edges, frames);
       saveAutosave(graph);
-      notifyHost({ type: "ifcflow:graph-changed", graph });
+      notifyHost({ type: "ifcwizard:graph-changed", graph });
     }, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
   }, [nodes, edges, frames]);
 
   // --- Clipboard: copy / cut / paste nodes as JSON text --------------------------------------
   // Uses the system clipboard, so nodes can be pasted into another tab, another
-  // IfcFlow instance (e.g. inside bimvibe), or sent to someone as text.
+  // IFC Wizard instance (e.g. inside bimvibe), or sent to someone as text.
   const onClipboard = useRef<(e: ClipboardEvent) => void>(() => undefined);
   onClipboard.current = (e: ClipboardEvent) => {
     const target = e.target instanceof Element ? e.target : null;
@@ -849,7 +853,7 @@ function Editor() {
         setMessage(`${t("tablePasted")}: ${rows.length}`);
         return;
       }
-      // 2) Nodes copied from IfcFlow (JSON)
+      // 2) Nodes copied from IFC Wizard (JSON)
       try {
         const data = JSON.parse(text);
         if (!looksLikeGraph(data)) return;
@@ -869,7 +873,7 @@ function Editor() {
     };
   }, []);
 
-  // --- Embedding: a host page (e.g. bimvibe) controls IfcFlow in an iframe -------------------
+  // --- Embedding: a host page (e.g. bimvibe) controls IFC Wizard in an iframe -------------------
   const embedHandlers = useRef<() => EmbedHandlers>(() => ({}) as EmbedHandlers);
   embedHandlers.current = () => ({
     loadGraph: (graph) => loadGraph(graph),
@@ -1352,7 +1356,7 @@ function Editor() {
               </button>
               <span className="brand">
                 <span className="brand-mark" aria-hidden />
-                IfcFlow
+                IFC Wizard
               </span>
               <div className="divider" />
               <button
@@ -1490,7 +1494,7 @@ function Editor() {
                           className={lang === l ? "active" : ""}
                           onClick={() => {
                             setLang(l);
-                            localStorage.setItem("ifcflow.lang", l);
+                            localStorage.setItem("ifcwizard.lang", l);
                           }}
                         >
                           {l.toUpperCase()}
@@ -1715,7 +1719,7 @@ function Editor() {
             )}
           </div>
           {/* Suggestions for every file-path input of the nodes */}
-          <datalist id="ifcflow-files">
+          <datalist id="ifcwizard-files">
             {fileNames.map((name) => (
               <option key={name} value={name} />
             ))}

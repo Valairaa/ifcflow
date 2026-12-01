@@ -9,7 +9,7 @@
 //   vector          ->  ↗ 0, 0, 1
 //   anything else   ->  formatted JSON
 //
-// The JSON comes from src/ifcflow/serialize.py.
+// The JSON comes from src/ifcwizard/serialize.py.
 import { Box, FileBox, MoveUpRight } from "lucide-react";
 import { useEditor } from "./EditorContext";
 

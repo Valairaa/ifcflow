@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from ifcflow import web
-from ifcflow.scene import SceneCache, tessellate
+from ifcwizard import web
+from ifcwizard.scene import SceneCache, tessellate
 
 ROOT = Path(__file__).parent.parent
 _spec = importlib.util.spec_from_file_location("sample", ROOT / "tools" / "make_sample_model.py")
@@ -56,7 +56,7 @@ def graph(nodes, edges):
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     sample.build("IFC4").write(str(tmp_path / "sample.ifc"))
     web.init()
     return tmp_path

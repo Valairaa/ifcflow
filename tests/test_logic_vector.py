@@ -8,13 +8,13 @@ import json
 
 import pytest
 
-from ifcflow import mesh
-from ifcflow.core import Engine, Graph
-from ifcflow.core.registry import registry
-from ifcflow.nodes import load_builtin_nodes
-from ifcflow.nodes.logic import truthy
-from ifcflow.serialize import to_json
-from ifcflow.vector import Vector, as_vector
+from ifcwizard import mesh
+from ifcwizard.core import Engine, Graph
+from ifcwizard.core.registry import registry
+from ifcwizard.nodes import load_builtin_nodes
+from ifcwizard.nodes.logic import truthy
+from ifcwizard.serialize import to_json
+from ifcwizard.vector import Vector, as_vector
 
 load_builtin_nodes(include_generated=False, include_plugins=False)
 

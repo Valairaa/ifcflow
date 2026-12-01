@@ -3,7 +3,7 @@
 //
 // Shown on an empty canvas: a short welcome, three steps to get going, and
 // example graphs that open with one click (with a small sample model, so
-// nothing is needed to try IfcFlow).
+// nothing is needed to try IFC Wizard).
 import { Cable, FolderOpen, MousePointerClick, Plus, Sparkles } from "lucide-react";
 import { EXAMPLES, type Example } from "../examples";
 import { IconTile } from "../icons";
@@ -25,7 +25,7 @@ const STEPS = [
 export default function StartScreen({ t, onOpenExample, onOpenGraph, onSearch }: Props) {
   return (
     <div className="start-screen">
-      <p className="eyebrow">IfcFlow</p>
+      <p className="eyebrow">IFC Wizard</p>
       <h1>{t("welcomeTitle")}</h1>
       <p className="lead">{t("welcomeLead")}</p>
 

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lukas Stöckli
 //
 // TypeScript versions of the JSON the Python backend sends and receives.
-// Keep in sync with: src/ifcflow/core/node.py (spec), core/graph.py (graph
+// Keep in sync with: src/ifcwizard/core/node.py (spec), core/graph.py (graph
 // file format) and serialize.py (results).
 
 /** One input or output of a node type (from Port.spec() in Python). */
@@ -84,7 +84,7 @@ export interface FlowNodeData extends Record<string, unknown> {
   quarantined?: boolean;
 }
 
-// --- 3D view (from src/ifcflow/scene.py and web.scene) ----------------------------------
+// --- 3D view (from src/ifcwizard/scene.py and web.scene) ----------------------------------
 
 export interface SceneElement {
   id: number;
@@ -118,7 +118,7 @@ export interface ScenePreview {
   color?: string | null;
 }
 
-/** Output of the colour nodes (src/ifcflow/colors.py). */
+/** Output of the colour nodes (src/ifcwizard/colors.py). */
 export interface ColoringJson {
   kind: "coloring";
   title: string;

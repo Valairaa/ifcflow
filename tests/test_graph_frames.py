@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from ifcflow.core.graph import Graph
+from ifcwizard.core.graph import Graph
 
 FRAME = {
     "id": "f1",

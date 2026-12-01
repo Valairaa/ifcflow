@@ -4,9 +4,9 @@
 
 from __future__ import annotations
 
-from ifcflow.core import Edge, Engine, Graph, NodeInstance, NodeRegistry, PortType
-from ifcflow.core.types import Access, port_type_from_hint
-from ifcflow.nodes.generated import register_generated_nodes
+from ifcwizard.core import Edge, Engine, Graph, NodeInstance, NodeRegistry, PortType
+from ifcwizard.core.types import Access, port_type_from_hint
+from ifcwizard.nodes.generated import register_generated_nodes
 
 
 def test_type_hint_mapping():
@@ -27,8 +27,8 @@ def test_every_function_becomes_a_node():
 
 
 def test_generated_nodes_run_in_a_graph(small_model):
-    from ifcflow.core.registry import registry
-    from ifcflow.nodes import load_builtin_nodes
+    from ifcwizard.core.registry import registry
+    from ifcwizard.nodes import load_builtin_nodes
 
     load_builtin_nodes(include_plugins=False)  # adds generated nodes to the global registry
     graph = Graph(

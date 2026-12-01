@@ -29,7 +29,7 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5 # builds the ifcflow wheel for the browser
+      - uses: astral-sh/setup-uv@v5 # builds the ifcwizard wheel for the browser
       - uses: actions/setup-node@v4
         with:
           node-version: 22

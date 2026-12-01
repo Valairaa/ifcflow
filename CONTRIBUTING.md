@@ -1,13 +1,13 @@
-# Contributing to IfcFlow
+# Contributing to IFC Wizard
 
 Thanks for helping! Everyone is welcome: developers, BIM users, translators.
 
 ## Contributor Assignment Agreement
 
-IfcFlow is dual-licensed: AGPL-3.0-or-later for everyone, and a commercial license for closed-source use. For that to work, the maintainer needs to hold the rights to all code in the project. So before your first pull request can be merged, you agree to the [Contributor Assignment Agreement](CLA.md):
+IFC Wizard is dual-licensed: AGPL-3.0-or-later for everyone, and a commercial license for closed-source use. For that to work, the maintainer needs to hold the rights to all code in the project. So before your first pull request can be merged, you agree to the [Contributor Assignment Agreement](CLA.md):
 
 - you assign the copyright of your contributions to the maintainer;
-- the maintainer commits to keeping IfcFlow available under an open source license;
+- the maintainer commits to keeping IFC Wizard available under an open source license;
 - you keep the right to use your own contributions for any purpose.
 
 On your first pull request, a bot asks you to agree. Reply with this comment:
@@ -41,8 +41,8 @@ cd frontend && npm install && npm run typecheck
 
 ## Ways to contribute
 
-- **New nodes**: see the example in `src/ifcflow/core/node.py`. Put them in
-  `src/ifcflow/nodes/`, add a test in `tests/`.
+- **New nodes**: see the example in `src/ifcwizard/core/node.py`. Put them in
+  `src/ifcwizard/nodes/`, add a test in `tests/`.
 - **Improve generated nodes**: pick a module in
   [docs/IFCOPENSHELL_COVERAGE.md](docs/IFCOPENSHELL_COVERAGE.md), test its
   nodes, fix untyped (`any`) ports, or write a friendly node for it.
@@ -55,11 +55,11 @@ Nodes that are specific to your company can live in your own package. Add an
 entry point to its `pyproject.toml`:
 
 ```toml
-[project.entry-points."ifcflow.nodes"]
+[project.entry-points."ifcwizard.nodes"]
 my_nodes = "my_package.nodes:register"
 ```
 
-Note: a plugin that is loaded into IfcFlow forms one program with it. If you
+Note: a plugin that is loaded into IFC Wizard forms one program with it. If you
 distribute the plugin, the AGPL normally applies to it as well. For
 closed-source plugins, ask about a commercial license (see [README](README.md#license)).
 

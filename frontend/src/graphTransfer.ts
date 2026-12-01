@@ -15,12 +15,12 @@ import { hostOrigin } from "./embed";
 
 /**
  * Embedded in another site (?host=...): that site gets its own autosave.
- * Otherwise any site could embed IfcFlow and read the graph the user last
+ * Otherwise any site could embed IFC Wizard and read the graph the user last
  * worked on (file names, rules, values) through the embedding API.
  */
 function autosaveKey(): string {
   const host = hostOrigin();
-  return host ? `ifcflow.autosave@${host}` : "ifcflow.autosave";
+  return host ? `ifcwizard.autosave@${host}` : "ifcwizard.autosave";
 }
 const HASH_PREFIX = "#g=";
 

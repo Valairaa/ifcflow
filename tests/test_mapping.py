@@ -8,8 +8,8 @@ import json
 
 import pytest
 
-from ifcflow import web
-from ifcflow.nodes.mapping import MapValues, fits
+from ifcwizard import web
+from ifcwizard.nodes.mapping import MapValues, fits
 
 TABLE = [
     {"if": "EI30", "then": "orange"},

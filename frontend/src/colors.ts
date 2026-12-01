@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Lukas Stöckli
 //
 // Colour names people type ("rot", "green", "#ff9500") -> a CSS colour.
-// Same list as src/ifcflow/colors.py, so the node, the legend and the 3D
+// Same list as src/ifcwizard/colors.py, so the node, the legend and the 3D
 // view agree.
 export const NAMED_COLORS: Record<string, string> = {
   red: "#ff3b30",

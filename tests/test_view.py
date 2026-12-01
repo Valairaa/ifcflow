@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from ifcflow import mesh
-from ifcflow.colors import to_hex
-from ifcflow.core.registry import registry
-from ifcflow.nodes import load_builtin_nodes
-from ifcflow.scene import model_key
-from ifcflow.serialize import to_json
+from ifcwizard import mesh
+from ifcwizard.colors import to_hex
+from ifcwizard.core.registry import registry
+from ifcwizard.nodes import load_builtin_nodes
+from ifcwizard.scene import model_key
+from ifcwizard.serialize import to_json
 
 load_builtin_nodes(include_generated=False, include_plugins=False)
 _spec = importlib.util.spec_from_file_location(
@@ -70,6 +70,6 @@ def test_color_elements_and_shapes(walls):
 
 
 def test_legend_numbers_are_readable():
-    from ifcflow.nodes.view import _number
+    from ifcwizard.nodes.view import _number
 
     assert [_number(v) for v in (1020.4, 3.75, 2.0, 0.125)] == ["1020", "3.75", "2", "0.125"]

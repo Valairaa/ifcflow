@@ -7,9 +7,9 @@ from __future__ import annotations
 import ifcopenshell
 import pytest
 
-from ifcflow import mesh
-from ifcflow.nodes.elements import CreateElement, DeconstructElement
-from ifcflow.nodes.structure import (
+from ifcwizard import mesh
+from ifcwizard.nodes.elements import CreateElement, DeconstructElement
+from ifcwizard.nodes.structure import (
     AssignContainer,
     CreateProject,
     ElementsInContainer,

@@ -34,7 +34,7 @@ import ifcopenshell.api.unit
 import ifcopenshell.guid
 import numpy as np
 
-from ifcflow import owner
+from ifcwizard import owner
 
 OUTPUT = Path(__file__).resolve().parent.parent / "examples" / "sample_model.ifc"
 
@@ -59,7 +59,7 @@ def build(schema: str = "IFC4") -> ifcopenshell.file:
         element.GlobalId = stable_guid()
         return element
 
-    project = create("IfcProject", "IfcFlow sample")
+    project = create("IfcProject", "IFC Wizard sample")
     ifcopenshell.api.unit.assign_unit(f)
     model = ifcopenshell.api.context.add_context(f, context_type="Model")
     body = ifcopenshell.api.context.add_context(

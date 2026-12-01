@@ -39,7 +39,7 @@ export type LayoutNode = Pane | Split;
 
 /** At most this many 3D views (each one is a WebGL context). */
 export const MAX_3D_VIEWS = 4;
-const KEY = "ifcflow.workspace";
+const KEY = "ifcwizard.workspace";
 const CAMERAS: Camera[] = ["persp", "top", "front", "side"];
 
 let counter = 0;

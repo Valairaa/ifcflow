@@ -554,7 +554,7 @@ function FilePicker({
       </button>
       <input
         type="text"
-        list="ifcflow-files"
+        list="ifcwizard-files"
         placeholder={port.accept ?? "file"}
         value={String(value ?? "")}
         onChange={(e) => onChange(e.target.value || null)}

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from ifcflow.condition import ConditionError, compare, matches, parse
-from ifcflow.core.registry import registry
-from ifcflow.nodes import load_builtin_nodes
+from ifcwizard.condition import ConditionError, compare, matches, parse
+from ifcwizard.core.registry import registry
+from ifcwizard.nodes import load_builtin_nodes
 
 load_builtin_nodes(include_generated=False, include_plugins=False)
 _spec = importlib.util.spec_from_file_location(

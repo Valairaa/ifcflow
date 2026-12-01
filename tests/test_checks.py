@@ -12,7 +12,7 @@ import ifcopenshell.api.unit
 import numpy as np
 import pytest
 
-from ifcflow.core import Edge, Engine, Graph, NodeInstance
+from ifcwizard.core import Edge, Engine, Graph, NodeInstance
 
 
 @pytest.fixture

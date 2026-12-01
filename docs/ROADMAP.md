@@ -56,4 +56,4 @@ Work top to bottom. Each item should become its own commit.
 - [ ] Progress and cancel for long runs
 - [ ] Node packages that users can download/upload (plugins for the browser)
 - [ ] "Bundle" download: graph + workspace files as one .zip
-- [ ] Publish to PyPI (`pip install ifcflow`)
+- [ ] Publish to PyPI (`pip install ifcwizard`)

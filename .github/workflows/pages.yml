@@ -1,4 +1,4 @@
-# Publishes the editor on GitHub Pages (https://<owner>.github.io/ifcflow/).
+# Publishes the editor on GitHub Pages (https://<owner>.github.io/ifcwizard/).
 #
 # Runs after the CI workflow finished successfully on main, so only tested
 # code goes online (or by hand: Actions -> Pages -> Run workflow).
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.SHA }}
-      - uses: astral-sh/setup-uv@v5 # builds the ifcflow wheel for the browser
+      - uses: astral-sh/setup-uv@v5 # builds the ifcwizard wheel for the browser
       - uses: actions/setup-node@v4
         with:
           node-version: 22

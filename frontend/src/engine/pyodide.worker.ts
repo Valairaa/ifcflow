@@ -65,14 +65,14 @@ async function init(
   progress("Loading IfcOpenShell…");
   await py.loadPackage(["micropip", "numpy", "shapely"]);
   const manifest = await (await fetch(new URL("wheels/manifest.json", baseUrl))).json();
-  const ifcflowWheel = new URL(`wheels/${manifest.ifcflow}`, baseUrl).href;
+  const ifcwizardWheel = new URL(`wheels/${manifest.ifcwizard}`, baseUrl).href;
   const micropip = py.pyimport("micropip");
   // openpyxl = Excel support (pure Python, from PyPI). Pinned on purpose: an
   // unpinned package would load whatever version PyPI serves today (supply chain).
   // ifcpatch = whole-model recipes (move, merge, ...), same version as IfcOpenShell.
   await micropip.install([
     ifcopenshellWheel,
-    ifcflowWheel,
+    ifcwizardWheel,
     "openpyxl==3.1.5",
     "ifcpatch==0.8.5",
     "toposort==1.10",
@@ -83,10 +83,10 @@ async function init(
   const specs = py.runPython(`
 import os
 os.chdir("${WORKSPACE}")
-os.environ["IFCFLOW_WORKSPACE"] = "${WORKSPACE}"
-os.environ["IFCFLOW_FLAT_WORKSPACE"] = "1"  # file names only: everything lands in the workspace
-import ifcflow.web
-ifcflow.web.init(allow_scripts=${allowScripts ? "True" : "False"})
+os.environ["IFCWIZARD_WORKSPACE"] = "${WORKSPACE}"
+os.environ["IFCWIZARD_FLAT_WORKSPACE"] = "1"  # file names only: everything lands in the workspace
+import ifcwizard.web
+ifcwizard.web.init(allow_scripts=${allowScripts ? "True" : "False"})
 `) as string;
   pyodide = py;
   return JSON.parse(specs);
@@ -110,7 +110,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       );
     case "run": {
       const py = requirePyodide();
-      const run = py.pyimport("ifcflow.web").run;
+      const run = py.pyimport("ifcwizard.web").run;
       return JSON.parse(run(request.graph, request.viewNode) as string);
     }
     case "writeFile":
@@ -125,14 +125,14 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       // Triangle buffers arrive as bytes -> Uint8Array; they are transferred, not copied.
       const py = requirePyodide();
       const known = py.toPy(request.known);
-      const proxy = py.pyimport("ifcflow.web").scene(known);
+      const proxy = py.pyimport("ifcwizard.web").scene(known);
       known.destroy();
       const scene = proxy.toJs({ dict_converter: Object.fromEntries });
       proxy.destroy();
       return scene;
     }
     case "elementInfo": {
-      const info = py().pyimport("ifcflow.web").element_info(request.model, request.elementId);
+      const info = py().pyimport("ifcwizard.web").element_info(request.model, request.elementId);
       return JSON.parse(info as string);
     }
     case "listFiles": {

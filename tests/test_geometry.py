@@ -9,9 +9,9 @@ from pathlib import Path
 import ifcopenshell
 import pytest
 
-from ifcflow import mesh
-from ifcflow.nodes.elements import CreateElement, DeconstructElement, iter_properties
-from ifcflow.serialize import to_json
+from ifcwizard import mesh
+from ifcwizard.nodes.elements import CreateElement, DeconstructElement, iter_properties
+from ifcwizard.serialize import to_json
 
 SAMPLE = Path(__file__).parent.parent / "examples" / "sample_model.ifc"
 

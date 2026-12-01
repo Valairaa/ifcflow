@@ -1,6 +1,6 @@
 # Third-party notices
 
-IfcFlow uses these libraries. Each one keeps its own license. IfcFlow only
+IFC Wizard uses these libraries. Each one keeps its own license. IFC Wizard only
 uses them as dependencies and contains **no copied code** from them.
 
 ## Python (installed with pip, not bundled)
@@ -34,4 +34,4 @@ uses them as dependencies and contains **no copied code** from them.
 Keep this list up to date when you add a dependency. Check licenses with
 `uv pip list` / `pip-licenses` and `npx license-checker --summary`.
 Only add dependencies with licenses that allow commercial relicensing of
-IfcFlow (MIT, BSD, Apache-2.0, LGPL as a dynamic library). **Never add GPL code.**
+IFC Wizard (MIT, BSD, Apache-2.0, LGPL as a dynamic library). **Never add GPL code.**

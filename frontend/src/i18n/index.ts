@@ -95,7 +95,7 @@ const en = {
     "Scripts can read your models and files in this browser and send them elsewhere. They are switched off. Only enable them if you trust the source.",
   scriptsOffTitle: "Python scripts are switched off on this site ({n} in this graph).",
   scriptsOffText:
-    "They don't run here, the rest of the graph does. Open IfcFlow on your own computer to run scripts.",
+    "They don't run here, the rest of the graph does. Open IFC Wizard on your own computer to run scripts.",
   codeShow: "Show code",
   codeEnable: "I trust it: enable",
   newGraph: "New",
@@ -268,7 +268,7 @@ const de: Dictionary = {
     "Scripts können deine Modelle und Dateien in diesem Browser lesen und weitersenden. Sie sind ausgeschaltet. Nur aktivieren, wenn du der Quelle vertraust.",
   scriptsOffTitle: "Python-Scripts sind auf dieser Seite ausgeschaltet ({n} in diesem Graph).",
   scriptsOffText:
-    "Sie laufen hier nicht, der Rest des Graphen schon. Öffne IfcFlow auf deinem eigenen Rechner, um Scripts auszuführen.",
+    "Sie laufen hier nicht, der Rest des Graphen schon. Öffne IFC Wizard auf deinem eigenen Rechner, um Scripts auszuführen.",
   codeShow: "Code ansehen",
   codeEnable: "Ich vertraue: aktivieren",
   newGraph: "Neu",
@@ -438,7 +438,7 @@ const fr: Dictionary = {
     "Les scripts peuvent lire vos modèles et fichiers dans ce navigateur et les envoyer ailleurs. Ils sont désactivés. Activez-les seulement si vous faites confiance à la source.",
   scriptsOffTitle: "Les scripts Python sont désactivés sur ce site ({n} dans ce graphe).",
   scriptsOffText:
-    "Ils ne s'exécutent pas ici, le reste du graphe oui. Ouvrez IfcFlow sur votre propre ordinateur pour exécuter des scripts.",
+    "Ils ne s'exécutent pas ici, le reste du graphe oui. Ouvrez IFC Wizard sur votre propre ordinateur pour exécuter des scripts.",
   codeShow: "Voir le code",
   codeEnable: "J'ai confiance : activer",
   newGraph: "Nouveau",
@@ -522,7 +522,7 @@ export type TranslationKey = keyof Dictionary;
 
 /** Pick the browser language if we support it, otherwise English. */
 export function detectLanguage(): Language {
-  const saved = localStorage.getItem("ifcflow.lang");
+  const saved = localStorage.getItem("ifcwizard.lang");
   if (saved && saved in languages) return saved as Language;
   const browser = navigator.language.slice(0, 2);
   return browser in languages ? (browser as Language) : "en";

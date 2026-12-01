@@ -96,7 +96,7 @@ export function edgeFromPorts(
   };
 }
 
-/** Same rule as is_compatible() in src/ifcflow/core/types.py. */
+/** Same rule as is_compatible() in src/ifcwizard/core/types.py. */
 export function isCompatible(sourceType: string, targetType: string): boolean {
   if (sourceType === "any" || targetType === "any") return true;
   if (sourceType === targetType) return true;

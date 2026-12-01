@@ -10,7 +10,7 @@ pytest.importorskip("fastapi")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ifcflow.server.app import app  # noqa: E402
+from ifcwizard.server.app import app  # noqa: E402
 
 client = TestClient(app, base_url="http://127.0.0.1")
 
@@ -43,7 +43,7 @@ def test_invalid_graph_gives_400():
 
 
 def test_file_upload_list_download_delete(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     assert client.put("/api/files/rooms.csv", content=b"Name;Area\nA;12\n").status_code == 200
     assert client.get("/api/files").json() == [{"name": "rooms.csv", "size": 15}]
     assert client.get("/api/files/rooms.csv").content.startswith(b"Name")
@@ -52,7 +52,7 @@ def test_file_upload_list_download_delete(tmp_path, monkeypatch):
 
 
 def test_file_names_cannot_leave_the_workspace(tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     assert client.put("/api/files/..%5Csecret.txt", content=b"x").status_code == 400
     assert client.get("/api/files/..").status_code in (400, 404)
 
@@ -64,7 +64,7 @@ def test_requests_for_foreign_hosts_are_rejected():
 
 
 def test_cli_no_scripts_refuses_script_nodes(tmp_path):
-    from ifcflow.cli import main
+    from ifcwizard.cli import main
 
     graph = tmp_path / "g.json"
     graph.write_text(

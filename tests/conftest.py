@@ -9,7 +9,7 @@ import ifcopenshell.api.pset
 import ifcopenshell.api.root
 import pytest
 
-from ifcflow.nodes import load_builtin_nodes
+from ifcwizard.nodes import load_builtin_nodes
 
 # Hand-written nodes only; generated nodes are tested in test_generated.py.
 load_builtin_nodes(include_generated=False, include_plugins=False)

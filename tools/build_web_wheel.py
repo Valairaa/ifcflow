@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Lukas Stöckli
-"""Build the ifcflow wheel that the browser editor installs into Pyodide.
+"""Build the ifcwizard wheel that the browser editor installs into Pyodide.
 
-Writes ``frontend/public/wheels/ifcflow-<version>-py3-none-any.whl`` and a
+Writes ``frontend/public/wheels/ifcwizard-<version>-py3-none-any.whl`` and a
 ``manifest.json`` with its file name. Runs automatically before
 ``npm run dev`` and ``npm run build``.
 """
@@ -28,10 +28,10 @@ def main() -> None:
     else:
         command = [sys.executable, "-m", "build", "--wheel", "--outdir", str(OUT), str(ROOT)]
     subprocess.run(command, check=True)
-    wheels = sorted(OUT.glob("ifcflow-*.whl"))
+    wheels = sorted(OUT.glob("ifcwizard-*.whl"))
     if not wheels:
         raise SystemExit("No wheel was built")
-    (OUT / "manifest.json").write_text(json.dumps({"ifcflow": wheels[-1].name}) + "\n")
+    (OUT / "manifest.json").write_text(json.dumps({"ifcwizard": wheels[-1].name}) + "\n")
     print(f"Built {wheels[-1].name}")
 
 

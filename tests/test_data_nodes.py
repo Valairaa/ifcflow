@@ -8,14 +8,14 @@ import ifcopenshell
 import ifcopenshell.util.element
 import pytest
 
-from ifcflow import tables
-from ifcflow.core import Edge, Engine, Graph, NodeInstance
+from ifcwizard import tables
+from ifcwizard.core import Edge, Engine, Graph, NodeInstance
 
 
 @pytest.fixture
 def workspace(tmp_path, monkeypatch):
     """Use a temporary folder as workspace (like /workspace in the browser)."""
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     return tmp_path
 
 
@@ -129,8 +129,8 @@ def test_link_document(schema):
             Edge("wall", "result", "doc", "elements"),
         ],
     )
-    from ifcflow.core.registry import registry
-    from ifcflow.nodes import load_builtin_nodes
+    from ifcwizard.core.registry import registry
+    from ifcwizard.nodes import load_builtin_nodes
 
     load_builtin_nodes(include_plugins=False)
     results = Engine(registry).run(graph)

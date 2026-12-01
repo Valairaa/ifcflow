@@ -23,10 +23,10 @@ import ifcopenshell.util.unit
 import ifcopenshell.validate
 import pytest
 
-from ifcflow import mesh
-from ifcflow.core.matching import call_matched
-from ifcflow.core.registry import registry
-from ifcflow.core.types import Access, PortType
+from ifcwizard import mesh
+from ifcwizard.core.matching import call_matched
+from ifcwizard.core.registry import registry
+from ifcwizard.core.types import Access, PortType
 
 SCHEMAS = ["IFC2X3", "IFC4", "IFC4X3"]
 TOOLS = Path(__file__).parent.parent / "tools"
@@ -62,7 +62,7 @@ def assert_valid(path: Path, schema: str) -> None:
 @pytest.fixture(params=SCHEMAS)
 def workspace(request, tmp_path, monkeypatch):
     """A workspace with the sample model in the schema of this test run."""
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     sample.build(request.param).write(str(tmp_path / "sample.ifc"))
     return request.param, tmp_path
 
@@ -165,7 +165,7 @@ def test_sample_model_workflow(workspace):
         "ifc.set_property",
         file=model,
         elements=pipes,
-        pset="Pset_IfcFlow",
+        pset="Pset_IFC Wizard",
         property="Checked",
         value=True,
     )
@@ -199,7 +199,7 @@ def test_sample_model_workflow(workspace):
 
 @pytest.mark.parametrize("schema", SCHEMAS)
 def test_new_model_from_scratch(schema, tmp_path, monkeypatch):
-    monkeypatch.setenv("IFCFLOW_WORKSPACE", str(tmp_path))
+    monkeypatch.setenv("IFCWIZARD_WORKSPACE", str(tmp_path))
     new = run("ifc.new", schema=schema)
     assert new["schema"] == schema
     project = run("ifc.create_project", file=new["file"], storeys="EG, OG1", elevations="0, 3")
@@ -230,7 +230,7 @@ EXAMPLES = Path(__file__).parent.parent / "examples"
 )
 def test_examples_run_in_every_schema(example, workspace):
     """The start-screen examples work with the sample model in each schema."""
-    from ifcflow.core import Engine, Graph
+    from ifcwizard.core import Engine, Graph
 
     schema, folder = workspace
     (folder / "sample.ifc").rename(folder / "sample_model.ifc")
@@ -250,7 +250,7 @@ def test_examples_run_in_every_schema(example, workspace):
 @pytest.mark.parametrize("schema", SCHEMAS)
 def test_generated_nodes_create_elements_in_every_schema(schema):
     """The generated api.root.create_entity node (used in create_walls.json)."""
-    from ifcflow.nodes.generated import register_generated_nodes
+    from ifcwizard.nodes.generated import register_generated_nodes
 
     if "api.root.create_entity" not in registry:
         register_generated_nodes(registry)
@@ -299,7 +299,7 @@ def test_patch_nodes_in_every_schema(workspace):
 
 def test_patch_recipe_nodes():
     """Every usable IfcPatch recipe also exists as an advanced node."""
-    from ifcflow.nodes.patch import register_patch_recipes
+    from ifcwizard.nodes.patch import register_patch_recipes
 
     register_patch_recipes(registry)
     node = registry.get("patch.recipe.OffsetObjectPlacements")

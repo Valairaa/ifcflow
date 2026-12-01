@@ -10,9 +10,9 @@ import ifcopenshell
 import ifcopenshell.util.element
 import pytest
 
-from ifcflow.nodes.elements import DeconstructElement
-from ifcflow.nodes.ifc import SetPsets
-from ifcflow.nodes.quantities import CalculateQuantities
+from ifcwizard.nodes.elements import DeconstructElement
+from ifcwizard.nodes.ifc import SetPsets
+from ifcwizard.nodes.quantities import CalculateQuantities
 
 SAMPLE = Path(__file__).parent.parent / "examples" / "sample_model.ifc"
 

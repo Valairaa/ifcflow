@@ -8,7 +8,7 @@
 export type ThemeChoice = "light" | "dark" | "system";
 export type Theme = "light" | "dark";
 
-const KEY = "ifcflow.theme";
+const KEY = "ifcwizard.theme";
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 const listeners = new Set<(theme: Theme) => void>();
 

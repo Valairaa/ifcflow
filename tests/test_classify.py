@@ -10,14 +10,14 @@ import ifcopenshell
 import ifcopenshell.util.element
 import pytest
 
-from ifcflow.nodes.classify import (
+from ifcwizard.nodes.classify import (
     AddClassification,
     AssignMaterial,
     AssignType,
     CreateType,
     GetClassification,
 )
-from ifcflow.nodes.ifc import GetProperty, write_property
+from ifcwizard.nodes.ifc import GetProperty, write_property
 
 SAMPLE = Path(__file__).parent.parent / "examples" / "sample_model.ifc"
 
