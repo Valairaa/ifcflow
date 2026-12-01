@@ -29,6 +29,7 @@ uses them as dependencies and contains **no copied code** from them.
 | [React / React DOM](https://react.dev) | MIT |
 | [React Flow (@xyflow/react)](https://reactflow.dev) | MIT |
 | [Lucide icons (lucide-react)](https://lucide.dev) | ISC |
+| [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) (`@anthropic-ai/sdk`) | Apache-2.0 | Bundled as a separate file, loaded only when the user builds a graph with AI using their own key |
 | [three.js](https://threejs.org) (3D view, loaded on demand) | MIT |
 | [Vite](https://vitejs.dev), [Prettier](https://prettier.io), TypeScript (build only) | MIT / Apache-2.0 |
 

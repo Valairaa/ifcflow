@@ -40,7 +40,7 @@ import Library, { DRAG_TYPE } from "./components/Library";
 import MoreMenu from "./components/MoreMenu";
 import StartScreen from "./components/StartScreen";
 import Wizard, { SAMPLE_BUILDING } from "./components/Wizard";
-import { buildRecipeGraph, type Answers, type Recipe } from "./recipes";
+import { buildRecipeGraph, fillModel, type Answers, type Recipe } from "./recipes";
 import sampleBuildingUrl from "../../examples/sample_building.ifc?url";
 import { SAMPLE_MODEL, type Example } from "./examples";
 import {
@@ -725,20 +725,22 @@ function Editor() {
     window.setTimeout(() => void fitView({ duration: 300 }), 50);
   };
 
+  /** The wizard's model choice as a workspace file name (copies the sample building in). */
+  const resolveModel = async (choice: string): Promise<string> => {
+    if (choice !== SAMPLE_BUILDING) return choice;
+    const name = "sample_building.ifc";
+    const bytes = new Uint8Array(await (await fetch(sampleBuildingUrl)).arrayBuffer());
+    await engine.writeFile(name, bytes);
+    await refreshFiles();
+    return name;
+  };
+
   /**
-   * Wizard: build the recipe's nodes. On an empty canvas they become the graph,
+   * Put wizard nodes on the canvas. On an empty canvas they become the graph,
    * otherwise they are added below the existing nodes (new ids, own frame).
    */
-  const createFromRecipe = async (recipe: Recipe, answers: Answers) => {
+  const placeWizardGraph = (graph: GraphJson, title: string) => {
     setWizardOpen(false);
-    let model = String(answers.model ?? "");
-    if (model === SAMPLE_BUILDING) {
-      model = "sample_building.ifc";
-      const bytes = new Uint8Array(await (await fetch(sampleBuildingUrl)).arrayBuffer());
-      await engine.writeFile(model, bytes);
-      await refreshFiles();
-    }
-    const graph = buildRecipeGraph(recipe, { ...answers, model }, lang);
     const existing = current.current;
     if (existing.nodes.length === 0) {
       loadGraph(graph, { trusted: true });
@@ -778,9 +780,18 @@ function Editor() {
         { trusted: !existing.nodes.some((n) => n.data.quarantined) },
       );
     }
-    setMessage(`${t("wizardCreated")}: ${recipe.title[lang]}`);
+    setMessage(`${t("wizardCreated")}: ${title}`);
     window.setTimeout(() => void fitView({ duration: 300 }), 50);
     if (!autoRun) window.setTimeout(() => void runNow(), 100);
+  };
+
+  const createFromRecipe = async (recipe: Recipe, answers: Answers) => {
+    const model = await resolveModel(String(answers.model ?? ""));
+    placeWizardGraph(buildRecipeGraph(recipe, { ...answers, model }, lang), recipe.title[lang]);
+  };
+
+  const createFromAi = async (graph: GraphJson, choice: string, title: string) => {
+    placeWizardGraph(fillModel(graph, await resolveModel(choice)), title);
   };
 
   const newGraph = () => {
@@ -1381,6 +1392,8 @@ function Editor() {
         <Wizard
           lang={lang}
           files={files}
+          specs={specs}
+          onCreateGraph={(graph, model, title) => void createFromAi(graph, model, title)}
           onUpload={(list) => uploadFiles(list)}
           onCreate={(recipe, answers) => void createFromRecipe(recipe, answers)}
           onClose={() => setWizardOpen(false)}

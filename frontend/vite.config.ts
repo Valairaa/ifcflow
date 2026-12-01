@@ -23,7 +23,8 @@ const CSP = [
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'", // React style attributes
   "img-src 'self' data: blob:",
-  "connect-src 'self'",
+  // api.anthropic.com: only the optional "build with AI" in the wizard (user's own key).
+  "connect-src 'self' https://api.anthropic.com",
   "worker-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

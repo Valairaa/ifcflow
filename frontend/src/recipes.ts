@@ -61,6 +61,18 @@ function fillValue(value: unknown, answers: Answers): unknown {
   return value;
 }
 
+/** A graph (e.g. built by the AI) with {{model}} / {{stem}} filled in. */
+export function fillModel(graph: GraphJson, model: string): GraphJson {
+  const answers = { model, stem: model.replace(/\.ifc(zip|xml)?$/i, "") };
+  return {
+    ...graph,
+    nodes: graph.nodes.map((n) => ({
+      ...n,
+      values: fillValue(n.values, answers) as Record<string, unknown>,
+    })),
+  };
+}
+
 const NODE_WIDTH = 260;
 const NODE_HEIGHT = 170;
 

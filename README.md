@@ -8,7 +8,7 @@ and export the results. You don't need Blender or Rhino.
 
 **Everything runs on your own computer.** The editor loads Python and
 IfcOpenShell into the browser as WebAssembly. Your models never leave your
-machine, and the website hosting IFC Wizard only serves static files. That
+machine (the optional AI in the wizard sends only your sentence), and the website hosting IFC Wizard only serves static files. That
 makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md)).
 
 > **Status:** pre-alpha, under active development. Not ready for production use.
@@ -23,6 +23,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   titled) and runs them; every step stays visible and editable. Works
   offline; try it with the bundled sample building. Recipes are plain JSON
   ([recipes/recipes.json](recipes/recipes.json)), tested on the sample building
+- **Optional: build it with AI** when no card fits: with your own Anthropic
+  API key, Claude turns your sentence into a graph. Only the sentence and the
+  list of tools are sent, never your model or file names; the graph is
+  checked against the real nodes (no code nodes) before it reaches the canvas
 - **Visual programming that looks calm and modern**: a tool library on the
   left, grouped by what you want to do (Model, Find, Build, Properties,
   Check, Geometry, Data & Excel, ...), drag a tool onto the canvas, connect

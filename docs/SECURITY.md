@@ -35,8 +35,9 @@ browser sandbox still protects the operating system and other websites.
 | T9 | Endless loop or heavy script freezes the tab | Low | Affects only that user's own hardware. Cancel button: on the roadmap. |
 | T10 | A crafted link `?pyodide=https://evil…` (or `?ifcopenshell=`) makes the editor load someone else's runtime, which can read every model opened afterwards | **High** | **Fixed** (2026-12-01): these parameters only accept addresses on the editor's own site; other sources only at build time (`VITE_PYODIDE_URL`, `VITE_IFCOPENSHELL_WHEEL`). Tested: no request leaves for the foreign address. |
 | T11 | Any website embeds the public editor with `?host=` its own origin and asks for the graph: it got the visitor's **autosave** (last graph: file names, rules, values) | **High** | **Fixed** (2026-12-01): an embedded editor uses its own autosave per host origin. Tested: before 10 nodes leaked, now 0. |
-| T12 | Static hosts (GitHub Pages) send no security headers | Medium | Built pages carry a Content Security Policy as `<meta>`: the page loads only its own files and talks only to its own site (`connect-src 'self'`), plus `referrer: no-referrer`. The Python worker loads its runtime itself. Not possible as `<meta>`: `frame-ancestors` (embedding is a feature here). |
+| T12 | Static hosts (GitHub Pages) send no security headers | Medium | Built pages carry a Content Security Policy as `<meta>`: the page loads only its own files and talks only to its own site (`connect-src 'self'`, plus `api.anthropic.com` for the optional AI in the wizard, see T14), plus `referrer: no-referrer`. The Python worker loads its runtime itself. Not possible as `<meta>`: `frame-ancestors` (embedding is a feature here). |
 | T13 | All GitHub Pages sites of one account share one origin (`valairaa.github.io`), so they share `localStorage` | Low | Only the owner's own projects; IFC Wizard keys start with `ifcwizard.`. A custom domain separates them. |
+| T14 | Wizard "build with AI": the user's API key could be read by an injected script, or the AI could propose harmful nodes | Low | The key is stored only on request; the CSP allows no host but `api.anthropic.com`, so an injected script can't send it elsewhere; no model data is sent at all (no prompt injection through element names); generated graphs contain only known, non-code nodes. |
 
 ## 3. Rules for running IFC Wizard inside bimvibe
 
@@ -99,7 +100,17 @@ Re-check this when updating IfcOpenShell or IfcPatch.
 
 The "simple" mode also hides the Python Script node.
 
-## 4. Language models (LLMs): analysis only, not implemented
+## 4. Language models (LLMs)
+
+**Implemented (2026-12-01): option B, only for "build with AI" in the wizard.**
+The user enters their own Anthropic API key; the browser calls
+`api.anthropic.com` directly (the only addition to `connect-src`). Sent: the
+user's sentence and the catalogue of the built-in nodes. **Never sent:** the
+model, file names, property values or results. The answer is a graph JSON
+(structured output) that is checked against the real node specs; code nodes
+are always dropped. The key is kept in memory, and in `localStorage` only
+when the user ticks "remember". Everything below is the analysis that led
+to this choice.
 
 Possible uses: "describe what you want → IFC Wizard suggests a graph", explain
 errors, write Python for the script node.
