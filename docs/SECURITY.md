@@ -33,6 +33,10 @@ browser sandbox still protects the operating system and other websites.
 | T7 | XSS through text inside models (names, Psets) | Low | React escapes all output. **Rule: never use `dangerouslySetInnerHTML`.** |
 | T8 | Forged `postMessage` from other pages | Low | Only the origin in `?host=` is accepted; the host must also check `event.origin` |
 | T9 | Endless loop or heavy script freezes the tab | Low | Affects only that user's own hardware. Cancel button: on the roadmap. |
+| T10 | A crafted link `?pyodide=https://evil…` (or `?ifcopenshell=`) makes the editor load someone else's runtime, which can read every model opened afterwards | **High** | **Fixed** (2026-12-01): these parameters only accept addresses on the editor's own site; other sources only at build time (`VITE_PYODIDE_URL`, `VITE_IFCOPENSHELL_WHEEL`). Tested: no request leaves for the foreign address. |
+| T11 | Any website embeds the public editor with `?host=` its own origin and asks for the graph: it got the visitor's **autosave** (last graph: file names, rules, values) | **High** | **Fixed** (2026-12-01): an embedded editor uses its own autosave per host origin. Tested: before 10 nodes leaked, now 0. |
+| T12 | Static hosts (GitHub Pages) send no security headers | Medium | Built pages carry a Content Security Policy as `<meta>`: the page loads only its own files and talks only to its own site (`connect-src 'self'`), plus `referrer: no-referrer`. The Python worker loads its runtime itself. Not possible as `<meta>`: `frame-ancestors` (embedding is a feature here). |
+| T13 | All GitHub Pages sites of one account share one origin (`valairaa.github.io`), so they share `localStorage` | Low | Only the owner's own projects; IfcFlow keys start with `ifcflow.`. A custom domain separates them. |
 
 ## 3. Rules for running IfcFlow inside bimvibe
 
@@ -72,8 +76,10 @@ can't send anything anywhere else.
 ### 3.3 Self-host the runtime
 
 Copy Pyodide, the IfcOpenShell wheel and the openpyxl wheel to the IfcFlow
-site and use `?pyodide=…&ifcopenshell=…` (see EMBEDDING.md). That removes T5
-and allows the strict CSP.
+site and build with `VITE_PYODIDE_URL=/pyodide/` and
+`VITE_IFCOPENSHELL_WHEEL=/wheels/ifcopenshell-….whl` (or use
+`?pyodide=/pyodide/`: the URL parameters only accept addresses on the same
+site, see T10). That removes T5 and allows the strict CSP.
 
 ### 3.4 Switch scripts off for the platform
 

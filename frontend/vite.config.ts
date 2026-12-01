@@ -8,11 +8,43 @@
 //
 // /api/... is only used in server mode (?engine=server) and is forwarded to
 // `ifcflow serve`.
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+
+/**
+ * Content Security Policy for the built editor, as a <meta> tag because
+ * static hosts like GitHub Pages can't send headers. It covers the page;
+ * the Python worker loads its runtime itself (Pyodide, wheels).
+ * The page may only load its own files and talk to its own site, so even an
+ * injected script could not send data away. Not used by `npm run dev`
+ * (the dev server needs inline scripts).
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'", // React style attributes
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join("; ");
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: "ifcflow-csp",
+    apply: "build",
+    transformIndexHtml: (html) =>
+      html.replace(
+        "<meta charset",
+        `<meta http-equiv="Content-Security-Policy" content="${CSP}" />\n    <meta name="referrer" content="no-referrer" />\n    <meta charset`,
+      ),
+  };
+}
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), contentSecurityPolicy()],
   // Relative paths: the built editor works in any sub-folder (e.g. /tools/ifcflow/).
   base: "./",
   worker: { format: "es" },

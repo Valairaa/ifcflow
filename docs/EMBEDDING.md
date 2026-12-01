@@ -106,11 +106,20 @@ connect-src 'self' https://cdn.jsdelivr.net https://ifcopenshell.github.io https
 By default the browser downloads Pyodide from jsDelivr, IfcOpenShell from
 `ifcopenshell.github.io` and openpyxl from PyPI. Each is downloaded once,
 then the browser caches it. To serve them from your own domain, copy them
-there and point IfcFlow at them:
+there and point IfcFlow at them when building:
 
 ```
-.../ifcflow/?pyodide=https://bimvibe.example/pyodide/&ifcopenshell=https://bimvibe.example/wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl
+VITE_PYODIDE_URL=https://bimvibe.example/pyodide/ \
+VITE_IFCOPENSHELL_WHEEL=https://bimvibe.example/wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl \
+npm run build
 ```
+
+The URL parameters `?pyodide=…&ifcopenshell=…` still work, but only for
+addresses on the same site as the editor (e.g. `?pyodide=/pyodide/`). A link
+can never make the editor load code from another site (docs/SECURITY.md, T10).
+
+An embedded editor (`?host=…`) keeps its own autosave for each host site, so
+a host never sees what the user did in IfcFlow elsewhere (T11).
 
 If you host the IfcOpenShell wheel yourself, you redistribute an LGPL
 library: publish its license text next to it (see THIRD_PARTY_NOTICES.md).

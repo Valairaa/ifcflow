@@ -910,7 +910,7 @@ function Editor() {
     else if (mod && key === "o") fileInput.current?.click();
     else if (e.key === "F1") {
       const url = nodes.find((n) => n.selected)?.data.spec.docs_url;
-      if (url) window.open(url, "_blank", "noopener");
+      if (url && /^https?:\/\//i.test(url)) window.open(url, "_blank", "noopener");
     } else return;
     e.preventDefault();
   };

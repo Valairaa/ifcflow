@@ -176,7 +176,7 @@ function InfoPage(props: Props) {
 
       {props.stageButton}
 
-      {spec.docs_url && (
+      {spec.docs_url && /^https?:\/\//i.test(spec.docs_url) && (
         <a className="link-button" href={spec.docs_url} target="_blank" rel="noopener">
           <ExternalLink size={14} /> {texts.help}
         </a>

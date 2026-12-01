@@ -11,14 +11,24 @@
 //   * download   -> a .json file (see App.tsx)
 import type { GraphJson } from "./types";
 
-const AUTOSAVE_KEY = "ifcflow.autosave";
+import { hostOrigin } from "./embed";
+
+/**
+ * Embedded in another site (?host=...): that site gets its own autosave.
+ * Otherwise any site could embed IfcFlow and read the graph the user last
+ * worked on (file names, rules, values) through the embedding API.
+ */
+function autosaveKey(): string {
+  const host = hostOrigin();
+  return host ? `ifcflow.autosave@${host}` : "ifcflow.autosave";
+}
 const HASH_PREFIX = "#g=";
 
 // --- Autosave ------------------------------------------------------------------------
 
 export function saveAutosave(graph: GraphJson): void {
   try {
-    localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(graph));
+    localStorage.setItem(autosaveKey(), JSON.stringify(graph));
   } catch {
     // storage full or disabled (private mode): autosave is a convenience only
   }
@@ -26,7 +36,7 @@ export function saveAutosave(graph: GraphJson): void {
 
 export function loadAutosave(): GraphJson | null {
   try {
-    const text = localStorage.getItem(AUTOSAVE_KEY);
+    const text = localStorage.getItem(autosaveKey());
     return text ? (JSON.parse(text) as GraphJson) : null;
   } catch {
     return null;

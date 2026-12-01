@@ -32,12 +32,32 @@ export interface EngineClient {
 // --- Configuration -------------------------------------------------------------------
 // Can be changed with URL parameters, e.g. when embedding into another website:
 //   ?engine=server            use the local Python server instead of the browser
-//   ?pyodide=https://.../     load Pyodide from your own server (self-hosting)
+//   ?pyodide=/pyodide/        load Pyodide from your own site (self-hosting);
+//                             only addresses on THIS site are accepted, see runtimeUrl()
 //   ?scripts=off|on           Python Script nodes, see scriptsAllowed() below
 export const PYODIDE_VERSION = "0.29.5"; // must match the ABI of the IfcOpenShell wheel
-const DEFAULT_PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+// Defaults; a self-hosting site sets its own at build time (VITE_PYODIDE_URL, ...).
+const DEFAULT_PYODIDE_URL =
+  import.meta.env.VITE_PYODIDE_URL ?? `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
 const DEFAULT_IFCOPENSHELL_WHEEL =
+  import.meta.env.VITE_IFCOPENSHELL_WHEEL ??
   "https://ifcopenshell.github.io/wasm-wheels/ifcopenshell-0.8.5-cp313-cp313-pyodide_2025_0_wasm32.whl";
+
+/**
+ * A runtime address from the URL (?pyodide=, ?ifcopenshell=), but ONLY on this
+ * site. Security: a link like ?pyodide=https://evil.example/ would otherwise
+ * run someone else's code inside IfcFlow, which could read the models the
+ * user opens afterwards. Other sources can only be set when building.
+ */
+export function runtimeUrl(value: string | null, fallback: string): string {
+  if (!value) return fallback;
+  try {
+    const url = new URL(value, window.location.href);
+    return url.origin === window.location.origin ? url.href : fallback;
+  } catch {
+    return fallback;
+  }
+}
 
 /**
  * May Python Script nodes run? (Security setting, see docs/SECURITY.md.)
@@ -65,8 +85,8 @@ export function createEngine(onProgress: (text: string) => void): EngineClient {
   // Server mode: the server decides (`ifcflow serve --no-scripts`).
   if (params.get("engine") === "server") return new HttpEngine();
   return new BrowserEngine(onProgress, {
-    pyodideUrl: params.get("pyodide") ?? DEFAULT_PYODIDE_URL,
-    ifcopenshellWheel: params.get("ifcopenshell") ?? DEFAULT_IFCOPENSHELL_WHEEL,
+    pyodideUrl: runtimeUrl(params.get("pyodide"), DEFAULT_PYODIDE_URL),
+    ifcopenshellWheel: runtimeUrl(params.get("ifcopenshell"), DEFAULT_IFCOPENSHELL_WHEEL),
     allowScripts: scriptsAllowed(params),
   });
 }
