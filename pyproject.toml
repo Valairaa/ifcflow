@@ -30,6 +30,9 @@ dependencies = [
     # IfcPatch (LGPL-3.0, same project and version line): whole-model recipes
     # such as move/rotate, merge and extract (src/ifcwizard/nodes/patch.py).
     "ifcpatch>=0.8.5,<0.9",
+    # ifc5d (LGPL-3.0, same project and version line): the standard base
+    # quantities (Qto_...BaseQuantities), see src/ifcwizard/nodes/quantities.py.
+    "ifc5d>=0.8.5,<0.9",
 ]
 
 [project.optional-dependencies]

@@ -70,11 +70,13 @@ async function init(
   // openpyxl = Excel support (pure Python, from PyPI). Pinned on purpose: an
   // unpinned package would load whatever version PyPI serves today (supply chain).
   // ifcpatch = whole-model recipes (move, merge, ...), same version as IfcOpenShell.
+  // ifc5d = standard base quantities, same version as IfcOpenShell.
   await micropip.install([
     ifcopenshellWheel,
     ifcwizardWheel,
     "openpyxl==3.1.5",
     "ifcpatch==0.8.5",
+    "ifc5d==0.8.5",
     "toposort==1.10",
   ]);
 

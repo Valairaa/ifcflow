@@ -756,6 +756,18 @@ const NODES: NodeTexts = {
         "Écrit des Psets entiers, p.ex. les 'psets' de Décomposer élément (copier) ou les 'quantités' de Calculer quantités.",
     },
   },
+  "ifc.base_quantities": {
+    de: {
+      label: "Base Quantities erzeugen",
+      description:
+        "Berechnet die Standard-Mengen nach IFC (Qto_WallBaseQuantities, Qto_SlabBaseQuantities, Qto_SpaceBaseQuantities …): Längen, Flächen, Volumen, brutto und netto (ohne Öffnungen), und schreibt sie ins Modell. Leer = alle Bauteile und Räume.",
+    },
+    fr: {
+      label: "Générer quantités de base",
+      description:
+        "Calcule les quantités standard IFC (Qto_WallBaseQuantities, Qto_SlabBaseQuantities, Qto_SpaceBaseQuantities …) : longueurs, surfaces, volumes, brut et net (sans ouvertures), et les écrit dans le modèle. Vide = tous les éléments et espaces.",
+    },
+  },
   "ifc.quantities": {
     de: {
       label: "Mengen berechnen",

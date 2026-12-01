@@ -138,46 +138,15 @@ wheels = [
 ]
 
 [[package]]
-name = "ifcwizard"
-version = "0.1.0"
-source = { editable = "." }
+name = "ifc5d"
+version = "0.8.5"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ifcopenshell" },
-    { name = "ifcpatch" },
 ]
-
-[package.optional-dependencies]
-dev = [
-    { name = "fastapi" },
-    { name = "httpx" },
-    { name = "openpyxl" },
-    { name = "pytest" },
-    { name = "ruff" },
-    { name = "uvicorn" },
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3a/59/fdb9c3e8bcfd170125631be55e7c9f032ddfb80a7a6b7222826e4f5f847d/ifc5d-0.8.5-py3-none-any.whl", hash = "sha256:de684ae0760fbde65907126d87e37874825b7f46064a46776307cf8f9263c612", size = 39054, upload-time = "2026-04-13T13:18:32.176Z" },
 ]
-excel = [
-    { name = "openpyxl" },
-]
-server = [
-    { name = "fastapi" },
-    { name = "uvicorn" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.110" },
-    { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.110" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
-    { name = "ifcopenshell", specifier = ">=0.8.5,<0.9" },
-    { name = "ifcpatch", specifier = ">=0.8.5,<0.9" },
-    { name = "openpyxl", marker = "extra == 'dev'", specifier = ">=3.1" },
-    { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
-    { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.29" },
-    { name = "uvicorn", marker = "extra == 'server'", specifier = ">=0.29" },
-]
-provides-extras = ["excel", "server", "dev"]
 
 [[package]]
 name = "ifcopenshell"
@@ -233,6 +202,50 @@ dependencies = [
 wheels = [
     { url = "https://files.pythonhosted.org/packages/be/a3/af9015bdb5fecae48cf3e457c8183e2dcd8839013a9edd97110e76a7d5f5/ifcpatch-0.8.5-py3-none-any.whl", hash = "sha256:c2bee9fd4feef2393e5551ff95e55d344f6bc81c2177d5bd94c03f31f44d014c", size = 87828, upload-time = "2026-04-13T13:39:15.942Z" },
 ]
+
+[[package]]
+name = "ifcwizard"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "ifc5d" },
+    { name = "ifcopenshell" },
+    { name = "ifcpatch" },
+]
+
+[package.optional-dependencies]
+dev = [
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "openpyxl" },
+    { name = "pytest" },
+    { name = "ruff" },
+    { name = "uvicorn" },
+]
+excel = [
+    { name = "openpyxl" },
+]
+server = [
+    { name = "fastapi" },
+    { name = "uvicorn" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fastapi", marker = "extra == 'dev'", specifier = ">=0.110" },
+    { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.110" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.27" },
+    { name = "ifc5d", specifier = ">=0.8.5,<0.9" },
+    { name = "ifcopenshell", specifier = ">=0.8.5,<0.9" },
+    { name = "ifcpatch", specifier = ">=0.8.5,<0.9" },
+    { name = "openpyxl", marker = "extra == 'dev'", specifier = ">=3.1" },
+    { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.4" },
+    { name = "uvicorn", marker = "extra == 'dev'", specifier = ">=0.29" },
+    { name = "uvicorn", marker = "extra == 'server'", specifier = ">=0.29" },
+]
+provides-extras = ["excel", "server", "dev"]
 
 [[package]]
 name = "iniconfig"

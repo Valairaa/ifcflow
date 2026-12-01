@@ -58,3 +58,38 @@ def test_element_without_shape_gives_clear_error():
     wall = model.createIfcWall(ifcopenshell.guid.new(), Name="W")
     with pytest.raises(ValueError, match="has no shape"):
         CalculateQuantities("q").run(wall)
+
+
+def test_base_quantities_for_the_whole_model(model):
+    from ifcwizard.nodes.quantities import GenerateBaseQuantities
+
+    result = GenerateBaseQuantities("b").run(model)
+    names = {e.Name for e in result["elements"]}
+    assert {"Wall South", "Slab EG"} <= names
+    wall = by_name(model, "Wall South")
+    qto = ifcopenshell.util.element.get_pset(wall, "Qto_WallBaseQuantities")
+    # The sample model is in millimetres: values are written in the model's units.
+    assert (qto["Length"], qto["Width"], qto["Height"]) == pytest.approx((10000, 300, 3000))
+    assert qto["NetVolume"] == pytest.approx(9.0)
+    slab = ifcopenshell.util.element.get_pset(by_name(model, "Slab EG"), "Qto_SlabBaseQuantities")
+    assert slab["GrossArea"] == pytest.approx(60.0)
+
+
+def test_base_quantities_only_for_given_elements_and_twice_is_safe(model):
+    from ifcwizard.nodes.quantities import GenerateBaseQuantities
+
+    wall = by_name(model, "Wall South")
+    node = GenerateBaseQuantities("b")
+    first = node.run(model, [wall])
+    assert first["elements"] == [wall]
+    node.run(model, [wall])  # again: updates, no second quantity set
+    sets = [
+        r.RelatingPropertyDefinition
+        for r in wall.IsDefinedBy
+        if r.RelatingPropertyDefinition.Name == "Qto_WallBaseQuantities"
+    ]
+    assert len(sets) == 1
+    assert (
+        ifcopenshell.util.element.get_pset(by_name(model, "Slab EG"), "Qto_SlabBaseQuantities")
+        is None
+    )

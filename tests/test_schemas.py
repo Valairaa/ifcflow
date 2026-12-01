@@ -161,11 +161,17 @@ def test_sample_model_workflow(workspace):
     run("ifc.set_psets", file=model, elements=inside, psets=quantities["quantities"])
     qto = ifcopenshell.util.element.get_pset(inside, "Qto_WallBaseQuantities")
     assert qto["GrossVolume"] == pytest.approx(5.4 * 0.15 * 3)
+    base = run("ifc.base_quantities", file=model)
+    assert inside in base["elements"]
+    scale = ifcopenshell.util.unit.calculate_unit_scale(model)
+    qto = ifcopenshell.util.element.get_pset(inside, "Qto_WallBaseQuantities")
+    assert qto["Length"] * scale == pytest.approx(5.4)  # updated in place, model units
+    assert qto["NetSideArea"] == pytest.approx(5.4 * 3)
     run(
         "ifc.set_property",
         file=model,
         elements=pipes,
-        pset="Pset_IFC Wizard",
+        pset="Pset_IfcWizard",
         property="Checked",
         value=True,
     )

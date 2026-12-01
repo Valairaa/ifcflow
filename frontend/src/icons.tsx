@@ -8,6 +8,7 @@
 // A node is shown as a white line icon on a rounded square in the colour of
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
+  Calculator,
   FilePen,
   TableProperties,
   MousePointerClick,
@@ -105,6 +106,7 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "ifc.set_property": PenLine,
   "ifc.set_psets": Layers,
   "ifc.quantities": RulerDimensionLine,
+  "ifc.base_quantities": Calculator,
   "ifc.get_attribute": Type,
   "ifc.set_attribute": Pencil,
   "ifc.create_project": Building2,

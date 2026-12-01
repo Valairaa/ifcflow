@@ -61,6 +61,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   storeys, move elements to a storey, set attributes, assign types and
   materials, add classification codes (e.g. eBKP-H) also from Excel lists,
   calculate quantities and store them as Qto sets
+- **Base quantities in one step**: "Generate Base Quantities" writes the
+  standard sets of the IFC standard (Qto_WallBaseQuantities,
+  Qto_SpaceBaseQuantities, ...) with gross and net values, computed by
+  IfcOpenShell's ifc5d, for the whole model or selected elements
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)

@@ -9,6 +9,7 @@ uses them as dependencies and contains **no copied code** from them.
 |---|---|---|
 | [IfcOpenShell](https://ifcopenshell.org) | LGPL-3.0-or-later | Imported as a library. If you ship IfcOpenShell inside an installer or bundle (e.g. Pyodide/WebAssembly), include the LGPL text and let users replace it with their own build. |
 | [IfcPatch](https://docs.ifcopenshell.org/ifcpatch.html) | LGPL-3.0-or-later | Imported as a library (part of the IfcOpenShell project); installed from PyPI in the browser, with [toposort](https://pypi.org/project/toposort/) (Apache-2.0) |
+| [ifc5d](https://docs.ifcopenshell.org/autoapi/ifc5d/index.html) | LGPL-3.0-or-later | Imported as a library for the standard base quantities (part of the IfcOpenShell project); installed from PyPI in the browser |
 | [openpyxl](https://openpyxl.readthedocs.io) | MIT | optional, `excel` extra; installed from PyPI in the browser |
 | [FastAPI](https://fastapi.tiangolo.com) | MIT | optional, `server` extra |
 | [Uvicorn](https://www.uvicorn.org) | BSD-3-Clause | optional, `server` extra |

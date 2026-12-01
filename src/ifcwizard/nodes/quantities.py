@@ -19,7 +19,7 @@ import ifcopenshell.util.shape
 
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
-from ifcwizard.core.types import PortType
+from ifcwizard.core.types import Access, PortType
 
 
 def qto_name(element: ifcopenshell.entity_instance) -> str:
@@ -78,3 +78,72 @@ class CalculateQuantities(Node):
             }
         }
         return values
+
+
+def _default_quantity_targets(file: ifcopenshell.file) -> list[ifcopenshell.entity_instance]:
+    """Every element and space that has a shape (what a planner wants quantities for)."""
+    found = [*file.by_type("IfcElement"), *file.by_type("IfcSpace")]
+    return [e for e in found if getattr(e, "Representation", None)]
+
+
+def _qto_rules(file: ifcopenshell.file) -> dict[str, Any]:
+    """The ifc5d rule set of the IFC standard that fits the model's schema."""
+    import ifc5d.qto
+
+    name = "IFC4X3QtoBaseQuantities" if file.schema == "IFC4X3" else "IFC4QtoBaseQuantities"
+    return ifc5d.qto.rules[name]
+
+
+@register_node
+class GenerateBaseQuantities(Node):
+    """Writes the standard Qto_...BaseQuantities sets, computed by IfcOpenShell (ifc5d)."""
+
+    type_id = "ifc.base_quantities"
+    label = "Generate Base Quantities"
+    category = "IFC / Properties"
+    description = (
+        "Calculates the standard quantities of the IFC standard (Qto_WallBaseQuantities, "
+        "Qto_SlabBaseQuantities, Qto_SpaceBaseQuantities, ...): lengths, areas and "
+        "volumes, gross and net (net = without openings), and writes them into the "
+        "model. Existing values are updated. Empty 'elements' = all elements and spaces."
+    )
+    docs_url = "https://docs.ifcopenshell.org/autoapi/ifc5d/qto/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port(
+            "elements",
+            PortType.ELEMENT,
+            "Empty: all elements and spaces",
+            optional=True,
+            access=Access.LIST,
+        ),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT, "The elements that got quantities"),
+        Port("quantities", PortType.DICT, "Per element, in the units of the model"),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(self, file: ifcopenshell.file, elements: Any = None) -> dict[str, Any]:
+        import ifc5d.qto
+
+        if elements is None or elements == []:
+            targets = _default_quantity_targets(file)
+        else:
+            targets = elements if isinstance(elements, list) else [elements]
+            targets = [e for e in targets if getattr(e, "Representation", None)]
+        results = ifc5d.qto.quantify(file, set(targets), _qto_rules(file))
+        ifc5d.qto.edit_qtos(file, results)
+        done = [e for e in targets if results.get(e)]
+        return {
+            "elements": done,
+            "quantities": [
+                {
+                    qto: {k: round(v, 6) for k, v in values.items()}
+                    for qto, values in results[e].items()
+                }
+                for e in done
+            ],
+            "file": file,
+        }

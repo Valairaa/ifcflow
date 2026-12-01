@@ -28,6 +28,7 @@ await micropip.install([
   `emfs:/tmp/${manifest.ifcwizard}`,
   "openpyxl==3.1.5",
   "ifcpatch==0.8.5",
+  "ifc5d==0.8.5",
   "toposort==1.10",
 ]);
 
@@ -101,6 +102,18 @@ rows = tables.read_table(Path("/workspace") / out["path"])
 out["updated"] == 1 and rows[0]["Cost"] == 5 and openpyxl.load_workbook("/workspace/" + out["path"]).sheetnames == ["Sheet", "Notes"]
 `);
 if (!excelUpdated) throw new Error("Update Excel failed in Pyodide");
+
+// Standard base quantities (ifc5d) on the sample model (millimetres)
+const baseQto = py.runPython(`
+import ifcopenshell, ifcopenshell.util.element
+from ifcwizard.nodes.quantities import GenerateBaseQuantities
+f = ifcopenshell.open("/workspace/sample_model.ifc")
+done = GenerateBaseQuantities("b").run(f)["elements"]
+wall = next(e for e in f.by_type("IfcWall") if e.Name == "Wall South")
+q = ifcopenshell.util.element.get_pset(wall, "Qto_WallBaseQuantities")
+len(done) > 5 and abs(q["Length"] - 10000) < 1e-6 and abs(q["NetVolume"] - 9) < 1e-6
+`);
+if (!baseQto) throw new Error("Base quantities (ifc5d) failed in Pyodide");
 
 // Clash check with real geometry (must work single-threaded in WebAssembly)
 const clashes = py.runPython(`
