@@ -1,0 +1,64 @@
+# Publishes the editor on GitHub Pages (https://<owner>.github.io/ifcflow/).
+#
+# Runs after the CI workflow finished successfully on main, so only tested
+# code goes online (or by hand: Actions -> Pages -> Run workflow).
+# The site is static: Python runs in the visitor's browser (Pyodide), the
+# models never leave their computer, and there is no server to pay for.
+name: Pages
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deployment at a time; a newer one waits instead of cancelling.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # the commit that CI tested (workflow_run) or the current one (by hand)
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: astral-sh/setup-uv@v5 # builds the ifcflow wheel for the browser
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        env:
+          # AGPL §13: the "Source" link points to exactly this version.
+          VITE_SOURCE_URL: https://github.com/${{ github.repository }}/tree/${{ env.SHA }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

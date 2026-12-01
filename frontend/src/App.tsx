@@ -124,7 +124,8 @@ const nodeTypes = { ifc: FlowNodeView, frame: FrameView };
 const AUTO_RUN_DELAY_MS = 300;
 const AUTOSAVE_DELAY_MS = 500;
 // Change this if you host a modified version: it must link to YOUR source code.
-const SOURCE_URL = "https://github.com/Valairaa/ifcflow";
+// The Pages build sets VITE_SOURCE_URL to the exact commit (.github/workflows/pages.yml).
+const SOURCE_URL = import.meta.env.VITE_SOURCE_URL ?? "https://github.com/Valairaa/ifcflow";
 const MAX_LINK_LENGTH = 8000; // longer links may be cut by chat or mail programs
 
 type Snapshot = { nodes: FlowNode[]; edges: Edge[]; frames: Frame[] };

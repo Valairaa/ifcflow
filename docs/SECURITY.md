@@ -138,6 +138,6 @@ is ever built:
 
 ## 5. Reporting vulnerabilities
 
-<!-- TODO: add a contact address before going public -->
-Please report security problems privately to `security@<your-domain>`, not
-as a public issue.
+Please report security problems privately, not as a public issue: on
+GitHub open the repository's **Security** tab and choose **Report a
+vulnerability**. Only the maintainer sees the report.

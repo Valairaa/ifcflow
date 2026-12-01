@@ -11,6 +11,9 @@ IfcOpenShell into the browser as WebAssembly. Your models never leave your
 machine, and the website hosting IfcFlow only serves static files. That
 makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md)).
 
+**Try it online: <https://valairaa.github.io/ifcflow/>** (nothing to install;
+your files stay in your browser).
+
 > **Status:** pre-alpha, under active development. Not ready for production use.
 
 ## Features
@@ -126,6 +129,16 @@ uv run ifcflow nodes --search pset
 
 Optional local server (instead of the browser engine): run `uv run ifcflow serve`,
 then open the editor with `http://localhost:5173/?engine=server`.
+
+### Hosting
+
+`npm run build` (in `frontend/`) creates static files in `frontend/dist/`
+that work on any web space, in any sub-folder. The public version is
+published by [.github/workflows/pages.yml](.github/workflows/pages.yml) to
+GitHub Pages after CI passed on `main`. If you host a modified version, set
+`VITE_SOURCE_URL` to your source code (AGPL-3.0 §13); for a host that must
+never run Python scripts, build with `VITE_IFCFLOW_SCRIPTS=off`
+([docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Project layout
 
