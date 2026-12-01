@@ -67,7 +67,11 @@ def create_entity(
     file: ifcopenshell.file, ifc_class: str, name: str | None = None
 ) -> ifcopenshell.entity_instance:
     """``root.create_entity``; in IFC2X3 the owner history comes from ifcwizard/owner.py."""
-    return ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
+    element = ifcopenshell.api.root.create_entity(file, ifc_class=ifc_class, name=name)
+    if file.schema == "IFC2X3" and element.is_a("IfcSpace"):
+        # Required in IFC2X3 (optional later); IfcOpenShell leaves it empty.
+        element.InteriorOrExteriorSpace = element.InteriorOrExteriorSpace or "NOTDEFINED"
+    return element
 
 
 def iter_properties(properties: dict[str, Any] | None) -> Iterator[tuple[str, str, Any]]:

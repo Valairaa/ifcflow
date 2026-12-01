@@ -720,6 +720,18 @@ const NODES: NodeTexts = {
         "Modèle de couches : chaque élément à couches de matériaux (murs, dalles, toits) reçoit une partie par couche, avec son matériau et sa forme. Vide = tous les éléments à couches.",
     },
   },
+  "ifc.zones_from_spaces": {
+    de: {
+      label: "Zonen aus Räumen",
+      description:
+        "Zonenmodell aus dem Raummodell: Räume mit gleichem Wert in 'gruppieren nach' (z.B. 'Pset_SpaceCommon.Reference', 'LongName' oder eine eigene Eigenschaft wie die Wohnung) werden eine Zone: Gruppe (IfcZone), verschmolzener Zonenkörper (ab IFC4: IfcSpatialZone mit Zweck, z.B. Thermisch) sowie Fläche und Volumen. Leer = alle Räume.",
+    },
+    fr: {
+      label: "Zones depuis espaces",
+      description:
+        "Modèle de zones : les espaces ayant la même valeur dans 'grouper par' deviennent une zone (IfcZone), avec un volume fusionné (IFC4+ : IfcSpatialZone), surface et volume. Vide = tous les espaces.",
+    },
+  },
   "ifc.storeys": {
     de: {
       label: "Geschosse",
@@ -843,6 +855,12 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  spaces: { de: "Räume", fr: "espaces" },
+  group_by: { de: "gruppieren nach", fr: "grouper par" },
+  purpose: { de: "Zweck", fr: "usage" },
+  melt: { de: "verschmelzen", fr: "fusionner" },
+  zones: { de: "Zonen", fr: "zones" },
+  volumes: { de: "Zonenkörper", fr: "volumes" },
   parts: { de: "Teile", fr: "parties" },
   skipped: { de: "übersprungen", fr: "ignorés" },
   keep_shape: { de: "Form behalten", fr: "garder la forme" },
@@ -986,6 +1004,15 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
 const OPTIONS: Record<string, Partial<Record<Language, string>>> = {
   bottom: { de: "Unterkante", fr: "bas" },
   placement: { de: "Einfügepunkt", fr: "point d'insertion" },
+  OCCUPANCY: { de: "Nutzung", fr: "occupation" },
+  THERMAL: { de: "Thermisch (Energie)", fr: "thermique" },
+  FIRESAFETY: { de: "Brandschutz", fr: "sécurité incendie" },
+  VENTILATION: { de: "Lüftung", fr: "ventilation" },
+  LIGHTING: { de: "Beleuchtung", fr: "éclairage" },
+  SECURITY: { de: "Sicherheit", fr: "sécurité" },
+  CONSTRUCTION: { de: "Bauabschnitt", fr: "construction" },
+  TRANSPORT: { de: "Verkehr", fr: "circulation" },
+  USERDEFINED: { de: "Andere", fr: "autre" },
   all: { de: "alle", fr: "tous" },
   any: { de: "mindestens eines", fr: "au moins un" },
   none: { de: "keines", fr: "aucun" },

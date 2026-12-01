@@ -70,6 +70,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   roof into one part per material layer (IfcBuildingElementPart with its
   material and shape, openings included), with a table of volumes per
   material, e.g. for life cycle assessment or costs
+- **Zone model from the space model**: "Zones from Spaces" groups spaces by
+  a value (apartment, fire compartment, use, ...) into IfcZone groups and,
+  from IFC4 on, IfcSpatialZone bodies with the space volumes melted into one
+  shape and a purpose (thermal, fire safety, ...), with floor area and volume
 - **Base quantities in one step**: "Generate Base Quantities" writes the
   standard sets of the IFC standard (Qto_WallBaseQuantities,
   Qto_SpaceBaseQuantities, ...) with gross and net values, computed by

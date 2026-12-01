@@ -131,6 +131,21 @@ rows = SplitIntoLayers("s").run(f, [wall])["table"]
 `);
 if (!layered) throw new Error("Split into Layers failed in Pyodide");
 
+// Zone model: two spaces melted into one zone body
+const zoned = py.runPython(`
+import ifcopenshell
+from ifcwizard.mesh import box
+from ifcwizard.nodes.elements import CreateElement
+from ifcwizard.nodes.zones import ZonesFromSpaces
+f = ifcopenshell.open("/workspace/sample_model.ifc")
+storey = f.by_type("IfcBuildingStorey")[0]
+for x in (0.3, 5.3):
+    CreateElement("c").run(f, "IfcSpace", "R", box(x, 0.3, 0, 4.85, 5.4, 3), storey, {"Pset_SpaceCommon.Reference": "U1"})
+r = ZonesFromSpaces("z").run(f, None, "Pset_SpaceCommon.Reference", "THERMAL", True)
+len(r["volumes"]) == 1 and abs(r["table"][0]["Volume"] - 2 * 4.85 * 5.4 * 3) < 1e-3
+`);
+if (!zoned) throw new Error("Zones from Spaces failed in Pyodide");
+
 // Clash check with real geometry (must work single-threaded in WebAssembly)
 const clashes = py.runPython(`
 import numpy as np, ifcopenshell

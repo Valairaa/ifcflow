@@ -57,6 +57,7 @@ def load_builtin_nodes(
         structure,
         vector,
         view,
+        zones,
     )
 
     if include_generated and "generated" not in _loaded:

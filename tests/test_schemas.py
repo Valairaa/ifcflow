@@ -218,6 +218,21 @@ def test_sample_model_workflow(workspace):
         [5.4 * 3 * 0.025, 5.4 * 3 * 0.1, 5.4 * 3 * 0.025]
     )
 
+    # --- zone model from spaces ----------------------------------------------------
+    for name, x in (("Room 1", 0.3), ("Room 2", 5.3)):
+        run(
+            "ifc.create_element",
+            file=model,
+            ifc_class="IfcSpace",
+            name=name,
+            geometry=mesh.box(x, 0.3, 0, 4.85, 5.4, 3),
+            container=storeys["storeys"][0],
+            properties={"Pset_SpaceCommon.Reference": "Unit 1"},
+        )
+    zones = run("ifc.zones_from_spaces", file=model, group_by="Pset_SpaceCommon.Reference")
+    assert zones["table"][0]["Spaces"] == 2
+    assert len(zones["volumes"]) == (0 if schema == "IFC2X3" else 1)
+
     # --- storeys, sorting, classes, classification tables ------------------------
     named = run("ifc.name_storeys", file=model, scheme="EG, 1.OG, 1.UG")
     assert named["new_names"] == ["EG"] and named["storeys"][0].LongName == "Erdgeschoss"

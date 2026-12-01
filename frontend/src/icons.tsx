@@ -9,6 +9,7 @@
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
   Calculator,
+  BoxSelect,
   Layers2,
   ArrowDownWideNarrow,
   Replace,
@@ -116,6 +117,7 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "ifc.set_attribute": Pencil,
   "ifc.create_project": Building2,
   "ifc.storeys": Layers,
+  "ifc.zones_from_spaces": BoxSelect,
   "ifc.split_layers": Layers2,
   "ifc.name_storeys": Tags,
   "ifc.sort_into_storeys": ArrowDownWideNarrow,
