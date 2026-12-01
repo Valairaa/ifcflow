@@ -17,6 +17,7 @@ from typing import Any
 import ifcopenshell
 import ifcopenshell.api.classification
 import ifcopenshell.api.material
+import ifcopenshell.api.root
 import ifcopenshell.api.type
 import ifcopenshell.util.classification
 
@@ -269,3 +270,136 @@ class GetClassification(Node):
             "names": [r[1] for r in rows],
             "systems": [r[2] for r in rows],
         }
+
+
+# --- IFC class and classification tables ------------------------------------------
+
+
+def _check_class(file: ifcopenshell.file, ifc_class: str) -> str:
+    """The class name as the schema spells it; error if the schema doesn't know it."""
+    schema = ifcopenshell.ifcopenshell_wrapper.schema_by_name(file.schema)
+    try:
+        declaration = schema.declaration_by_name(ifc_class.strip())
+    except RuntimeError:
+        raise ValueError(f"{ifc_class} does not exist in {file.schema}") from None
+    return declaration.name()
+
+
+@register_node
+class ChangeClass(Node):
+    """Gives elements another IFC class, e.g. IfcBuildingElementProxy -> IfcWall."""
+
+    type_id = "ifc.change_class"
+    label = "Change IFC Class"
+    category = "IFC / Classify"
+    description = (
+        "Turns elements into another IFC class, e.g. proxies (IfcBuildingElementProxy) "
+        "into IfcWall. Name, properties, shape, storey and GlobalId stay. Optional: "
+        "a predefined type such as SOLIDWALL. Gives the new elements."
+    )
+    docs_url = f"{DOCS}/root/reassign_class/index.html"
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("elements", PortType.ELEMENT, access=Access.LIST),
+        Port("ifc_class", PortType.STRING, access=Access.LIST, default="IfcWall"),
+        Port("predefined_type", PortType.STRING, access=Access.LIST, optional=True),
+    ]
+    outputs = [
+        Port("elements", PortType.ELEMENT),
+        Port("file", PortType.IFC_FILE, passthrough=True),
+    ]
+
+    def run(
+        self,
+        file: ifcopenshell.file,
+        elements: Any,
+        ifc_class: Any,
+        predefined_type: Any = None,
+    ) -> dict[str, Any]:
+        items = [e for e in _as_list(elements) if e is not None]
+        classes = _per_element(ifc_class, len(items))
+        types = _per_element(predefined_type, len(items))
+        result = []
+        for element, cls, predefined in zip(items, classes, types, strict=True):
+            if cls in (None, ""):
+                result.append(element)
+                continue
+            name = _check_class(file, str(cls))
+            if element.is_a() == name and not predefined:
+                result.append(element)
+                continue
+            result.append(
+                ifcopenshell.api.root.reassign_class(
+                    file,
+                    product=element,
+                    ifc_class=name,
+                    predefined_type=str(predefined) if predefined else None,
+                )
+            )
+        return {"elements": result, "file": file}
+
+
+# Accepted column names (lower case) of a classification table, in DE / EN / FR.
+_TABLE_COLUMNS = {
+    "query": ("query", "abfrage", "selector", "requête", "requete", "wenn", "if", "class",
+              "ifcclass", "ifc class", "klasse", "ifc-klasse", "classe"),
+    "code": ("code", "identification", "nummer", "number", "kennung", "numéro", "numero"),
+    "name": ("name", "bezeichnung", "title", "titel", "nom", "libellé", "libelle"),
+    "system": ("system", "classification", "klassifikation", "système", "systeme"),
+}  # fmt: skip
+
+
+def _column(row: dict[str, Any], field: str) -> Any:
+    for key, value in row.items():
+        if str(key).strip().lower() in _TABLE_COLUMNS[field]:
+            return value
+    return None
+
+
+@register_node
+class ClassifyByTable(Node):
+    """Classification codes by rules from a table: Query | Code | Name."""
+
+    type_id = "ifc.classify_table"
+    label = "Classify by Table"
+    category = "IFC / Classify"
+    description = (
+        "Each row is a rule: Query | Code | Name (optional: System). Example: "
+        "'IfcWall, Pset_WallCommon.IsExternal=TRUE' | C 2.1 | Aussenwand. Rows run "
+        "from top to bottom; type them or paste them from Excel."
+    )
+    has_side_effects = True
+    inputs = [
+        Port("file", PortType.IFC_FILE),
+        Port("rules", PortType.ANY, access=Access.LIST, description="Table with the rules"),
+        Port("system", PortType.STRING, default="eBKP-H"),
+    ]
+    outputs = [
+        Port("file", PortType.IFC_FILE, passthrough=True),
+        Port("report", PortType.ANY, description="What each rule did (as a table)"),
+    ]
+
+    def run(self, file: ifcopenshell.file, rules: Any, system: str) -> dict[str, Any]:
+        import ifcopenshell.util.selector
+
+        report = []
+        for number, row in enumerate(_as_list(rules), start=1):
+            if not isinstance(row, dict):
+                continue
+            query, code = _column(row, "query"), _column(row, "code")
+            name, row_system = _column(row, "name"), _column(row, "system") or system
+            entry = {"Rule": number, "Query": query, "Code": code}
+            if not (query and code not in (None, "")):
+                report.append({**entry, "Elements": 0, "Status": "skipped: Query/Code missing"})
+                continue
+            try:
+                found = ifcopenshell.util.selector.filter_elements(file, str(query))
+            except Exception as exc:  # a typo in one rule must not stop the others
+                report.append({**entry, "Elements": 0, "Status": f"invalid query: {exc}"})
+                continue
+            elements = sorted(found, key=lambda e: e.id())
+            if elements:
+                AddClassification(self.node_id).run(file, elements, str(row_system), code, name)
+            report.append({**entry, "Elements": len(elements), "Status": "ok"})
+        return {"file": file, "report": report}

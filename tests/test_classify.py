@@ -65,3 +65,42 @@ def test_classification_inherited_from_type(model):
     AssignType("a").run(model, [wall], wall_type)
     AddClassification("c").run(model, [wall_type], "eBKP-H", "C 2.1", None)
     assert GetClassification("g").run(wall, None)["codes"] == ["C 2.1"]
+
+
+def test_change_class_keeps_identity_and_checks_the_schema(small_model):
+    import ifcopenshell.util.element
+
+    from ifcwizard.nodes.classify import ChangeClass
+
+    model = ifcopenshell.open(str(small_model))
+    wall = next(w for w in model.by_type("IfcWall") if w.Name == "Wall A")
+    guid = wall.GlobalId
+    new = ChangeClass("c").run(model, [wall], "IfcCovering", "CLADDING")["elements"][0]
+    assert new.is_a("IfcCovering") and new.PredefinedType == "CLADDING"
+    assert new.GlobalId == guid and new.Name == "Wall A"
+    assert ifcopenshell.util.element.get_pset(new, "Pset_WallCommon", "IsExternal") is True
+    with pytest.raises(ValueError, match="IfcNothing does not exist in IFC4"):
+        ChangeClass("c").run(model, model.by_type("IfcSlab"), "IfcNothing")
+
+
+def test_classify_by_table_reports_each_rule(small_model):
+    from ifcwizard.nodes.classify import ClassifyByTable
+
+    import ifcopenshell.api.root
+
+    model = ifcopenshell.open(str(small_model))
+    ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")  # systems need one
+    rules = [
+        {"Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE", "Code": "C 2.1", "Bezeichnung": "Aussenwand"},
+        {"Abfrage": "IfcSlab", "Code": "C 4.1", "Bezeichnung": "Decke", "System": "Mein System"},
+        {"Abfrage": "IfcWall,,", "Code": "X"},
+        {"Abfrage": "IfcWall"},
+    ]  # fmt: skip
+    report = ClassifyByTable("t").run(model, rules, "eBKP-H")["report"]
+    assert [r["Elements"] for r in report[:2]] == [1, 1]
+    assert report[2]["Status"].startswith("invalid query")
+    assert report[3]["Status"] == "skipped: Query/Code missing"
+    systems = {c.Name for c in model.by_type("IfcClassification")}
+    assert systems == {"eBKP-H", "Mein System"}
+    codes = {r.Identification: r.Name for r in model.by_type("IfcClassificationReference")}
+    assert codes == {"C 2.1": "Aussenwand", "C 4.1": "Decke"}

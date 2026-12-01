@@ -660,6 +660,54 @@ const NODES: NodeTexts = {
         "Prépare un modèle vide : projet, unités, terrain, bâtiment, étages (p.ex. 'RDC, 1er') avec altitudes en m.",
     },
   },
+  "ifc.name_storeys": {
+    de: {
+      label: "Geschosse benennen",
+      description:
+        "Benennt alle Geschosse einheitlich nach Höhe, z.B. 1.UG, EG, 1.OG, 2.OG. Das EG ist das Geschoss am nächsten bei 'Erdgeschoss-Höhe' (m). Oder eigene Namen eintippen (unterstes zuerst). 'Langnamen' schreibt z.B. 'Erdgeschoss' in LongName.",
+    },
+    fr: {
+      label: "Nommer les étages",
+      description:
+        "Nomme tous les étages de façon uniforme selon la hauteur, p.ex. 1.UG, EG, 1.OG. Le rez est l'étage le plus proche de 'hauteur rez' (m). Ou saisir ses propres noms (le plus bas d'abord).",
+    },
+  },
+  "ifc.sort_into_storeys": {
+    de: {
+      label: "In Geschosse einsortieren",
+      description:
+        "Ordnet jedes Bauteil dem Geschoss zu, in dem es steht: dem höchsten Geschoss, dessen Höhe auf oder unter dem Bauteil liegt. 'Unterkante' nimmt den tiefsten Punkt der Form, 'Einfügepunkt' die Platzierung. Leer = alle Bauteile.",
+    },
+    fr: {
+      label: "Ranger dans les étages",
+      description:
+        "Place chaque élément dans l'étage où il se trouve, selon sa hauteur (bas de la forme ou point d'insertion). Vide = tous les éléments.",
+    },
+  },
+  "ifc.change_class": {
+    de: {
+      label: "IFC-Klasse ändern",
+      description:
+        "Macht aus Elementen eine andere IFC-Klasse, z.B. Proxys (IfcBuildingElementProxy) zu IfcWall. Name, Eigenschaften, Form, Geschoss und GlobalId bleiben.",
+    },
+    fr: {
+      label: "Changer la classe IFC",
+      description:
+        "Change la classe IFC d'éléments, p.ex. des proxys en IfcWall. Nom, propriétés, forme, étage et GlobalId restent.",
+    },
+  },
+  "ifc.classify_table": {
+    de: {
+      label: "Klassifizieren nach Tabelle",
+      description:
+        "Jede Zeile ist eine Regel: Abfrage | Code | Bezeichnung (optional System), z.B. 'IfcWall, Pset_WallCommon.IsExternal=TRUE' | C 2.1 | Aussenwand. Eintippen oder aus Excel einfügen.",
+    },
+    fr: {
+      label: "Classer par tableau",
+      description:
+        "Chaque ligne est une règle : Requête | Code | Nom (option : Système). Saisir ou coller depuis Excel.",
+    },
+  },
   "ifc.storeys": {
     de: {
       label: "Geschosse",
@@ -783,6 +831,13 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  scheme: { de: "Schema", fr: "schéma" },
+  ground: { de: "Erdgeschoss-Höhe", fr: "hauteur rez" },
+  long_names: { de: "Langnamen", fr: "noms longs" },
+  old_names: { de: "alte Namen", fr: "anciens noms" },
+  new_names: { de: "neue Namen", fr: "nouveaux noms" },
+  moved: { de: "verschoben", fr: "déplacés" },
+  tolerance: { de: "Toleranz", fr: "tolérance" },
   output: { de: "neue Datei", fr: "nouveau fichier" },
   add_missing: { de: "fehlende anhängen", fr: "ajouter manquants" },
   updated: { de: "aktualisiert", fr: "mis à jour" },
@@ -911,6 +966,20 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
   source: { de: "Herausgeber", fr: "éditeur" },
   edition: { de: "Ausgabe", fr: "édition" },
 };
+
+/** Translated choices of dropdowns (the saved value stays English). */
+const OPTIONS: Record<string, Partial<Record<Language, string>>> = {
+  bottom: { de: "Unterkante", fr: "bas" },
+  placement: { de: "Einfügepunkt", fr: "point d'insertion" },
+  all: { de: "alle", fr: "tous" },
+  any: { de: "mindestens eines", fr: "au moins un" },
+  none: { de: "keines", fr: "aucun" },
+  "exactly one": { de: "genau eines", fr: "exactement un" },
+};
+
+export function optionLabel(value: string, lang: Language): string {
+  return OPTIONS[value]?.[lang] ?? value;
+}
 
 export function nodeLabel(spec: NodeSpec, lang: Language): string {
   return NODES[spec.type_id]?.[lang]?.label ?? spec.label;

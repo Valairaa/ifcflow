@@ -9,6 +9,10 @@
 // its group (like the app icons in system settings):  [■] Select Elements
 import {
   Calculator,
+  ArrowDownWideNarrow,
+  Replace,
+  TableCellsMerge,
+  Tags,
   FilePen,
   TableProperties,
   MousePointerClick,
@@ -111,6 +115,10 @@ const NODE_ICONS: Record<string, LucideIcon> = {
   "ifc.set_attribute": Pencil,
   "ifc.create_project": Building2,
   "ifc.storeys": Layers,
+  "ifc.name_storeys": Tags,
+  "ifc.sort_into_storeys": ArrowDownWideNarrow,
+  "ifc.change_class": Replace,
+  "ifc.classify_table": TableCellsMerge,
   "ifc.contents": Package,
   "ifc.assign_container": ArrowUpDown,
   "ifc.create_type": Dna,

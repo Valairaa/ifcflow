@@ -19,7 +19,8 @@ import { cssColor } from "../colors";
 import { memo, useRef, useState } from "react";
 import type { FlowNode } from "../api";
 import type { NodeResultJson, PortSpec } from "../types";
-import { nodeDescription, nodeLabel, portLabel } from "../i18n/nodes";
+import { nodeDescription, nodeLabel, optionLabel, portLabel } from "../i18n/nodes";
+import type { Language } from "../i18n";
 import { IconTile, nodeIcon } from "../icons";
 import { groupOf } from "../library";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "../tsv";
@@ -88,6 +89,7 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
             {!connected.has(port.name) && (
               <InputWidget
                 port={port}
+                lang={lang}
                 value={values[port.name]}
                 nodeValues={values}
                 onChange={(v) => setValue(id, port.name, v)}
@@ -269,11 +271,13 @@ function ItemCount({ value }: { value: unknown }) {
 /** The input field shown for an unconnected input. */
 function InputWidget({
   port,
+  lang,
   value,
   nodeValues,
   onChange,
 }: {
   port: PortSpec;
+  lang: Language;
   value: unknown;
   nodeValues: Record<string, unknown>;
   onChange: (value: unknown) => void;
@@ -292,7 +296,9 @@ function InputWidget({
       >
         {port.optional && <option value="">—</option>}
         {port.options.map((o) => (
-          <option key={o}>{o}</option>
+          <option key={o} value={o}>
+            {optionLabel(o, lang)}
+          </option>
         ))}
       </select>
     );

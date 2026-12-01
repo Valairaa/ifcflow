@@ -61,6 +61,11 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   storeys, move elements to a storey, set attributes, assign types and
   materials, add classification codes (e.g. eBKP-H) also from Excel lists,
   calculate quantities and store them as Qto sets
+- **Restructure a model without code**: "Name Storeys" (1.UG, EG, 1.OG ...,
+  or 00 / 01, Level 0 / 1, or your own list; long names like "Erdgeschoss"),
+  "Sort into Storeys" (puts every element into the storey it stands in),
+  "Change IFC Class" (e.g. proxies into walls, GlobalId and data kept) and
+  "Classify by Table" (Query | Code | Name rows, e.g. eBKP-H, from Excel)
 - **Base quantities in one step**: "Generate Base Quantities" writes the
   standard sets of the IFC standard (Qto_WallBaseQuantities,
   Qto_SpaceBaseQuantities, ...) with gross and net values, computed by

@@ -198,6 +198,26 @@ def test_sample_model_workflow(workspace):
     assert matched["matched"][0]["Name"] == "Wall Inside"
     run("data.link_document", file=model, elements=inside, location="plans/EG.pdf", name="Plan")
 
+    # --- storeys, sorting, classes, classification tables ------------------------
+    named = run("ifc.name_storeys", file=model, scheme="EG, 1.OG, 1.UG")
+    assert named["new_names"] == ["EG"] and named["storeys"][0].LongName == "Erdgeschoss"
+    run("ifc.sort_into_storeys", file=model)
+    assert all(
+        ifcopenshell.util.element.get_container(w) == named["storeys"][0]
+        for w in model.by_type("IfcWall")
+    )
+    report = run(
+        "ifc.classify_table",
+        file=model,
+        rules=[{"Query": "IfcWall", "Code": "C 2.1", "Name": "Wand"}],
+        system="eBKP-H",
+    )["report"]
+    assert report[0]["Status"] == "ok" and report[0]["Elements"] == len(model.by_type("IfcWall"))
+    proxies = run(
+        "ifc.change_class", file=model, elements=pipes, ifc_class="IfcBuildingElementProxy"
+    )["elements"]
+    assert all(p.is_a("IfcBuildingElementProxy") for p in proxies)
+
     # --- save and validate --------------------------------------------------------
     run("ifc.save", file=model, path="edited.ifc")
     assert_valid(folder / "edited.ifc", schema)
