@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Vectors of the selected nodes as arrows in the 3D view (like Grasshopper's
 // preview). Outputs that are points (origin, center(s), minimum, maximum, ...)

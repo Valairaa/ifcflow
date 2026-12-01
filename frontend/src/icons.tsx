@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Icons for tools and groups. They come from Lucide (ISC license, free line
 // icons, see THIRD_PARTY_NOTICES.md), so the editor looks the same on every

@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Geometry as simple triangle meshes, and booleans (union / difference).
 
 A :class:`Mesh` is what flows along a green-blue "geometry" wire:

@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Built-in nodes.
 
 Importing a module with ``@register_node`` classes adds them to the global

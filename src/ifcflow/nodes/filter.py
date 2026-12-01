@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Filter elements with a condition written as a sentence (see ifcflow/condition.py).
 
     Select "IfcWall" ─> Filter Elements ("IsExternal = wahr und Volumen > 2") ─> Set Property

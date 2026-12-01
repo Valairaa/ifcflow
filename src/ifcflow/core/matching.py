@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Automatic list handling ("longest list" matching, like Grasshopper).
 
 Most nodes are written for ONE value per input (item access). When a list

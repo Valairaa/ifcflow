@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Translations for the editor UI (German, English, French).
 // To add a text: add the key to `en` first, then to `de` and `fr`.

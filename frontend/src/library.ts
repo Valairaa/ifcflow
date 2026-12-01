@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // The tool library: which group of the sidebar shows which nodes, in which
 // colour. Groups are named after what people want to DO (find, build,

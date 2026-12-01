@@ -8,12 +8,12 @@ version = "0.1.0"
 description = "Visual node-based programming for IFC, powered by IfcOpenShell"
 readme = "README.md"
 requires-python = ">=3.11"
-# AGPL-3.0-only: everyone may use, study and modify the code, but anyone who
+# AGPL-3.0-or-later: everyone may use, study and modify the code, but anyone who
 # distributes it or runs a modified version as a web service must publish
-# their source code. A commercial license is available separately (COMMERCIAL.md).
-license = "AGPL-3.0-only"
+# their source code. A commercial license is available separately (README).
+license = "AGPL-3.0-or-later"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
-authors = [{ name = "Lukas Stoeckli" }]
+authors = [{ name = "Lukas Stöckli" }]
 keywords = ["ifc", "bim", "ifcopenshell", "visual-programming", "node-editor"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",

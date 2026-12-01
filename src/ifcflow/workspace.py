@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """The workspace: the folder where input files are found and exports are written.
 
 * In the browser it is the virtual folder ``/workspace`` inside Pyodide.

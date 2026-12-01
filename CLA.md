@@ -1,69 +1,52 @@
-# IfcFlow Individual Contributor License Agreement (CLA)
+# IfcFlow Contributor Assignment Agreement
 
-<!--
-DRAFT. Have it reviewed by a lawyer (IT / licensing law, Switzerland) before
-the repository goes public. Ready-made, reviewed templates you can adapt:
-the Apache Software Foundation ICLA (https://www.apache.org/licenses/icla.pdf)
-and Project Harmony (https://www.harmonyagreements.org).
-Automate signing with "CLA Assistant" (https://github.com/cla-assistant/cla-assistant).
--->
+Version 1.0
 
-Thank you for contributing to IfcFlow ("the Project"), maintained by
-Lukas Stoeckli ("the Maintainer"). This agreement explains the rights you
-grant for your contributions. You keep the copyright to your contribution.
-This is a license, not a transfer of ownership.
+This agreement is between you (the **Contributor**) and **Lukas Stöckli** (the **Maintainer**), who maintains IfcFlow at <https://github.com/Valairaa/ifcflow> (the **Project**). It applies to every Contribution you submit to the Project, now or in the future. You accept it by commenting on your pull request as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Why this agreement exists
+
+IfcFlow is published under the GNU Affero General Public License (AGPL) and is also offered under a commercial license to organisations that cannot meet the AGPL's obligations. To offer both without asking every contributor each time, the Maintainer needs to hold the rights to all code in the Project. In return, the Maintainer commits to keeping the Project open source (section 5).
 
 ## 1. Definitions
 
-- **"You"**: the person signing this agreement.
-- **"Contribution"**: any code, documentation, graph, translation or other
-  material you submit to the Project, e.g. through a pull request.
+- **Contribution**: any work you submit to the Project, e.g. code, documentation, tests, designs or translations, through a pull request, patch, issue or any other channel intended for the Project. Not a Contribution is anything you clearly mark as "not a contribution" when you submit it.
+- **Submit**: any form of sending a Contribution to the Maintainer or the Project's repositories.
 
-## 2. Copyright license
+## 2. Assignment of copyright
 
-You grant the Maintainer and recipients of software distributed by the
-Maintainer a perpetual, worldwide, non-exclusive, free of charge,
-irrevocable license to reproduce, prepare derivative works of, publicly
-display, publicly perform, **sublicense and distribute** your Contributions
-and derivative works, **under any license terms, including proprietary and
-commercial licenses**, in addition to the AGPL-3.0.
+To the extent permitted by applicable law, you hereby assign to the Maintainer all copyright and related rights in your Contributions, worldwide and for their full term. The Maintainer accepts this assignment.
 
-## 3. Patent license
+## 3. Fallback license
 
-You grant the Maintainer and recipients of software distributed by the
-Maintainer a perpetual, worldwide, non-exclusive, free of charge,
-irrevocable patent license to make, use, sell, offer for sale, import and
-otherwise transfer your Contributions. This covers patent claims you can
-license that your Contribution, alone or combined with the Project,
-necessarily infringes.
+Where an assignment under section 2 is not possible or not effective, in particular for rights that cannot be transferred under the applicable law (such as moral rights), you grant the Maintainer a perpetual, worldwide, irrevocable, royalty-free license to use, copy, modify, publish, distribute and sublicense your Contributions, and to license them under any terms, including proprietary and commercial licenses. To the extent permitted by law, you agree not to assert such non-transferable rights against the Maintainer or anyone who received the Project from the Maintainer.
 
-## 4. Open source promise
+## 4. Patent license
 
-The Maintainer will keep making the Project, including your Contributions,
-available under the AGPL-3.0 or another license approved by the Open Source
-Initiative.
+You grant the Maintainer and everyone who receives the Project a perpetual, worldwide, irrevocable, royalty-free patent license to make, use, sell, offer for sale, import and otherwise transfer your Contributions, alone or combined with the Project, for any patent claims you can license that your Contribution infringes.
 
-## 5. Your statements
+## 5. The Maintainer's commitment
+
+The Maintainer will keep the Project, including your Contributions, available under the GNU Affero General Public License v3.0 or later, or another license approved by the Open Source Initiative, for as long as the Maintainer distributes it. Commercial licenses are offered in addition to that license, never instead of it.
+
+## 6. License back to you
+
+The Maintainer grants you a perpetual, worldwide, non-exclusive, royalty-free license to use your own Contributions for any purpose.
+
+## 7. Your confirmations
 
 You confirm that:
 
-1. you created the Contribution yourself and have the right to grant this
-   license. If your employer has rights to your work, it has allowed the
-   contribution or signed a corporate CLA;
-2. the Contribution does **not** contain code copied from projects whose
-   license does not allow the terms in section 2. In particular, it contains
-   no code from GPL-licensed projects such as Bonsai (BlenderBIM) or
-   IfcSverchok;
-3. you will tell the Maintainer if any of this stops being true.
+1. each Contribution is your original work, or you clearly name the source and license of any third-party material in it;
+2. you have the right to enter into this agreement; if your employer or anyone else has rights in your Contributions, they have allowed you to make them under this agreement;
+3. to your knowledge, your Contributions do not infringe the rights of others.
 
-## 6. No warranty
+You will tell the Maintainer if any of these confirmations stops being true.
 
-Your Contribution is provided "as is", without warranties of any kind.
+## 8. No obligation, no warranty
 
-## 7. How to sign
+The Maintainer does not have to use your Contributions. Unless required by law, Contributions are provided "as is", without warranties of any kind.
 
-Comment on your first pull request:
+## 9. Applicable law
 
-> I have read the CLA document and I hereby sign the CLA.
-
-or sign through the CLA Assistant bot once it is set up.
+This agreement is governed by Swiss law.

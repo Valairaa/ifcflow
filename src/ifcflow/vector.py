@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """3D vectors and points (metres, world coordinates).
 
 A :class:`Vector` is a tuple ``(x, y, z)``. Being a tuple matters: the

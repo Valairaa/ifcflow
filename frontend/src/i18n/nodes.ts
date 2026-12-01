@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Translated names and descriptions of the built-in nodes and their ports.
 // Only the DISPLAY changes: saved graphs always use the English ids, so a

@@ -117,8 +117,8 @@ library: publish its license text next to it (see THIRD_PARTY_NOTICES.md).
 
 ## Licensing note
 
-IfcFlow is AGPL-3.0. Anyone may host and embed it, as long as users can get
+IfcFlow is AGPL-3.0-or-later. Anyone may host and embed it, as long as users can get
 the source code of the exact version they use. The editor shows a "Source"
 link for that (AGPL section 13). If you host a **modified** version, that
 link must point to *your* modified source. A commercial license removes
-these obligations, see [COMMERCIAL.md](../COMMERCIAL.md).
+these obligations, see the [README](../README.md#license).

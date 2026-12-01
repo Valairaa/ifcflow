@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Embedding API: lets a host website (e.g. bimvibe) put IfcFlow into an
 // <iframe> and talk to it with window.postMessage. See docs/EMBEDDING.md.

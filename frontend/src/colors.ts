@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Colour names people type ("rot", "green", "#ff9500") -> a CSS colour.
 // Same list as src/ifcflow/colors.py, so the node, the legend and the 3D

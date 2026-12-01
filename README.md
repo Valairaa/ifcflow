@@ -163,19 +163,20 @@ More: [Architecture](docs/ARCHITECTURE.md) · [Roadmap](docs/ROADMAP.md) ·
 
 ## License
 
-IfcFlow is **open source** under the
-[GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only).
+Copyright (C) 2026 Lukas Stöckli
 
-- Students, researchers, hobbyists and companies may use, study, change and
-  share it for free, under the terms of the AGPL.
-- If you distribute IfcFlow or offer a modified version **as a network
-  service**, you must publish your source code under the AGPL as well.
-- If you want to use IfcFlow in a **closed-source product or service**, you
-  can get a **commercial license**. See [COMMERCIAL.md](COMMERCIAL.md).
+IfcFlow is dual-licensed:
 
-Contributors sign a [Contributor License Agreement](CLA.md), which makes this
-dual licensing possible. Third-party components and their licenses:
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **Open source**: [GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). You may use, change and share it. If you distribute IfcFlow, or a program that includes it, or let others use it over a network (e.g. as a web service), you must publish the complete source code of your version under the AGPL as well.
+- **Commercial license**: for integrating IfcFlow into a closed-source product or service without the AGPL obligations. Ask via [GitHub](https://github.com/Valairaa).
+
+Graphs (`.json` files) you create with IfcFlow and the IFC models you process with it are your own data; the AGPL does not apply to them.
+
+Third-party components and their licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+### Contributing
+
+Contributions are welcome. Before a pull request can be merged, you agree to the [Contributor Assignment Agreement](CLA.md): you assign the copyright of your contribution to the maintainer, who in turn keeps the project available under an open source license. This allows offering the commercial license without asking every contributor. Details in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 IfcFlow is an independent project. It is not affiliated with or endorsed by
 the IfcOpenShell project, buildingSMART, Robert McNeel & Associates

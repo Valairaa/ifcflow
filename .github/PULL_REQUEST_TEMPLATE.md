@@ -4,7 +4,7 @@
 
 ## Checklist
 
-- [ ] I have read and signed the [CLA](../CLA.md)
+- [ ] I agree to the [Contributor Assignment Agreement](../CLA.md) (the bot asks on the first pull request)
 - [ ] No code copied from GPL projects (e.g. Bonsai, IfcSverchok)
 - [ ] Tests added or updated (`uv run pytest`)
 - [ ] `ruff` and `npm run format:check` pass

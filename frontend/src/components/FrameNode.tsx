@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // A frame around a group of nodes, with a title and a colour (like the groups
 // in Grasshopper). It comes first, so it is drawn below the nodes; only its

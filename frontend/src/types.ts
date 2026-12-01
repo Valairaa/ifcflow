@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // TypeScript versions of the JSON the Python backend sends and receives.
 // Keep in sync with: src/ifcflow/core/node.py (spec), core/graph.py (graph

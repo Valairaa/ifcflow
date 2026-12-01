@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: AGPL-3.0-only
-// Copyright (c) 2026 Lukas Stoeckli
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (C) 2026 Lukas Stöckli
 //
 // Smoke test for the in-browser engine, run in Node.js (same Pyodide as the
 // browser): installs IfcOpenShell (WebAssembly) + the ifcflow wheel and runs

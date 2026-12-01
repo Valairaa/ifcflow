@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """List and data tree nodes (Grasshopper users will know these).
 
 A "data tree" in IfcFlow is simply a nested list, e.g. ``[[w1, w2], [w3]]``

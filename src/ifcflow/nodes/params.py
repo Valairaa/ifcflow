@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Parameter nodes: constant values the user types in, and a Panel to look at data.
 
 The ``widget`` hint tells the editor how to draw the input (slider, toggle, ...).

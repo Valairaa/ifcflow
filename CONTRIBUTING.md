@@ -2,18 +2,32 @@
 
 Thanks for helping! Everyone is welcome: developers, BIM users, translators.
 
+## Contributor Assignment Agreement
+
+IfcFlow is dual-licensed: AGPL-3.0-or-later for everyone, and a commercial license for closed-source use. For that to work, the maintainer needs to hold the rights to all code in the project. So before your first pull request can be merged, you agree to the [Contributor Assignment Agreement](CLA.md):
+
+- you assign the copyright of your contributions to the maintainer;
+- the maintainer commits to keeping IfcFlow available under an open source license;
+- you keep the right to use your own contributions for any purpose.
+
+On your first pull request, a bot asks you to agree. Reply with this comment:
+
+```
+I have read the CLA Document and I hereby sign the CLA
+```
+
+Your agreement is recorded once and covers all your later contributions. If you contribute as part of your job, make sure your employer allows it.
+
 ## Before your first pull request
 
-1. **Sign the [CLA](CLA.md).** Without it we can't merge your contribution.
-   It lets the project stay AGPL open source *and* offer commercial licenses,
-   which keeps development funded.
+1. **Agree to the [Contributor Assignment Agreement](CLA.md)** (see above).
 2. **Don't copy code from GPL projects**, for example Bonsai/BlenderBIM or
    IfcSverchok. Reading them for ideas is fine. Copying code is not.
    Calling IfcOpenShell as a library is fine (it is LGPL).
 3. Add the license header to every new source file:
    ```python
-   # SPDX-License-Identifier: AGPL-3.0-only
-   # Copyright (c) 2026 Lukas Stoeckli and IfcFlow contributors
+   # SPDX-License-Identifier: AGPL-3.0-or-later
+   # Copyright (C) 2026 Lukas Stöckli
    ```
 
 ## Development setup
@@ -47,7 +61,7 @@ my_nodes = "my_package.nodes:register"
 
 Note: a plugin that is loaded into IfcFlow forms one program with it. If you
 distribute the plugin, the AGPL normally applies to it as well. For
-closed-source plugins, see [COMMERCIAL.md](COMMERCIAL.md).
+closed-source plugins, ask about a commercial license (see [README](README.md#license)).
 
 ## Pull requests
 

@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Build and take apart IFC elements, like "Construct" / "Deconstruct" in Grasshopper.
 
 * **Deconstruct Element** explodes an element into its parts: class, name,

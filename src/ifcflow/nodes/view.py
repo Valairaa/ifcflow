@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Colours in the 3D view: colour elements or shapes, or colour by a property.
 
     Select "IfcWall" ─> Color by Property ("FireRating") -> walls coloured, with legend

@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Bridge for running IfcFlow inside the browser (Pyodide / WebAssembly).
 
 The editor's web worker (frontend/src/engine/pyodide.worker.ts) calls these

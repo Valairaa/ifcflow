@@ -44,8 +44,8 @@ Work top to bottom. Each item should become its own commit.
 - [ ] Clash check: ignore touching elements (penetration depth), clash groups by storey
 - [ ] "Stop" button: end a long or endless run by restarting the worker (SECURITY.md T6/T9)
 - [ ] Self-hosting bundle of Pyodide + wheels, strict CSP (SECURITY.md §3)
-- [ ] Legal check of LICENSE/CLA/COMMERCIAL by a lawyer; set the contact addresses
-- [ ] Set up CLA Assistant on GitHub; make the repository public
+- [ ] Legal check of LICENSE / Contributor Assignment Agreement by a lawyer
+- [x] CLA bot on GitHub (.github/workflows/cla.yml); repository public, editor on GitHub Pages
 
 ## After the MVP
 

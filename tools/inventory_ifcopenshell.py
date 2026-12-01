@@ -1,5 +1,5 @@
-# SPDX-License-Identifier: AGPL-3.0-only
-# Copyright (c) 2026 Lukas Stoeckli
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Lukas Stöckli
 """Write docs/IFCOPENSHELL_COVERAGE.md: a checklist of every IfcOpenShell function.
 
 Run it again after updating IfcOpenShell to see new or removed functions::
