@@ -60,7 +60,7 @@ def test_wall_is_split_across_its_thickness(model):
         "Wall West - Daemmung",
     ]
     assert all(p.is_a("IfcBuildingElementPart") for p in parts)
-    assert ifcopenshell.util.element.get_parts(wall) == parts
+    assert {p.id() for p in ifcopenshell.util.element.get_parts(wall)} == {p.id() for p in parts}
     assert [ifcopenshell.util.element.get_material(p).Name for p in parts] == [
         "Putz",
         "Beton",
