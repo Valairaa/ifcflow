@@ -66,6 +66,10 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
   "Sort into Storeys" (puts every element into the storey it stands in),
   "Change IFC Class" (e.g. proxies into walls, GlobalId and data kept) and
   "Classify by Table" (Query | Code | Name rows, e.g. eBKP-H, from Excel)
+- **Layer model**: "Split into Layers" turns every layered wall, slab or
+  roof into one part per material layer (IfcBuildingElementPart with its
+  material and shape, openings included), with a table of volumes per
+  material, e.g. for life cycle assessment or costs
 - **Base quantities in one step**: "Generate Base Quantities" writes the
   standard sets of the IFC standard (Qto_WallBaseQuantities,
   Qto_SpaceBaseQuantities, ...) with gross and net values, computed by

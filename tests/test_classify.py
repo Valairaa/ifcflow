@@ -84,14 +84,14 @@ def test_change_class_keeps_identity_and_checks_the_schema(small_model):
 
 
 def test_classify_by_table_reports_each_rule(small_model):
-    from ifcwizard.nodes.classify import ClassifyByTable
-
     import ifcopenshell.api.root
+
+    from ifcwizard.nodes.classify import ClassifyByTable
 
     model = ifcopenshell.open(str(small_model))
     ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")  # systems need one
     rules = [
-        {"Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE", "Code": "C 2.1", "Bezeichnung": "Aussenwand"},
+        {"Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE", "Code": "C 2.1", "Bezeichnung": "Aussenwand"},  # noqa: E501
         {"Abfrage": "IfcSlab", "Code": "C 4.1", "Bezeichnung": "Decke", "System": "Mein System"},
         {"Abfrage": "IfcWall,,", "Code": "X"},
         {"Abfrage": "IfcWall"},

@@ -708,6 +708,18 @@ const NODES: NodeTexts = {
         "Chaque ligne est une règle : Requête | Code | Nom (option : Système). Saisir ou coller depuis Excel.",
     },
   },
+  "ifc.split_layers": {
+    de: {
+      label: "In Schichten zerlegen",
+      description:
+        "Schichtenmodell: Jedes Bauteil mit Material-Schichtaufbau (Wände, Decken, Dächer) bekommt pro Schicht ein Teil mit Material und eigener Form, angehängt ans Bauteil. 'Form behalten' aus: Das Bauteil behält alle Daten, die Form zeigen die Teile (nichts doppelt). Leer = alle Bauteile mit Schichten.",
+    },
+    fr: {
+      label: "Décomposer en couches",
+      description:
+        "Modèle de couches : chaque élément à couches de matériaux (murs, dalles, toits) reçoit une partie par couche, avec son matériau et sa forme. Vide = tous les éléments à couches.",
+    },
+  },
   "ifc.storeys": {
     de: {
       label: "Geschosse",
@@ -831,6 +843,9 @@ const NODES: NodeTexts = {
 };
 
 const PORTS: Record<string, Partial<Record<Language, string>>> = {
+  parts: { de: "Teile", fr: "parties" },
+  skipped: { de: "übersprungen", fr: "ignorés" },
+  keep_shape: { de: "Form behalten", fr: "garder la forme" },
   scheme: { de: "Schema", fr: "schéma" },
   ground: { de: "Erdgeschoss-Höhe", fr: "hauteur rez" },
   long_names: { de: "Langnamen", fr: "noms longs" },

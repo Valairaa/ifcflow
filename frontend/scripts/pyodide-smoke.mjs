@@ -115,6 +115,22 @@ len(done) > 5 and abs(q["Length"] - 10000) < 1e-6 and abs(q["NetVolume"] - 9) < 
 `);
 if (!baseQto) throw new Error("Base quantities (ifc5d) failed in Pyodide");
 
+// Layer model: a wall split into its material layers
+const layered = py.runPython(`
+import ifcopenshell, ifcopenshell.api.material as m
+from ifcwizard.nodes.layers import SplitIntoLayers
+f = ifcopenshell.open("/workspace/sample_model.ifc")
+wall = next(e for e in f.by_type("IfcWall") if e.Name == "Wall West")
+ls = m.add_material_set(f, name="AW", set_type="IfcMaterialLayerSet")
+for name, t in (("Putz", 20), ("Beton", 280)):
+    layer = m.add_layer(f, layer_set=ls, material=m.add_material(f, name=name))
+    m.edit_layer(f, layer=layer, attributes={"LayerThickness": t})
+m.assign_material(f, products=[wall], type="IfcMaterialLayerSetUsage", material=ls)
+rows = SplitIntoLayers("s").run(f, [wall])["table"]
+[round(r["Volume"], 3) for r in rows] == [0.36, 5.04]
+`);
+if (!layered) throw new Error("Split into Layers failed in Pyodide");
+
 // Clash check with real geometry (must work single-threaded in WebAssembly)
 const clashes = py.runPython(`
 import numpy as np, ifcopenshell

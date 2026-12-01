@@ -198,6 +198,26 @@ def test_sample_model_workflow(workspace):
     assert matched["matched"][0]["Name"] == "Wall Inside"
     run("data.link_document", file=model, elements=inside, location="plans/EG.pdf", name="Plan")
 
+    # --- layer model ---------------------------------------------------------------
+    import ifcopenshell.api.material as material_api
+
+    layers = material_api.add_material_set(model, name="IW 15", set_type="IfcMaterialLayerSet")
+    scale = ifcopenshell.util.unit.calculate_unit_scale(model)
+    for name, thickness in (("Gips", 0.025), ("Holz", 0.1), ("Gips", 0.025)):
+        layer = material_api.add_layer(
+            model, layer_set=layers, material=material_api.add_material(model, name=name)
+        )
+        material_api.edit_layer(
+            model, layer=layer, attributes={"LayerThickness": thickness / scale}
+        )
+    material_api.assign_material(
+        model, products=[inside], type="IfcMaterialLayerSetUsage", material=layers
+    )
+    split = run("ifc.split_layers", file=model, elements=[inside])
+    assert [r["Volume"] for r in split["table"]] == pytest.approx(
+        [5.4 * 3 * 0.025, 5.4 * 3 * 0.1, 5.4 * 3 * 0.025]
+    )
+
     # --- storeys, sorting, classes, classification tables ------------------------
     named = run("ifc.name_storeys", file=model, scheme="EG, 1.OG, 1.UG")
     assert named["new_names"] == ["EG"] and named["storeys"][0].LongName == "Erdgeschoss"
