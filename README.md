@@ -11,6 +11,9 @@ IfcOpenShell into the browser as WebAssembly. Your models never leave your
 machine (the optional AI in the wizard sends only your sentence), and the website hosting IFC Wizard only serves static files. That
 makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md)).
 
+**▶ Open IFC Wizard: <https://valairaa.github.io/ifcwizard/>**. No installation
+and no account needed. It runs locally in your browser.
+
 > **Status:** pre-alpha, under active development. Not ready for production use.
 
 ## Features
@@ -130,6 +133,17 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 - UI in **German, English and French**
 
 ## Quick start
+
+### Use it in your browser (no installation)
+
+Open **<https://valairaa.github.io/ifcwizard/>** in a current browser (Chrome,
+Edge, Firefox or Safari) on your computer. The editor runs on your machine:
+the website only delivers the program, and your IFC and Excel files are
+opened locally and are never uploaded. The first visit downloads Python and
+IfcOpenShell (about 30 MB). After that they come from the browser cache.
+Your work is saved automatically in this browser.
+
+### Run it from the source code
 
 You need Node.js ≥ 20, Python ≥ 3.11 and [uv](https://docs.astral.sh/uv/).
 
