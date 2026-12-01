@@ -15,6 +15,14 @@ makes it easy to embed into other tools ([docs/EMBEDDING.md](docs/EMBEDDING.md))
 
 ## Features
 
+- **Wizard for planners**: "What do you want to do?" — describe the task in
+  your own words (German, English, French) or pick a card: base quantities,
+  storey names, sorting elements into storeys, proxies into proper IFC
+  classes, classification (e.g. eBKP-H), layer model, zone model, colouring.
+  A few plain questions later the wizard builds the nodes (framed and
+  titled) and runs them; every step stays visible and editable. Works
+  offline; try it with the bundled sample building. Recipes are plain JSON
+  ([recipes/recipes.json](recipes/recipes.json)), tested on the sample building
 - **Visual programming that looks calm and modern**: a tool library on the
   left, grouped by what you want to do (Model, Find, Build, Properties,
   Check, Geometry, Data & Excel, ...), drag a tool onto the canvas, connect

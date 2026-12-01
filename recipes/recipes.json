@@ -1,0 +1,1253 @@
+{
+  "format_version": 1,
+  "recipes": [
+    {
+      "id": "base-quantities",
+      "icon": "Calculator",
+      "color": "#ff2d55",
+      "title": {
+        "de": "Base Quantities erzeugen",
+        "en": "Generate base quantities",
+        "fr": "Générer les quantités de base"
+      },
+      "text": {
+        "de": "Längen, Flächen und Volumen nach IFC-Standard (Qto_…BaseQuantities) berechnen und ins Modell schreiben.",
+        "en": "Calculate lengths, areas and volumes as in the IFC standard (Qto_…BaseQuantities) and write them into the model.",
+        "fr": "Calculer longueurs, surfaces et volumes selon le standard IFC et les écrire dans le modèle."
+      },
+      "keywords": [
+        "base quantities",
+        "basequantities",
+        "mengen",
+        "menge",
+        "ausmass",
+        "qto",
+        "volumen",
+        "fläche",
+        "flächen",
+        "quantities",
+        "quantity",
+        "volume",
+        "area",
+        "quantités",
+        "métré",
+        "surface"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "query",
+          "kind": "text",
+          "default": "IfcElement, IfcSpace",
+          "label": {
+            "de": "Für welche Elemente?",
+            "en": "For which elements?",
+            "fr": "Pour quels éléments ?"
+          },
+          "help": {
+            "de": "IFC-Klassen mit Komma, z.B. IfcWall, IfcSlab",
+            "en": "IFC classes separated by commas, e.g. IfcWall, IfcSlab",
+            "fr": "Classes IFC séparées par des virgules"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "select",
+            "type": "ifc.select",
+            "position": {
+              "x": 300,
+              "y": 120
+            },
+            "values": {
+              "query": "{{query}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "base",
+            "type": "ifc.base_quantities",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {},
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 900,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_mengen.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 900,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "select",
+            "target_port": "file"
+          },
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "base",
+            "target_port": "file"
+          },
+          {
+            "source": "select",
+            "source_port": "elements",
+            "target": "base",
+            "target_port": "elements"
+          },
+          {
+            "source": "base",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "base",
+            "source_port": "quantities",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "storey-names",
+      "icon": "Tags",
+      "color": "#ff9500",
+      "title": {
+        "de": "Geschosse einheitlich benennen",
+        "en": "Name storeys consistently",
+        "fr": "Nommer les étages"
+      },
+      "text": {
+        "de": "Alle Geschosse nach Höhe benennen, z.B. 1.UG, EG, 1.OG – mit Langnamen wie «Erdgeschoss».",
+        "en": "Name all storeys by height, e.g. B1, ground floor, level 1 – with long names.",
+        "fr": "Nommer tous les étages selon la hauteur, avec noms longs."
+      },
+      "keywords": [
+        "geschoss",
+        "geschosse",
+        "stockwerk",
+        "etage",
+        "benennen",
+        "umbenennen",
+        "bezeichnung",
+        "eg",
+        "og",
+        "ug",
+        "storey",
+        "storeys",
+        "level",
+        "levels",
+        "rename",
+        "étage",
+        "étages",
+        "nommer",
+        "niveau"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "scheme",
+          "kind": "choice",
+          "default": "EG, 1.OG, 1.UG",
+          "options": [
+            "EG, 1.OG, 1.UG",
+            "EG, OG1, UG1",
+            "00, 01, -01",
+            "Level 0, Level 1, Level -1"
+          ],
+          "label": {
+            "de": "Welches Namensschema?",
+            "en": "Which naming scheme?",
+            "fr": "Quel schéma de noms ?"
+          }
+        },
+        {
+          "id": "ground",
+          "kind": "number",
+          "default": 0,
+          "unit": "m",
+          "label": {
+            "de": "Auf welcher Höhe liegt das Erdgeschoss?",
+            "en": "At which height is the ground floor?",
+            "fr": "À quelle hauteur est le rez ?"
+          }
+        },
+        {
+          "id": "long",
+          "kind": "boolean",
+          "default": true,
+          "label": {
+            "de": "Auch Langnamen setzen («Erdgeschoss», «1. Obergeschoss»)?",
+            "en": "Also set long names?",
+            "fr": "Aussi les noms longs ?"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "names",
+            "type": "ifc.name_storeys",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "scheme": "{{scheme}}",
+              "ground": "{{ground}}",
+              "long_names": "{{long}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_geschosse.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 600,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "names",
+            "target_port": "file"
+          },
+          {
+            "source": "names",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "names",
+            "source_port": "new_names",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sort-storeys",
+      "icon": "ArrowDownWideNarrow",
+      "color": "#ff9500",
+      "title": {
+        "de": "Bauteile ins richtige Geschoss",
+        "en": "Put elements into the right storey",
+        "fr": "Ranger les éléments par étage"
+      },
+      "text": {
+        "de": "Jedes Bauteil dem Geschoss zuordnen, in dem es steht – korrigiert falsch zugeordnete Elemente.",
+        "en": "Assign every element to the storey it stands in – fixes wrongly assigned elements.",
+        "fr": "Attribuer chaque élément à l'étage où il se trouve."
+      },
+      "keywords": [
+        "geschoss",
+        "zuordnen",
+        "zuordnung",
+        "einsortieren",
+        "falsch",
+        "struktur",
+        "umbauen",
+        "umstrukturieren",
+        "storey",
+        "assign",
+        "structure",
+        "restructure",
+        "sort",
+        "étage",
+        "structure",
+        "ranger"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "reference",
+          "kind": "choice",
+          "default": "auto",
+          "options": [
+            "auto",
+            "bottom",
+            "top",
+            "placement"
+          ],
+          "label": {
+            "de": "Was zählt als Höhe des Bauteils?",
+            "en": "What counts as the element's height?",
+            "fr": "Quelle hauteur compte ?"
+          }
+        },
+        {
+          "id": "tolerance",
+          "kind": "number",
+          "default": 0.1,
+          "unit": "m",
+          "label": {
+            "de": "Toleranz (z.B. für Decken, die etwas tiefer beginnen)",
+            "en": "Tolerance",
+            "fr": "Tolérance"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "sort",
+            "type": "ifc.sort_into_storeys",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "reference": "{{reference}}",
+              "tolerance": "{{tolerance}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_geschosse.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 600,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "sort",
+            "target_port": "file"
+          },
+          {
+            "source": "sort",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "sort",
+            "source_port": "count",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "proxies-to-class",
+      "icon": "Replace",
+      "color": "#ff9500",
+      "title": {
+        "de": "Proxys in richtige IFC-Klassen",
+        "en": "Turn proxies into proper IFC classes",
+        "fr": "Proxys en vraies classes IFC"
+      },
+      "text": {
+        "de": "Als «IfcBuildingElementProxy» exportierte Bauteile anhand ihres Namens zur richtigen Klasse machen, z.B. «Stütze» → IfcColumn.",
+        "en": "Turn elements exported as IfcBuildingElementProxy into the right class by their name, e.g. 'Column' → IfcColumn.",
+        "fr": "Changer les IfcBuildingElementProxy en la bonne classe selon leur nom."
+      },
+      "keywords": [
+        "proxy",
+        "proxys",
+        "proxies",
+        "klasse",
+        "klassen",
+        "ifc-klasse",
+        "entität",
+        "klassifizierung",
+        "umwandeln",
+        "class",
+        "classes",
+        "entity",
+        "convert",
+        "classe",
+        "convertir"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "name",
+          "kind": "text",
+          "default": "Stütze",
+          "label": {
+            "de": "Welche Proxys? Name enthält …",
+            "en": "Which proxies? Name contains …",
+            "fr": "Quels proxys ? Le nom contient …"
+          }
+        },
+        {
+          "id": "ifc_class",
+          "kind": "choice",
+          "default": "IfcColumn",
+          "options": [
+            "IfcColumn",
+            "IfcWall",
+            "IfcSlab",
+            "IfcBeam",
+            "IfcDoor",
+            "IfcWindow",
+            "IfcStair",
+            "IfcRailing",
+            "IfcRoof",
+            "IfcCovering",
+            "IfcFurniture"
+          ],
+          "label": {
+            "de": "Welche IFC-Klasse sollen sie werden?",
+            "en": "Which IFC class should they become?",
+            "fr": "Quelle classe IFC ?"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "select",
+            "type": "ifc.select",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "query": "IfcBuildingElementProxy"
+            },
+            "enabled": true
+          },
+          {
+            "id": "filter",
+            "type": "ifc.filter",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "condition": "Name enthält \"{{name}}\""
+            },
+            "enabled": true
+          },
+          {
+            "id": "change",
+            "type": "ifc.change_class",
+            "position": {
+              "x": 900,
+              "y": 0
+            },
+            "values": {
+              "ifc_class": "{{ifc_class}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 1200,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_klassen.ifc"
+            },
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "select",
+            "target_port": "file"
+          },
+          {
+            "source": "select",
+            "source_port": "elements",
+            "target": "filter",
+            "target_port": "elements"
+          },
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "change",
+            "target_port": "file"
+          },
+          {
+            "source": "filter",
+            "source_port": "kept",
+            "target": "change",
+            "target_port": "elements"
+          },
+          {
+            "source": "change",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          }
+        ]
+      }
+    },
+    {
+      "id": "classify-table",
+      "icon": "TableCellsMerge",
+      "color": "#ff9500",
+      "title": {
+        "de": "Klassifizieren (z.B. eBKP-H)",
+        "en": "Classify (e.g. eBKP-H)",
+        "fr": "Classer (p.ex. eCCC-Bât)"
+      },
+      "text": {
+        "de": "Klassifikationscodes nach Regeln vergeben: welche Elemente → welcher Code. Tabelle eintippen oder aus Excel einfügen.",
+        "en": "Add classification codes by rules: which elements → which code. Type the table or paste it from Excel.",
+        "fr": "Attribuer des codes de classification par règles."
+      },
+      "keywords": [
+        "klassifizieren",
+        "klassifikation",
+        "klassifizierung",
+        "ebkp",
+        "ebkp-h",
+        "bkp",
+        "code",
+        "codes",
+        "uniclass",
+        "omniclass",
+        "classify",
+        "classification",
+        "classer",
+        "classification",
+        "ecc"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "system",
+          "kind": "text",
+          "default": "eBKP-H",
+          "label": {
+            "de": "Welches Klassifikationssystem?",
+            "en": "Which classification system?",
+            "fr": "Quel système ?"
+          }
+        },
+        {
+          "id": "rules",
+          "kind": "table",
+          "label": {
+            "de": "Regeln: Abfrage → Code → Bezeichnung",
+            "en": "Rules: query → code → name",
+            "fr": "Règles : requête → code → nom"
+          },
+          "default": [
+            {
+              "Abfrage": "IfcWall, Pset_WallCommon.IsExternal=TRUE",
+              "Code": "E 2.1",
+              "Bezeichnung": "Aussenwand"
+            },
+            {
+              "Abfrage": "IfcWall, Pset_WallCommon.IsExternal!=TRUE",
+              "Code": "G 1.1",
+              "Bezeichnung": "Trennwand"
+            },
+            {
+              "Abfrage": "IfcSlab",
+              "Code": "C 4.1",
+              "Bezeichnung": "Decke"
+            },
+            {
+              "Abfrage": "IfcColumn",
+              "Code": "C 3.1",
+              "Bezeichnung": "Stütze"
+            }
+          ]
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "rules",
+            "type": "data.table",
+            "position": {
+              "x": 0,
+              "y": 180
+            },
+            "values": {
+              "rows": "{{rules}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "classify",
+            "type": "ifc.classify_table",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "system": "{{system}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_klassifiziert.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 600,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "classify",
+            "target_port": "file"
+          },
+          {
+            "source": "rules",
+            "source_port": "rows",
+            "target": "classify",
+            "target_port": "rules"
+          },
+          {
+            "source": "classify",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "classify",
+            "source_port": "report",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "layer-model",
+      "icon": "Layers2",
+      "color": "#ff9500",
+      "title": {
+        "de": "Schichtenmodell erzeugen",
+        "en": "Create a layer model",
+        "fr": "Créer un modèle de couches"
+      },
+      "text": {
+        "de": "Wände, Decken und Dächer in ihre Material-Schichten zerlegen – mit Volumen pro Material als Excel-Liste.",
+        "en": "Split walls, slabs and roofs into their material layers – with volumes per material as an Excel list.",
+        "fr": "Décomposer murs et dalles en couches de matériaux, avec volumes par matériau."
+      },
+      "keywords": [
+        "schicht",
+        "schichten",
+        "schichtenmodell",
+        "schichtaufbau",
+        "aufbau",
+        "material",
+        "materialien",
+        "zerlegen",
+        "ökobilanz",
+        "lca",
+        "layer",
+        "layers",
+        "split",
+        "couche",
+        "couches",
+        "matériau"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "keep",
+          "kind": "boolean",
+          "default": false,
+          "label": {
+            "de": "Ursprüngliche Bauteil-Form behalten (dann doppelt sichtbar)?",
+            "en": "Keep the original element shape (then shown twice)?",
+            "fr": "Garder la forme d'origine ?"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "split",
+            "type": "ifc.split_layers",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "keep_shape": "{{keep}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_schichten.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "excel",
+            "type": "data.write_table",
+            "position": {
+              "x": 600,
+              "y": 180
+            },
+            "values": {
+              "path": "{{stem}}_schichten.xlsx"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 900,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "split",
+            "target_port": "file"
+          },
+          {
+            "source": "split",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "split",
+            "source_port": "table",
+            "target": "excel",
+            "target_port": "rows"
+          },
+          {
+            "source": "split",
+            "source_port": "table",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zone-model",
+      "icon": "BoxSelect",
+      "color": "#ff9500",
+      "title": {
+        "de": "Zonenmodell aus Räumen",
+        "en": "Zone model from spaces",
+        "fr": "Modèle de zones depuis les espaces"
+      },
+      "text": {
+        "de": "Räume zu Zonen zusammenfassen (z.B. pro Wohnung oder Brandabschnitt), mit verschmolzenem Zonenvolumen, Fläche und Volumen.",
+        "en": "Group spaces into zones (e.g. per apartment or fire compartment) with a melted zone volume, area and volume.",
+        "fr": "Regrouper les espaces en zones, avec volume fusionné, surface et volume."
+      },
+      "keywords": [
+        "zone",
+        "zonen",
+        "zonenmodell",
+        "raum",
+        "räume",
+        "raummodell",
+        "wohnung",
+        "brandabschnitt",
+        "nutzungseinheit",
+        "energie",
+        "thermisch",
+        "spaces",
+        "space",
+        "rooms",
+        "apartment",
+        "zones",
+        "espace",
+        "espaces",
+        "logement"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "group_by",
+          "kind": "text",
+          "default": "Pset_SpaceCommon.Reference",
+          "label": {
+            "de": "Welche Eigenschaft sagt, zu welcher Zone ein Raum gehört?",
+            "en": "Which property says which zone a space belongs to?",
+            "fr": "Quelle propriété indique la zone ?"
+          },
+          "help": {
+            "de": "Attribut (z.B. LongName) oder Pset.Eigenschaft",
+            "en": "Attribute (e.g. LongName) or Pset.Property",
+            "fr": "Attribut ou Pset.Propriété"
+          }
+        },
+        {
+          "id": "purpose",
+          "kind": "choice",
+          "default": "OCCUPANCY",
+          "options": [
+            "OCCUPANCY",
+            "THERMAL",
+            "FIRESAFETY",
+            "VENTILATION",
+            "LIGHTING",
+            "SECURITY",
+            "CONSTRUCTION",
+            "TRANSPORT",
+            "USERDEFINED"
+          ],
+          "label": {
+            "de": "Wofür sind die Zonen?",
+            "en": "What are the zones for?",
+            "fr": "À quoi servent les zones ?"
+          }
+        },
+        {
+          "id": "melt",
+          "kind": "boolean",
+          "default": true,
+          "label": {
+            "de": "Räume zu einem Körper verschmelzen?",
+            "en": "Melt the spaces into one body?",
+            "fr": "Fusionner les espaces ?"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "zones",
+            "type": "ifc.zones_from_spaces",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "group_by": "{{group_by}}",
+              "purpose": "{{purpose}}",
+              "melt": "{{melt}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "save",
+            "type": "ifc.save",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "path": "{{stem}}_zonen.ifc"
+            },
+            "enabled": true
+          },
+          {
+            "id": "excel",
+            "type": "data.write_table",
+            "position": {
+              "x": 600,
+              "y": 180
+            },
+            "values": {
+              "path": "{{stem}}_zonen.xlsx"
+            },
+            "enabled": true
+          },
+          {
+            "id": "show",
+            "type": "params.panel",
+            "position": {
+              "x": 900,
+              "y": 180
+            },
+            "values": {},
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "zones",
+            "target_port": "file"
+          },
+          {
+            "source": "zones",
+            "source_port": "file",
+            "target": "save",
+            "target_port": "file"
+          },
+          {
+            "source": "zones",
+            "source_port": "table",
+            "target": "excel",
+            "target_port": "rows"
+          },
+          {
+            "source": "zones",
+            "source_port": "table",
+            "target": "show",
+            "target_port": "data"
+          }
+        ]
+      }
+    },
+    {
+      "id": "color-by",
+      "icon": "Palette",
+      "color": "#ff6b6b",
+      "title": {
+        "de": "Modell nach Eigenschaft einfärben",
+        "en": "Colour the model by a property",
+        "fr": "Colorer le modèle par propriété"
+      },
+      "text": {
+        "de": "Bauteile im 3D nach Klasse, Geschoss, Material oder einer Eigenschaft einfärben – mit Legende.",
+        "en": "Colour elements in 3D by class, storey, material or a property – with a legend.",
+        "fr": "Colorer les éléments en 3D selon une propriété, avec légende."
+      },
+      "keywords": [
+        "farbe",
+        "farben",
+        "einfärben",
+        "färben",
+        "färbung",
+        "legende",
+        "visualisieren",
+        "anzeigen",
+        "color",
+        "colour",
+        "legend",
+        "visualise",
+        "couleur",
+        "colorer",
+        "légende"
+      ],
+      "questions": [
+        {
+          "id": "model",
+          "kind": "model",
+          "label": {
+            "de": "Welches Modell?",
+            "en": "Which model?",
+            "fr": "Quel modèle ?"
+          }
+        },
+        {
+          "id": "query",
+          "kind": "text",
+          "default": "IfcElement",
+          "label": {
+            "de": "Welche Elemente?",
+            "en": "Which elements?",
+            "fr": "Quels éléments ?"
+          }
+        },
+        {
+          "id": "property",
+          "kind": "text",
+          "default": "Klasse",
+          "label": {
+            "de": "Wonach einfärben?",
+            "en": "Colour by what?",
+            "fr": "Colorer selon quoi ?"
+          },
+          "help": {
+            "de": "z.B. Klasse, Geschoss, Material oder Pset_WallCommon.FireRating",
+            "en": "e.g. Klasse, Geschoss, Material or Pset_WallCommon.FireRating",
+            "fr": "p.ex. Klasse, Geschoss, Material"
+          }
+        }
+      ],
+      "graph": {
+        "format_version": 1,
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "position": {
+              "x": 0,
+              "y": 0
+            },
+            "values": {
+              "path": "{{model}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "select",
+            "type": "ifc.select",
+            "position": {
+              "x": 300,
+              "y": 0
+            },
+            "values": {
+              "query": "{{query}}"
+            },
+            "enabled": true
+          },
+          {
+            "id": "color",
+            "type": "view.color_by",
+            "position": {
+              "x": 600,
+              "y": 0
+            },
+            "values": {
+              "property": "{{property}}"
+            },
+            "enabled": true
+          }
+        ],
+        "edges": [
+          {
+            "source": "load",
+            "source_port": "file",
+            "target": "select",
+            "target_port": "file"
+          },
+          {
+            "source": "select",
+            "source_port": "elements",
+            "target": "color",
+            "target_port": "elements"
+          }
+        ]
+      }
+    }
+  ]
+}

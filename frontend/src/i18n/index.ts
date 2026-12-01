@@ -70,6 +70,12 @@ const en = {
   loadingTools: "Loading tools…",
   tablePasted: "Table pasted from the clipboard, rows",
   welcomeTitle: "What do you want to build today?",
+  wizard: "Wizard",
+  wizardHint: "Describe what you want to do: the wizard builds the nodes",
+  wizardStartTitle: "Let the wizard do it",
+  wizardStartText:
+    "Base quantities, storey names, layer model, zone model, classification … answer a few questions, the nodes are built for you.",
+  wizardCreated: "Created by the wizard",
   step1:
     "Pick a tool in the library on the left, e.g. Model → Load IFC, and choose your .ifc file.",
   step2:
@@ -240,6 +246,12 @@ const de: Dictionary = {
   loadingTools: "Werkzeuge werden geladen…",
   tablePasted: "Tabelle aus der Zwischenablage eingefügt, Zeilen",
   welcomeTitle: "Was möchtest du heute bauen?",
+  wizard: "Assistent",
+  wizardHint: "Beschreibe, was du tun möchtest: der Assistent baut die Nodes",
+  wizardStartTitle: "Den Assistenten machen lassen",
+  wizardStartText:
+    "Base Quantities, Geschossnamen, Schichtenmodell, Zonenmodell, Klassifizierung … ein paar Fragen beantworten, die Nodes werden für dich gebaut.",
+  wizardCreated: "Vom Assistenten erstellt",
   step1:
     "Wähle links in der Bibliothek ein Werkzeug, z.B. Modell → IFC laden, und wähle deine .ifc-Datei.",
   step2:
@@ -412,6 +424,12 @@ const fr: Dictionary = {
   loadingTools: "Chargement des outils…",
   tablePasted: "Tableau collé depuis le presse-papiers, lignes",
   welcomeTitle: "Que voulez-vous construire aujourd'hui ?",
+  wizard: "Assistant",
+  wizardHint: "Décrivez ce que vous voulez faire : l'assistant crée les nœuds",
+  wizardStartTitle: "Laisser faire l'assistant",
+  wizardStartText:
+    "Quantités de base, noms d'étages, modèle de couches, modèle de zones, classification … répondez à quelques questions, les nœuds sont créés pour vous.",
+  wizardCreated: "Créé par l'assistant",
   step1:
     "Choisissez un outil dans la bibliothèque à gauche, p.ex. Modèle → Charger IFC, puis votre fichier .ifc.",
   step2:

@@ -382,19 +382,27 @@ class NameStoreys(Node):
         }
 
 
-_REFERENCES = ("bottom", "placement")
+_REFERENCES = ("auto", "bottom", "top", "placement")
 
 
 def _element_height(element: ifcopenshell.entity_instance, reference: str, scale: float) -> float:
-    """Height (metres) of an element: the bottom of its shape, or its placement point."""
-    if reference == "bottom" and getattr(element, "Representation", None):
+    """Height (metres) of an element by the chosen reference.
+
+    "auto": slabs by their top (a floor slab belongs to the storey you stand on),
+    everything else by its bottom. "bottom" / "top": lowest / highest point of
+    the shape. "placement": the insertion point. Without a shape: the placement.
+    """
+    if reference == "auto":
+        reference = "top" if element.is_a("IfcSlab") else "bottom"
+    if reference in ("bottom", "top") and getattr(element, "Representation", None):
         settings = ifcopenshell.geom.settings()
         settings.set("use-world-coords", True)
         try:
+            # Keep the shape in a variable: freeing it invalidates "geometry".
             shape = ifcopenshell.geom.create_shape(settings, element)
-            verts = shape.geometry.verts
-            if verts:
-                return float(min(verts[2::3]))  # geometry is in metres
+            heights = shape.geometry.verts[2::3]  # geometry is in metres
+            if heights:
+                return float(min(heights) if reference == "bottom" else max(heights))
         except RuntimeError:
             pass  # no usable shape: fall back to the placement
     if element.ObjectPlacement is not None:
@@ -434,8 +442,9 @@ class SortIntoStoreys(Node):
     category = "IFC / Structure"
     description = (
         "Puts every element into the storey it stands in, by height: the "
-        "highest storey whose elevation is at or below the element. 'bottom' "
-        "uses the lowest point of the shape, 'placement' its insertion point. "
+        "highest storey whose elevation is at or below the element. 'auto': slabs "
+        "by their top (a floor belongs to the storey above it), everything else by "
+        "the lowest point of its shape; or 'bottom', 'top', 'placement'. "
         "'tolerance' (m) lets e.g. a floor slab that starts a bit lower still "
         "count for the storey above. Empty 'elements' = all elements."
     )
@@ -445,7 +454,7 @@ class SortIntoStoreys(Node):
         Port(
             "elements", PortType.ELEMENT, "Empty: all elements", optional=True, access=Access.LIST
         ),
-        Port("reference", PortType.STRING, default="bottom", options=_REFERENCES),
+        Port("reference", PortType.STRING, default="auto", options=_REFERENCES),
         Port("tolerance", PortType.NUMBER, "metres", default=0.1),
     ]
     outputs = [
@@ -459,7 +468,7 @@ class SortIntoStoreys(Node):
         self,
         file: ifcopenshell.file,
         elements: Any = None,
-        reference: str = "bottom",
+        reference: str = "auto",
         tolerance: float = 0.1,
     ) -> dict[str, Any]:
         if reference not in _REFERENCES:

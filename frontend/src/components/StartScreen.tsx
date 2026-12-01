@@ -1,10 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Lukas Stöckli
 //
-// Shown on an empty canvas: a short welcome, three steps to get going, and
+// Shown on an empty canvas: a short welcome, the wizard (the easiest start),
+// three steps to get going, and
 // example graphs that open with one click (with a small sample model, so
 // nothing is needed to try IFC Wizard).
-import { Cable, FolderOpen, MousePointerClick, Plus, Sparkles } from "lucide-react";
+import {
+  Cable,
+  ChevronRight,
+  FolderOpen,
+  MousePointerClick,
+  Plus,
+  Sparkles,
+  Wand2,
+} from "lucide-react";
 import { EXAMPLES, type Example } from "../examples";
 import { IconTile } from "../icons";
 import type { TranslationKey } from "../i18n";
@@ -14,6 +23,7 @@ interface Props {
   onOpenExample: (example: Example) => void;
   onOpenGraph: () => void;
   onSearch: () => void;
+  onWizard: () => void;
 }
 
 const STEPS = [
@@ -22,12 +32,21 @@ const STEPS = [
   { icon: Sparkles, color: "#34c759", text: "step3" },
 ] as const;
 
-export default function StartScreen({ t, onOpenExample, onOpenGraph, onSearch }: Props) {
+export default function StartScreen({ t, onOpenExample, onOpenGraph, onSearch, onWizard }: Props) {
   return (
     <div className="start-screen">
       <p className="eyebrow">IFC Wizard</p>
       <h1>{t("welcomeTitle")}</h1>
       <p className="lead">{t("welcomeLead")}</p>
+
+      <button className="start-wizard" onClick={onWizard}>
+        <IconTile icon={Wand2} color="#5e5ce6" size={40} />
+        <span className="start-wizard-text">
+          <strong>{t("wizardStartTitle")}</strong>
+          {t("wizardStartText")}
+        </span>
+        <ChevronRight size={18} />
+      </button>
 
       <ol className="start-steps">
         {STEPS.map((step, index) => (

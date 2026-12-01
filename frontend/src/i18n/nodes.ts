@@ -676,7 +676,7 @@ const NODES: NodeTexts = {
     de: {
       label: "In Geschosse einsortieren",
       description:
-        "Ordnet jedes Bauteil dem Geschoss zu, in dem es steht: dem höchsten Geschoss, dessen Höhe auf oder unter dem Bauteil liegt. 'Unterkante' nimmt den tiefsten Punkt der Form, 'Einfügepunkt' die Platzierung. Leer = alle Bauteile.",
+        "Ordnet jedes Bauteil dem Geschoss zu, in dem es steht: dem höchsten Geschoss, dessen Höhe auf oder unter dem Bauteil liegt. 'automatisch': Decken nach Oberkante (eine Decke gehört zum Geschoss darüber), alles andere nach Unterkante; oder 'Unterkante', 'Oberkante', 'Einfügepunkt'. Leer = alle Bauteile.",
     },
     fr: {
       label: "Ranger dans les étages",
@@ -1002,7 +1002,9 @@ const PORTS: Record<string, Partial<Record<Language, string>>> = {
 
 /** Translated choices of dropdowns (the saved value stays English). */
 const OPTIONS: Record<string, Partial<Record<Language, string>>> = {
+  auto: { de: "automatisch", fr: "automatique" },
   bottom: { de: "Unterkante", fr: "bas" },
+  top: { de: "Oberkante", fr: "haut" },
   placement: { de: "Einfügepunkt", fr: "point d'insertion" },
   OCCUPANCY: { de: "Nutzung", fr: "occupation" },
   THERMAL: { de: "Thermisch (Energie)", fr: "thermique" },

@@ -16,6 +16,7 @@ from typing import Any
 import ifcopenshell
 import ifcopenshell.geom
 import ifcopenshell.util.shape
+import ifcopenshell.util.unit
 
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
@@ -94,6 +95,46 @@ def _qto_rules(file: ifcopenshell.file) -> dict[str, Any]:
     return ifc5d.qto.rules[name]
 
 
+def space_quantities(
+    file: ifcopenshell.file, space: ifcopenshell.entity_instance
+) -> dict[str, float] | None:
+    """Qto_SpaceBaseQuantities from the space's shape, in the model's units.
+
+    Gross and net are the same here (the shape of a space is its net room);
+    wall area = perimeter x height, which is exact for straight walls.
+    """
+    try:
+        # Keep the shape in a variable: freeing it invalidates "geometry".
+        shape = ifcopenshell.geom.create_shape(ifcopenshell.geom.settings(), space)
+    except RuntimeError:
+        return None
+    geometry = shape.geometry
+    if not geometry.verts:
+        return None
+    unit = ifcopenshell.util.unit.calculate_unit_scale
+    length = 1 / unit(file)
+    area = 1 / unit(file, "AREAUNIT")
+    volume = 1 / unit(file, "VOLUMEUNIT")
+    shape_util = ifcopenshell.util.shape
+    height = float(shape_util.get_z(geometry))
+    floor = float(shape_util.get_footprint_area(geometry))
+    perimeter = float(shape_util.get_footprint_perimeter(geometry))
+    cubic = float(shape_util.get_volume(geometry))
+    return {
+        "Height": height * length,
+        "GrossFloorArea": floor * area,
+        "NetFloorArea": floor * area,
+        "GrossCeilingArea": floor * area,
+        "NetCeilingArea": floor * area,
+        "GrossPerimeter": perimeter * length,
+        "NetPerimeter": perimeter * length,
+        "GrossWallArea": perimeter * height * area,
+        "NetWallArea": perimeter * height * area,
+        "GrossVolume": cubic * volume,
+        "NetVolume": cubic * volume,
+    }
+
+
 @register_node
 class GenerateBaseQuantities(Node):
     """Writes the standard Qto_...BaseQuantities sets, computed by IfcOpenShell (ifc5d)."""
@@ -134,6 +175,11 @@ class GenerateBaseQuantities(Node):
             targets = elements if isinstance(elements, list) else [elements]
             targets = [e for e in targets if getattr(e, "Representation", None)]
         results = ifc5d.qto.quantify(file, set(targets), _qto_rules(file))
+        for space in targets:
+            if space.is_a("IfcSpace") and not results.get(space):
+                values = space_quantities(file, space)  # ifc5d has no rules for spaces
+                if values:
+                    results[space] = {"Qto_SpaceBaseQuantities": values}
         ifc5d.qto.edit_qtos(file, results)
         done = [e for e in targets if results.get(e)]
         return {

@@ -39,9 +39,13 @@ import Inspector, { type InspectorPage } from "./components/Inspector";
 import Library, { DRAG_TYPE } from "./components/Library";
 import MoreMenu from "./components/MoreMenu";
 import StartScreen from "./components/StartScreen";
+import Wizard, { SAMPLE_BUILDING } from "./components/Wizard";
+import { buildRecipeGraph, type Answers, type Recipe } from "./recipes";
+import sampleBuildingUrl from "../../examples/sample_building.ifc?url";
 import { SAMPLE_MODEL, type Example } from "./examples";
 import {
   Code2,
+  Wand2,
   Download,
   FilePlus,
   Link2,
@@ -169,6 +173,7 @@ function Editor() {
   const [edges, setEdges] = useState<Edge[]>([]);
   const [results, setResults] = useState<Record<string, NodeResultJson>>({});
   const [autoRun, setAutoRun] = useState(true);
+  const [wizardOpen, setWizardOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   reportProgress = setMessage;
@@ -718,6 +723,64 @@ function Editor() {
     }
     loadGraph(example.graph, { trusted: true });
     window.setTimeout(() => void fitView({ duration: 300 }), 50);
+  };
+
+  /**
+   * Wizard: build the recipe's nodes. On an empty canvas they become the graph,
+   * otherwise they are added below the existing nodes (new ids, own frame).
+   */
+  const createFromRecipe = async (recipe: Recipe, answers: Answers) => {
+    setWizardOpen(false);
+    let model = String(answers.model ?? "");
+    if (model === SAMPLE_BUILDING) {
+      model = "sample_building.ifc";
+      const bytes = new Uint8Array(await (await fetch(sampleBuildingUrl)).arrayBuffer());
+      await engine.writeFile(model, bytes);
+      await refreshFiles();
+    }
+    const graph = buildRecipeGraph(recipe, { ...answers, model }, lang);
+    const existing = current.current;
+    if (existing.nodes.length === 0) {
+      loadGraph(graph, { trusted: true });
+    } else {
+      const bottom = Math.max(
+        ...existing.nodes.map((n) => n.position.y),
+        ...existing.frames.map((f) => f.y + f.height),
+      );
+      const top = Math.min(
+        ...(graph.frames ?? []).map((f) => f.y),
+        ...graph.nodes.map((n) => n.position.y),
+      );
+      const dy = bottom + 160 - top;
+      const suffix = Math.random().toString(36).slice(2, 7);
+      const id = (old: string) => `${old}-${suffix}`;
+      const before = toGraphJson(existing.nodes, existing.edges, existing.frames);
+      loadGraph(
+        {
+          ...before,
+          nodes: [
+            ...before.nodes,
+            ...graph.nodes.map((n) => ({
+              ...n,
+              id: id(n.id),
+              position: { x: n.position.x, y: n.position.y + dy },
+            })),
+          ],
+          edges: [
+            ...before.edges,
+            ...graph.edges.map((e) => ({ ...e, source: id(e.source), target: id(e.target) })),
+          ],
+          frames: [
+            ...(before.frames ?? []),
+            ...(graph.frames ?? []).map((f) => ({ ...f, id: id(f.id), y: f.y + dy })),
+          ],
+        },
+        { trusted: !existing.nodes.some((n) => n.data.quarantined) },
+      );
+    }
+    setMessage(`${t("wizardCreated")}: ${recipe.title[lang]}`);
+    window.setTimeout(() => void fitView({ duration: 300 }), 50);
+    if (!autoRun) window.setTimeout(() => void runNow(), 100);
   };
 
   const newGraph = () => {
@@ -1311,6 +1374,16 @@ function Editor() {
           onOpenExample={(example) => void openExample(example)}
           onOpenGraph={() => fileInput.current?.click()}
           onSearch={openSpotlight}
+          onWizard={() => setWizardOpen(true)}
+        />
+      )}
+      {wizardOpen && (
+        <Wizard
+          lang={lang}
+          files={files}
+          onUpload={(list) => uploadFiles(list)}
+          onCreate={(recipe, answers) => void createFromRecipe(recipe, answers)}
+          onClose={() => setWizardOpen(false)}
         />
       )}
       {nodes.length > 0 && (
@@ -1423,6 +1496,13 @@ function Editor() {
                 {running && <LoaderCircle className="spin" size={14} />}
                 {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
               </span>
+              <button
+                className="button wizard-button"
+                title={t("wizardHint")}
+                onClick={() => setWizardOpen(true)}
+              >
+                <Wand2 size={15} /> {t("wizard")}
+              </button>
               <button
                 className="icon-button"
                 title={`${t("searchTools")} (⌘K)`}
