@@ -29,6 +29,6 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           path-to-signatures: signatures/version1/cla.json
-          path-to-document: https://github.com/Valairaa/ifcflow/blob/main/CLA.md
+          path-to-document: https://github.com/Valairaa/ifcwizard/blob/main/CLA.md
           branch: cla-signatures
           allowlist: Valairaa,dependabot[bot]

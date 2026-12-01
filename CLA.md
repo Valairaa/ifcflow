@@ -2,7 +2,7 @@
 
 Version 1.0
 
-This agreement is between you (the **Contributor**) and **Lukas Stöckli** (the **Maintainer**), who maintains IFC Wizard at <https://github.com/Valairaa/ifcflow> (the **Project**). It applies to every Contribution you submit to the Project, now or in the future. You accept it by commenting on your pull request as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+This agreement is between you (the **Contributor**) and **Lukas Stöckli** (the **Maintainer**), who maintains IFC Wizard at <https://github.com/Valairaa/ifcwizard> (the **Project**). It applies to every Contribution you submit to the Project, now or in the future. You accept it by commenting on your pull request as described in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Why this agreement exists
 
