@@ -6,14 +6,13 @@
 // opens the same file for the nodes (13 s for 130 MB). The 3D view can show
 // the model after about 3 s, and when Python's scene arrives it only names
 // the file, whose triangles are ready (see ifclite.ts, web.scene in Python).
-import { loadLite, meshFor, prepare, type LiteModel, type Prepared } from "./ifclite";
+import { meshFor, prepare, type LiteModel, type Prepared } from "./ifclite";
 import type { SceneElement } from "../types";
 
 export type LiteRequest =
   | { id: number; type: "prepare"; name: string; data: Uint8Array }
   | { id: number; type: "mesh"; name: string; origin: number[]; table?: SceneElement[] }
-  | { id: number; type: "meshBytes"; data: Uint8Array; origin: number[]; table: SceneElement[] }
-  | { id: number; type: "warmUp" };
+  | { id: number; type: "meshBytes"; data: Uint8Array; origin: number[]; table: SceneElement[] };
 
 export type LiteResponse =
   | { id: number; ok: true; result: unknown }
@@ -28,15 +27,12 @@ const progress = (done: number, total: number) =>
 
 async function handle(request: LiteRequest): Promise<unknown> {
   switch (request.type) {
-    case "warmUp":
-      await loadLite();
-      return null;
     case "prepare": {
       prepared.delete(request.name); // a new upload with the same name replaces it
       const job = prepare(request.data, progress);
       prepared.set(request.name, job);
       while (prepared.size > MAX_FILES) prepared.delete(prepared.keys().next().value!);
-      job.catch(() => prepared.delete(request.name));
+      job.catch(() => prepared.get(request.name) === job && prepared.delete(request.name));
       const model = await job;
       return { origin: model.origin, triangles: model.owners.length };
     }

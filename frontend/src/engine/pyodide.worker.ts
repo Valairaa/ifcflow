@@ -31,7 +31,14 @@ export type WorkerRequest =
   | { id: number; type: "readFile"; name: string }
   | { id: number; type: "deleteFile"; name: string }
   | { id: number; type: "listFiles" }
-  | { id: number; type: "scene"; known: string[]; sources: boolean }
+  | {
+      id: number;
+      type: "scene";
+      known: string[];
+      sources: boolean;
+      /** Origins the 3D view already uses for uploaded files (keeps the model in place). */
+      fileOrigins: Record<string, number[]>;
+    }
   | { id: number; type: "elementInfo"; model: string; elementId: number };
 
 /** Messages from the worker back to the editor. */
@@ -126,7 +133,7 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       requirePyodide().FS.unlink(workspacePath(request.name));
       return null;
     case "scene":
-      return scene(request.known, request.sources);
+      return scene(request.known, request.sources, request.fileOrigins);
     case "elementInfo": {
       const info = py().pyimport("ifcwizard.web").element_info(request.model, request.elementId);
       return JSON.parse(info as string);
@@ -146,14 +153,20 @@ async function handle(request: WorkerRequest): Promise<unknown> {
  * (engine/index.ts). Otherwise IfcOpenShell computes the triangles (exact, slow).
  * Bytes arrive as Uint8Array; the buffers are transferred to the editor, not copied.
  */
-function scene(known: string[], sources: boolean): SceneData {
+function scene(
+  known: string[],
+  sources: boolean,
+  fileOrigins: Record<string, number[]>,
+): SceneData {
   // big models take a while: report the elements done now and then
   const report = (done: number, total: number) =>
     postMessage({ type: "sceneProgress", done, total } satisfies WorkerResponse);
   const py = requirePyodide();
   const knownPy = py.toPy(known);
-  const proxy = py.pyimport("ifcwizard.web").scene(knownPy, report, sources);
+  const originsPy = py.toPy(fileOrigins);
+  const proxy = py.pyimport("ifcwizard.web").scene(knownPy, report, sources, originsPy);
   knownPy.destroy();
+  originsPy.destroy();
   const data = proxy.toJs({ dict_converter: Object.fromEntries }) as SceneData;
   proxy.destroy();
   return data;

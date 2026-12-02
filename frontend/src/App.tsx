@@ -369,21 +369,22 @@ function Editor() {
   const [earlyProgress, setEarlyProgress] = useState<[number, number] | null>(null);
   const sceneNow = useRef(scene);
   sceneNow.current = scene;
+  const exactNow = useRef(exact3d);
+  exactNow.current = exact3d;
   useEffect(() => {
     if (!engine.earlyScene) return;
     const usedInGraph = (name: string) =>
       current.current.nodes.some((n) => Object.values(n.data.values).includes(name));
     engine.onModelProgress = (_name, done, total) =>
       setEarlyProgress(done < total ? [done, total] : null);
-    engine.onModelReady = (name) => {
+    // Python's scene (complete: GlobalIds, highlighting) always wins over the early one
+    const pythonShown = () =>
+      (sceneNow.current?.models ?? []).some((m) => !m.key.startsWith("early:"));
+    engine.onModelReady = (name, ok) => {
       setEarlyProgress(null);
-      const shown = sceneNow.current?.models ?? [];
-      if (shown.some((m) => !m.key.startsWith("early:"))) return; // Python's scene is there
-      if (localStorage.getItem("ifcwizard.view3d") === "exact" || !usedInGraph(name)) return;
+      if (!ok || exactNow.current || pythonShown() || !usedInGraph(name)) return;
       void engine.earlyScene?.(name).then((early) => {
-        const now = sceneNow.current?.models ?? [];
-        if (early && !now.some((m) => !m.key.startsWith("early:")))
-          setScene({ ...early, stage: null });
+        if (early && !pythonShown()) setScene({ ...early, stage: null });
       });
     };
     return () => {

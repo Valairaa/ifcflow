@@ -14,8 +14,8 @@ import type {
   NodeResultJson,
   NodeSpec,
   SceneData,
+  SceneElement,
   SceneModel,
-  ScenePreview,
 } from "../types";
 import type { LiteModel } from "./ifclite";
 import type { LiteRequest, LiteResponse } from "./ifclite.worker";
@@ -47,8 +47,8 @@ export interface EngineClient {
    * Python has opened it (null: not available). Without GlobalIds and names yet.
    */
   earlyScene?(fileName: string): Promise<SceneData | null>;
-  /** Called when the triangles of an uploaded IFC file are ready, and while they are computed. */
-  onModelReady?: (fileName: string) => void;
+  /** Called while the triangles of an uploaded IFC file are computed, and when done (ok or not). */
+  onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
@@ -138,7 +138,8 @@ export class BrowserEngine implements EngineClient {
   >();
   private preparing: string | null = null; // file whose triangles are being computed
   private prepared = new Map<string, Promise<{ origin: number[] } | null>>();
-  onModelReady?: (fileName: string) => void;
+  private origins = new Map<string, number[]>(); // per prepared file: the origin it is shown with
+  onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
 
   constructor(
@@ -201,7 +202,11 @@ export class BrowserEngine implements EngineClient {
       }
     })();
     this.prepared.set(name, job);
-    void job.then((ready) => ready && this.onModelReady?.(name));
+    this.origins.delete(name);
+    void job.then((ready) => {
+      if (ready) this.origins.set(name, ready.origin);
+      this.onModelReady?.(name, Boolean(ready));
+    });
     return job;
   }
 
@@ -270,8 +275,9 @@ export class BrowserEngine implements EngineClient {
     await this.ready;
     this.sceneProgress = onProgress; // requests run one after another in the worker
     try {
+      const fileOrigins = Object.fromEntries(this.origins);
       const ask = (sources: boolean) =>
-        this.call({ type: "scene", known, sources }) as Promise<SceneData>;
+        this.call({ type: "scene", known, sources, fileOrigins }) as Promise<SceneData>;
       if (exact) return await ask(false);
       const data = await ask(true);
       try {
@@ -288,30 +294,28 @@ export class BrowserEngine implements EngineClient {
     }
   }
 
+  /** Triangles of a workspace file; computed again if the IFClite worker doesn't have them. */
+  private async fileMesh(name: string, origin: number[], table: SceneElement[]) {
+    const mesh = () =>
+      this.callLite({ type: "mesh", name, origin, table }) as Promise<LiteModel | null>;
+    const ready = (await this.prepared.get(name)) && (await mesh());
+    if (ready) return ready;
+    await this.prepare(name, await this.readFile(name)); // e.g. uploaded long ago, dropped
+    const again = await mesh();
+    if (!again) throw new Error(`IFClite could not read ${name}`);
+    return again;
+  }
+
   /** Python's models (file name or IFC text + element table) -> triangles from IFClite. */
   private async withTriangles(data: SceneData): Promise<SceneData> {
     type Source = SceneModel & { source_file?: string; source?: Uint8Array };
-    const models = data.models as Source[];
-    // The origin of the IFClite model shown early wins, so the model doesn't jump.
-    let origin = data.origin ?? [0, 0, 0];
-    for (const model of models) {
-      const ready = model.source_file ? await this.prepared.get(model.source_file) : null;
-      if (ready) {
-        const delta = origin.map((v, i) => v - ready.origin[i]);
-        if (delta.some((d) => d !== 0)) data.previews = data.previews.map((p) => shifted(p, delta));
-        origin = ready.origin;
-        break;
-      }
-    }
-    for (const model of models) {
+    const origin = data.origin ?? [0, 0, 0]; // Python chose it (see fileOrigins)
+    for (const model of data.models as Source[]) {
       if (model.unchanged) continue;
       const table = model.elements ?? [];
       let mesh: LiteModel | null = null;
       if (model.source_file) {
-        const name = model.source_file;
-        if (!(await this.prepared.get(name))) await this.prepare(name, await this.readFile(name));
-        mesh = (await this.callLite({ type: "mesh", name, origin, table })) as LiteModel | null;
-        if (!mesh) throw new Error(`No triangles for ${name}`);
+        mesh = await this.fileMesh(model.source_file, origin, table);
       } else if (model.source) {
         const bytes = model.source;
         mesh = (await this.callLite({ type: "meshBytes", data: bytes, origin, table }, [
@@ -322,20 +326,13 @@ export class BrowserEngine implements EngineClient {
       delete model.source;
       delete model.source_file;
     }
-    return { ...data, origin };
+    return data;
   }
 
   async elementInfo(model: string, elementId: number) {
     await this.ready;
     return (await this.call({ type: "elementInfo", model, elementId })) as ElementInfo;
   }
-}
-
-/** A preview shape moved by `delta` metres (its float32 numbers are small: stays exact). */
-function shifted(preview: ScenePreview, delta: number[]): ScenePreview {
-  const values = new Float32Array(preview.positions.slice().buffer);
-  for (let i = 0; i < values.length; i++) values[i] += delta[i % 3];
-  return { ...preview, positions: new Uint8Array(values.buffer) };
 }
 
 // --- HTTP engine (local Python server, for development) ------------------------------------

@@ -20,7 +20,7 @@ import type { SceneElement } from "../types";
 let lite: Promise<IfcApiType> | null = null;
 
 /** Load IFClite once (a separate chunk). */
-export function loadLite(): Promise<IfcApiType> {
+function loadLite(): Promise<IfcApiType> {
   lite ??= (async () => {
     const module = await import("@ifc-lite/wasm/core");
     await module.default(); // fetches and compiles the .wasm next to the module

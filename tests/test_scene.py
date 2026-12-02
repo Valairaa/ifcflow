@@ -219,3 +219,15 @@ def test_models_in_national_coordinates_keep_millimetres(workspace):
     reference = tessellate(ifcopenshell.open(str(workspace / "lv95.ifc")), origin=(x0, y0, z0))
     assert positions.min(axis=0) == pytest.approx(reference.positions.min(axis=0), abs=1e-3)
     assert web.scene(sources=True)["origin"] == scene["origin"]
+
+
+def test_the_origin_the_browser_already_shows_is_kept(workspace):
+    """The model shown before Python opened it must not jump when Python's scene arrives."""
+    web.run(graph([{"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}}], []))
+    plain = web.scene(sources=True)
+    kept = web.scene(sources=True, file_origins={"sample.ifc": [100, 200, 0]})
+    assert plain["origin"] == [0.0, 0.0, 0.0] and kept["origin"] == [100.0, 200.0, 0.0]
+    assert kept["models"][0]["version"] != plain["models"][0]["version"]  # rebuilt, not reused
+    exact = web.scene(file_origins={"sample.ifc": [100, 200, 0]})
+    positions = np.frombuffer(exact["models"][0]["positions"], dtype=np.float32).reshape(-1, 3)
+    assert positions[:, 0].max() < -80  # the sample building (x 0 .. 10 m) minus 100 m

@@ -165,6 +165,7 @@ def scene(
     known: list[str] | None = None,
     progress: Progress | None = None,
     sources: bool = False,
+    file_origins: dict[str, list[float]] | None = None,
 ) -> dict[str, Any]:
     """The 3D scene of the last run: models and the shapes of geometry outputs.
 
@@ -179,13 +180,15 @@ def scene(
     without their (big) data. ``progress(done, total)`` reports the elements
     while IfcOpenShell computes a model. All coordinates are minus ``origin``
     (see scene.model_origin), so models in national coordinates stay exact.
+    ``file_origins``: the origins the browser already used for files it shows
+    (before Python opened them); the first model keeps its file's origin, so
+    the view doesn't jump.
     """
     known_set = set(known or [])
     stage = _snapshot["node"]
     frozen: list[_Frozen] = _snapshot["models"] if stage is not None else []
     live = [] if stage is not None else final_models(_outputs, _model_inputs)
-    origins = [m.origin for m in frozen] + [model_origin(f) for f in live[:1]]
-    origin: Origin = origins[0] if origins else (0.0, 0.0, 0.0)
+    origin = _scene_origin(frozen, live, file_origins or {})
     prefix = f"stage-{stage}" if stage is not None else "final"
     way = "lite" if sources else "exact"  # the same model looks a bit different in each
 
@@ -225,6 +228,23 @@ def scene(
         for mesh in _outputs.get(node_id, NodeOutputs()).meshes
     ]
     return {"models": models, "previews": previews, "stage": stage, "origin": list(origin)}
+
+
+def _scene_origin(
+    frozen: list[_Frozen], live: list[ifcopenshell.file], file_origins: dict[str, list[float]]
+) -> Origin:
+    """One origin for the whole scene: that of its first model."""
+    if frozen:
+        name, fallback = frozen[0].file_name, frozen[0].origin
+    elif live:
+        path = source_file(live[0])
+        name, fallback = (path.name if path else None), None
+    else:
+        return (0.0, 0.0, 0.0)
+    if name in file_origins:
+        x, y, z = file_origins[name]
+        return (float(x), float(y), float(z))
+    return fallback if fallback is not None else model_origin(live[0])
 
 
 def element_info(model: str, element_id: int) -> str:
