@@ -104,3 +104,22 @@ def test_classify_by_table_reports_each_rule(small_model):
     assert systems == {"eBKP-H", "Mein System"}
     codes = {r.Identification: r.Name for r in model.by_type("IfcClassificationReference")}
     assert codes == {"C 2.1": "Aussenwand", "C 4.1": "Decke"}
+
+
+def test_change_class_of_elements_sharing_a_type():
+    """IfcOpenShell also changes the type and its other elements: no stale objects (crashed)."""
+    import ifcopenshell.api.root
+    import ifcopenshell.api.type
+
+    from ifcwizard.nodes.classify import ChangeClass
+
+    model = ifcopenshell.file(schema="IFC4")
+    proxies = [
+        ifcopenshell.api.root.create_entity(model, ifc_class="IfcBuildingElementProxy", name=n)
+        for n in ("P1", "P2", "P3")
+    ]
+    kind = ifcopenshell.api.root.create_entity(model, ifc_class="IfcBuildingElementProxyType")
+    ifcopenshell.api.type.assign_type(model, related_objects=proxies, relating_type=kind)
+    result = ChangeClass("c").run(model, proxies, "IfcWall")["elements"]
+    assert [(e.is_a(), e.Name) for e in result] == [("IfcWall", n) for n in ("P1", "P2", "P3")]
+    assert ifcopenshell.util.element.get_type(result[2]).is_a("IfcWallType")

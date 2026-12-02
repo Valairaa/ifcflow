@@ -320,8 +320,16 @@ class ChangeClass(Node):
         items = [e for e in _as_list(elements) if e is not None]
         classes = _per_element(ifc_class, len(items))
         types = _per_element(predefined_type, len(items))
+        # Changing an element with a type also changes the type and its other elements
+        # (IfcOpenShell keeps them matching): their old objects are gone then, so each
+        # element is looked up again by its GlobalId, which stays.
+        global_ids = [getattr(e, "GlobalId", None) for e in items]
         result = []
-        for element, cls, predefined in zip(items, classes, types, strict=True):
+        for global_id, element, cls, predefined in zip(
+            global_ids, items, classes, types, strict=True
+        ):
+            if global_id:
+                element = file.by_guid(global_id)
             if cls in (None, ""):
                 result.append(element)
                 continue

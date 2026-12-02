@@ -7,7 +7,9 @@ from __future__ import annotations
 from pathlib import Path
 
 import ifcopenshell
+import ifcopenshell.api.geometry
 import ifcopenshell.api.material
+import ifcopenshell.guid
 import ifcopenshell.util.element
 import ifcopenshell.util.representation
 import pytest
@@ -104,3 +106,99 @@ def test_all_layered_elements_by_default_others_untouched(model):
     assert result["skipped"] == []
     explicit = SplitIntoLayers("s").run(model, [by_name(model, "Wall East")])
     assert explicit["skipped"] == [by_name(model, "Wall East")] and explicit["parts"] == []
+
+
+# --- Layers as constituents with a shape each (IFC4 reference view, e.g. ArchiCAD/Solibri) ---
+
+
+def box_mesh(x0, y0, z0, x1, y1, z1):
+    """Corners and outward quads of a box (metres, as add_mesh_representation wants)."""
+    corners = [
+        (x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)
+    ]  # index = x + 2 * y + 4 * z
+    quads = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]]
+    return corners, quads
+
+
+def reference_view_wall(model, wall):
+    """Give the wall two layers the reference-view way: plaster 100 mm + concrete 200 mm."""
+    body = ifcopenshell.util.representation.get_representation(wall, "Model", "Body", "MODEL_VIEW")
+    context = body.ContextOfItems
+    plaster, concrete = box_mesh(0, 0, 0, 6, 0.1, 3), box_mesh(0, 0.1, 0, 6, 0.3, 3)  # metres
+    mesh = ifcopenshell.api.geometry.add_mesh_representation(
+        model, context=context, vertices=[plaster[0], concrete[0]], faces=[plaster[1], concrete[1]]
+    )
+    for item in mesh.Items:
+        item.Closed = True
+    ifcopenshell.api.geometry.unassign_representation(model, product=wall, representation=body)
+    ifcopenshell.api.geometry.assign_representation(model, product=wall, representation=mesh)
+    api = ifcopenshell.api.material
+    constituents = api.add_material_set(model, name="Wand 30", set_type="IfcMaterialConstituentSet")
+    for name, item in zip(("Putz", "Beton"), mesh.Items, strict=True):
+        constituent = api.add_constituent(
+            model, constituent_set=constituents, material=api.add_material(model, name)
+        )
+        constituent.Name = name
+        aspect_body = model.createIfcShapeRepresentation(context, "Body", "Tessellation", [item])
+        model.createIfcShapeAspect([aspect_body], name, None, "UNKNOWN", wall.Representation)
+    api.assign_material(
+        model, products=[wall], type="IfcMaterialConstituentSet", material=constituents
+    )
+    widths = [
+        model.createIfcPhysicalComplexQuantity(
+            name,
+            None,
+            [model.createIfcQuantityLength("Width", None, None, width)],
+            "layer",
+            None,
+            None,
+        )
+        for name, width in (("Putz", 100.0), ("Beton", 200.0))
+    ]
+    quantities = model.createIfcElementQuantity(
+        ifcopenshell.guid.new(), None, "Qto_WallBaseQuantities", None, None, widths
+    )
+    model.createIfcRelDefinesByProperties(
+        ifcopenshell.guid.new(), None, None, None, [wall], quantities
+    )
+
+
+def test_constituent_layers_with_their_own_shapes(model):
+    wall = by_name(model, "Wall West")
+    reference_view_wall(model, wall)
+    result = SplitIntoLayers("s").run(model)  # empty elements: all layered ones
+    assert [r["Material"] for r in result["table"]] == ["Putz", "Beton"]
+    assert [r["Thickness"] for r in result["table"]] == pytest.approx([0.1, 0.2])
+    assert [r["Volume"] for r in result["table"]] == pytest.approx([1.8, 3.6])
+    parts = result["parts"]
+    assert [ifcopenshell.util.element.get_material(p).Name for p in parts] == ["Putz", "Beton"]
+    assert ifcopenshell.util.element.get_aggregate(parts[0]) == wall
+    # the parts sit where the wall is (placed relative to it), with the layers' shapes
+    assert element_mesh(parts[1]).volume == pytest.approx(3.6, rel=1e-6)
+    assert element_mesh(parts[0]).minimum == pytest.approx(element_mesh(parts[1]).minimum, abs=0.31)
+    # the wall shows through its parts; the parts use the aspects' shapes
+    assert wall.Representation is None  # the body was its only shape
+    aspects = {a.Name: a.ShapeRepresentations[0] for a in model.by_type("IfcShapeAspect")}
+    assert [p.Representation.Representations[0] for p in parts] == [
+        aspects["Putz"],
+        aspects["Beton"],
+    ]
+    reopened = ifcopenshell.file.from_string(model.to_string())
+    assert len(reopened.by_type("IfcBuildingElementPart")) == 2
+    problems = validation_errors(reopened)
+    assert not problems, problems
+
+
+def validation_errors(model):
+    """Schema errors of a model (IfcOpenShell's validator), as text."""
+
+    import ifcopenshell.validate
+
+    logger = ifcopenshell.validate.json_logger()
+    ifcopenshell.validate.validate(model, logger)
+    return [s["message"] for s in logger.statements if s.get("level", "ERROR") == "ERROR"][:5]
+
+
+def test_a_model_without_layers_says_so():
+    with pytest.raises(ValueError, match="No element has material layers"):
+        SplitIntoLayers("s").run(ifcopenshell.file(schema="IFC4"))

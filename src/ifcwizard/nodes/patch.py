@@ -20,8 +20,10 @@ explicitly. IFC Wizard never does it on its own.
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import inspect
+import io
 import logging
 import pkgutil
 from collections.abc import Iterator
@@ -49,11 +51,44 @@ def run_recipe(file: ifcopenshell.file, recipe: str, **arguments: Any) -> ifcope
 
     module = importlib.import_module(f"ifcpatch.recipes.{recipe}")
     patcher = module.Patcher(file, logging.getLogger("IFCPatch"), **arguments)
-    patcher.patch()
+    # IfcOpenShell 0.8.5 converts length units assuming every unit has a UnitType;
+    # a currency (IfcMonetaryUnit, e.g. CHF) has none: it is left out while converting.
+    put_aside = _units_without_type(file) if recipe == "ConvertLengthUnit" else []
+    try:
+        # some recipes print a line per entity (Migrate: millions): kept off the console
+        with contextlib.redirect_stdout(io.StringIO()):
+            patcher.patch()
+    finally:
+        if put_aside:
+            _restore_units(file, put_aside)
     output = ifcpatch.BasePatcher.get_output(patcher)
     if not isinstance(output, ifcopenshell.file):
         raise ValueError(f"{recipe} did not return a model")
+    if put_aside and output is not file:
+        _restore_units(output, [output.add(unit) for unit in put_aside])
     return output
+
+
+def _units_without_type(file: ifcopenshell.file) -> list[ifcopenshell.entity_instance]:
+    """Take units without a UnitType (currencies) out of the unit assignment, return them."""
+    assignment = _unit_assignment(file)
+    if assignment is None:
+        return []
+    aside = [u for u in assignment.Units if not hasattr(u, "UnitType")]
+    if aside:
+        assignment.Units = [u for u in assignment.Units if hasattr(u, "UnitType")]
+    return aside
+
+
+def _unit_assignment(file: ifcopenshell.file) -> ifcopenshell.entity_instance | None:
+    return next(iter(file.by_type("IfcUnitAssignment")), None)  # a model may have none
+
+
+def _restore_units(file: ifcopenshell.file, units: list[ifcopenshell.entity_instance]) -> None:
+    assignment = _unit_assignment(file)
+    if assignment is not None and units:
+        missing = [u for u in units if u not in assignment.Units]
+        assignment.Units = [*assignment.Units, *missing]
 
 
 def to_model_units(file: ifcopenshell.file, metres: float) -> float:
@@ -256,8 +291,26 @@ class ChangeSchema(Node):
     def run(self, file: ifcopenshell.file, schema: str) -> dict[str, Any]:
         if file.schema == schema:
             return {"file": file, "schema": schema}
-        migrated = run_recipe(file, "Migrate", schema=schema)
+        try:
+            migrated = run_recipe(file, "Migrate", schema=schema)
+        except RuntimeError as exc:
+            if "Entity with name '' not found" not in str(exc):
+                raise
+            raise ValueError(_no_counterpart(file, schema)) from exc
         return {"file": migrated, "schema": migrated.schema}
+
+
+def _no_counterpart(file: ifcopenshell.file, schema: str) -> str:
+    """Why IfcOpenShell can't migrate the model: classes the target schema lacks."""
+    import ifcopenshell.util.schema
+
+    mapping = ifcopenshell.util.schema.Migrator().class_4_to_2x3 if schema == "IFC2X3" else {}
+    lacking = sorted(c for c in file.wrapped_data.types() if mapping.get(c, c) == "")
+    example = ", ".join(lacking[:6]) + (" ..." if len(lacking) > 6 else "")
+    return (
+        f"IfcOpenShell can't convert this model to {schema}: {schema} has no counterpart "
+        f"for some of its classes ({example or 'unknown'}), e.g. tessellated shapes"
+    )
 
 
 # --- One advanced node per recipe -----------------------------------------------------

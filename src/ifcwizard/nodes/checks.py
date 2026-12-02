@@ -92,8 +92,8 @@ class ClashCheck(Node):
     category = "IFC / Check"
     description = (
         "Finds elements of group A that intersect elements of group B, e.g. pipes "
-        "through walls. 'clearance' (m) also reports elements closer than that. "
-        "Elements that only touch are reported too."
+        "through walls. Elements that only touch (a column standing on a slab) don't "
+        "clash; 'clearance' (m) also reports elements closer than that, touching ones too."
     )
     inputs = [
         Port("file", PortType.IFC_FILE),

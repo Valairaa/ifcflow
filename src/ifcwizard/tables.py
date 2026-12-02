@@ -177,15 +177,20 @@ def write_table(rows: list[Row], path: Path) -> Path:
             import openpyxl
         except ImportError as exc:
             raise ImportError("Excel needs openpyxl: pip install 'ifcwizard[excel]'") from exc
-        workbook = openpyxl.Workbook()
-        sheet = workbook.active
+        from openpyxl.cell import WriteOnlyCell
+
+        workbook = openpyxl.Workbook(write_only=True)  # streams rows: fast for big tables
+        sheet = workbook.create_sheet("Sheet")
         sheet.append(columns)
         for row in rows:
-            sheet.append([_cell(row.get(c)) for c in columns])
-            for cell in sheet[sheet.max_row]:
-                # openpyxl turns text starting with "=" into a formula: force text.
-                if _is_formula_like(cell.value):
-                    cell.data_type = "s"
+            values = []
+            for column in columns:
+                value = _cell(row.get(column))
+                if _is_formula_like(value):  # openpyxl would write it as a formula: force text
+                    value = WriteOnlyCell(sheet, value=value)
+                    value.data_type = "s"
+                values.append(value)
+            sheet.append(values)
         workbook.save(path)
     elif suffix == ".json":
         cleaned = [{k: _cell(v) for k, v in row.items()} for row in rows]

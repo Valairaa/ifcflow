@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ifcopenshell
+import pytest
 
 from ifcwizard.core import Edge, Engine, Graph, NodeInstance
 
@@ -76,3 +77,56 @@ def test_only_the_script_node_is_marked_as_running_code():
 
     flagged = [spec["type_id"] for spec in registry.specs() if spec["runs_code"]]
     assert flagged == ["script.python"]
+
+
+def test_remove_walls_together_with_their_openings():
+    """Removing a wall removes its openings: those must not be removed again (crashed)."""
+    import ifcopenshell.api.feature
+    import ifcopenshell.api.root
+
+    from ifcwizard.nodes.elements import RemoveElements
+
+    model = ifcopenshell.file(schema="IFC4")
+    wall = ifcopenshell.api.root.create_entity(model, ifc_class="IfcWall", name="W")
+    opening = ifcopenshell.api.root.create_entity(model, ifc_class="IfcOpeningElement")
+    ifcopenshell.api.feature.add_feature(model, feature=opening, element=wall)
+    result = RemoveElements("r").run(model, [wall, opening])
+    assert result["count"] == 2
+    assert not model.by_type("IfcWall") and not model.by_type("IfcOpeningElement")
+
+
+def test_convert_length_unit_with_a_currency():
+    """IfcOpenShell 0.8.5 fails on units without UnitType (currencies such as CHF)."""
+    import ifcopenshell.api.root
+    import ifcopenshell.api.unit
+    import ifcopenshell.util.unit
+
+    from ifcwizard.nodes.patch import ConvertLengthUnit
+
+    model = ifcopenshell.file(schema="IFC4")
+    ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")
+    ifcopenshell.api.unit.assign_unit(model)
+    chf = ifcopenshell.api.unit.add_monetary_unit(model, currency="CHF")
+    ifcopenshell.api.unit.assign_unit(model, units=[chf])
+    converted = ConvertLengthUnit("c").run(model, "MILLIMETER")["file"]
+    assert ifcopenshell.util.unit.calculate_unit_scale(converted) == pytest.approx(0.001)
+    units = ifcopenshell.util.unit.get_unit_assignment(converted).Units
+    assert [u.Currency for u in units if u.is_a("IfcMonetaryUnit")] == ["CHF"]
+    assert chf in ifcopenshell.util.unit.get_unit_assignment(model).Units  # original kept
+
+
+def test_change_schema_explains_what_ifc2x3_cannot_hold():
+    import ifcopenshell.api.root
+
+    from ifcwizard.nodes.patch import ChangeSchema
+
+    model = ifcopenshell.file(schema="IFC4")
+    ifcopenshell.api.root.create_entity(model, ifc_class="IfcProject")
+    model.createIfcPolygonalFaceSet(
+        model.createIfcCartesianPointList3D([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0)]),
+        None,
+        [model.createIfcIndexedPolygonalFace([1, 2, 3])],
+        None,
+    )
+    with pytest.raises(ValueError, match="no counterpart.*IfcPolygonalFaceSet"):
+        ChangeSchema("c").run(model, "IFC2X3")

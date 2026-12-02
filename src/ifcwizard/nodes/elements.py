@@ -241,7 +241,13 @@ class RemoveElements(Node):
 
     def run(self, file: ifcopenshell.file, elements: Any) -> dict[str, Any]:
         items = elements if isinstance(elements, list) else [elements]
-        unique = list({e.id(): e for e in items if e is not None}.values())
-        for element in unique:
+        ids = list(dict.fromkeys(e.id() for e in items if e is not None))
+        for step_id in ids:
+            # removing an element may remove others of the list too (e.g. a wall its
+            # openings): their old objects are gone then, so each one is looked up again
+            try:
+                element = file.by_id(step_id)
+            except RuntimeError:
+                continue
             ifcopenshell.api.root.remove_product(file, product=element)
-        return {"count": len(unique), "file": file}
+        return {"count": len(ids), "file": file}
