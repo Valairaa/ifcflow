@@ -141,6 +141,8 @@ const en = {
   shortcuts:
     "Double-click: add node · Drag a wire into empty space: add a connected node · " +
     "Shift while connecting: add a wire (keep the old ones) · Delete: remove · " +
+    "Ctrl+A: select all · Shift+click: add to / remove from selection · Drag on empty space: select in a box · " +
+    "Ctrl+G: frame around selection (drag the frame to move its nodes) · " +
     "Ctrl+E: enable/disable · Ctrl+C/X/V: copy/cut/paste (also between tabs; Excel cells become a table) · Ctrl+Z / Ctrl+Shift+Z: undo/redo · " +
     "Ctrl+S: save · F1: node help · Right or middle mouse: pan",
   welcomeLead:
@@ -327,6 +329,8 @@ const de: Dictionary = {
   shortcuts:
     "Doppelklick: Node hinzufügen · Kabel ins Leere ziehen: verbundenen Node hinzufügen · " +
     "Shift beim Verbinden: Kabel hinzufügen (alte bleiben) · Entf: löschen · " +
+    "Ctrl+A: alle auswählen · Shift+Klick: zur Auswahl hinzufügen/entfernen · Ziehen auf leerer Fläche: Auswahlrahmen · " +
+    "Ctrl+G: Rahmen um Auswahl (Rahmen ziehen verschiebt seine Nodes) · " +
     "Ctrl+E: aktivieren/deaktivieren · Ctrl+C/X/V: kopieren/ausschneiden/einfügen (auch zwischen Tabs; Excel-Zellen werden zur Tabelle) · " +
     "Ctrl+Z / Ctrl+Shift+Z: rückgängig/wiederholen · Ctrl+S: speichern · F1: Node-Hilfe · " +
     "Rechte oder mittlere Maustaste: verschieben",
@@ -510,6 +514,8 @@ const fr: Dictionary = {
   shortcuts:
     "Double-clic : ajouter un nœud · Tirer un fil dans le vide : ajouter un nœud connecté · " +
     "Maj en connectant : ajouter un fil (garder les anciens) · Suppr : supprimer · " +
+    "Ctrl+A : tout sélectionner · Maj+clic : ajouter à / retirer de la sélection · Glisser sur le vide : sélection par cadre · " +
+    "Ctrl+G : cadre autour de la sélection (déplacer le cadre déplace ses nœuds) · " +
     "Ctrl+E : activer/désactiver · Ctrl+C/X/V : copier/couper/coller (aussi entre onglets) · " +
     "Ctrl+Z / Ctrl+Maj+Z : annuler/rétablir · Ctrl+S : enregistrer · F1 : aide du nœud · " +
     "Bouton droit ou milieu : déplacer",

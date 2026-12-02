@@ -232,6 +232,9 @@ function Editor() {
   const { screenToFlowPosition, fitView } = useReactFlow();
   const { snapshot: pushHistory, undo, redo } = useHistory<Snapshot>();
   const shiftDown = useRef(false);
+  // Is the node editor "active" (pointer over it, or last click in it)? Ctrl+A only works there.
+  const overCanvas = useRef(false);
+  const clickedCanvas = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLElement>(null);
   const runCounter = useRef(0);
@@ -444,6 +447,13 @@ function Editor() {
         return start ? { ...n, position: { x: start.x + dx, y: start.y + dy } } : n;
       }),
     );
+  };
+
+  /** Ctrl+A: select all nodes, frames and wires (then Delete, drag, Ctrl+G, Ctrl+C ...). */
+  const selectAll = () => {
+    setNodes((ns) => ns.map((n) => (n.selected ? n : { ...n, selected: true })));
+    setFrameNodes((fs) => fs.map((f) => (f.selected ? f : { ...f, selected: true })));
+    setEdges((es) => es.map((e) => (e.selected ? e : { ...e, selected: true })));
   };
 
   /** Ctrl+G: a frame around the selected nodes. */
@@ -996,6 +1006,7 @@ function Editor() {
     else if (mod && (key === "y" || (key === "z" && e.shiftKey))) restore(redo(current.current));
     else if (mod && key === "e") toggleEnabled();
     else if (mod && key === "g") frameSelection();
+    else if (mod && key === "a" && (overCanvas.current || clickedCanvas.current)) selectAll();
     else if (mod && key === "o") fileInput.current?.click();
     else if (e.key === "F1") {
       const url = nodes.find((n) => n.selected)?.data.spec.docs_url;
@@ -1005,11 +1016,16 @@ function Editor() {
   };
   useEffect(() => {
     const handler = (e: KeyboardEvent) => onKey.current(e);
+    // a click anywhere decides whether the node editor is the active area
+    const pointer = (e: PointerEvent) =>
+      (clickedCanvas.current = Boolean(canvasRef.current?.contains(e.target as Node)));
     window.addEventListener("keydown", handler);
     window.addEventListener("keyup", handler);
+    window.addEventListener("pointerdown", pointer, true);
     return () => {
       window.removeEventListener("keydown", handler);
       window.removeEventListener("keyup", handler);
+      window.removeEventListener("pointerdown", pointer, true);
     };
   }, []);
 
@@ -1297,6 +1313,8 @@ function Editor() {
       ref={canvasRef}
       className="canvas"
       onDoubleClick={onDoubleClick}
+      onPointerEnter={() => (overCanvas.current = true)}
+      onPointerLeave={() => (overCanvas.current = false)}
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
@@ -1319,6 +1337,8 @@ function Editor() {
         zoomOnDoubleClick={false}
         panOnDrag={[1, 2]}
         selectionOnDrag
+        // Shift (like Rhino, Revit) or Ctrl/Cmd + click: add a node to the selection or take it out
+        multiSelectionKeyCode={["Shift", "Meta", "Control"]}
         deleteKeyCode={["Backspace", "Delete"]}
         minZoom={0.1}
         fitView
