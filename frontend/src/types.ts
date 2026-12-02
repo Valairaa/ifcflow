@@ -137,6 +137,8 @@ export interface SceneData {
    * results must be shifted by it too.
    */
   origin?: number[];
+  /** Set when the fast 3D engine (IFClite) failed and IfcOpenShell computed the view. */
+  fallback?: string;
 }
 
 /** Details of an element picked in the 3D view (web.element_info). */

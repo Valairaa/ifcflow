@@ -5,65 +5,60 @@
 //
 // Why? IfcOpenShell's geometry (OpenCascade) is exact but slow in the browser:
 // a 132 MB coordination model (6 800 mesh elements) takes minutes there,
-// IFClite needs about 3 seconds. The 3D view only SHOWS the model; every
+// IFClite needs about 2 seconds. The 3D view only SHOWS the model; every
 // calculation of the nodes (quantities, geometry nodes, checks) still runs
 // with IfcOpenShell in Python. The exact IfcOpenShell view stays available
 // (and is used when IFClite can't be loaded), see web.scene in Python.
 //
-// Runs inside the Python web worker (pyodide.worker.ts): the IFC text comes
-// from Python, the buffers go to the editor in the same format as Python's
-// own (scene.ModelMesh), so the viewer doesn't care which way was used.
+// Two steps, so the slow one runs only once per file and early:
+//   prepare()  IFC bytes -> triangles in world coordinates (float64), per element
+//   meshFor()  -> the view's buffers for an origin and Python's element table (fast)
+// Runs in its own worker (ifclite.worker.ts), in parallel to Python.
 import type { IfcAPI as IfcApiType } from "@ifc-lite/wasm/core";
 import type { SceneElement } from "../types";
 
-type Lite = { api: IfcApiType };
-let lite: Promise<Lite> | null = null;
+let lite: Promise<IfcApiType> | null = null;
 
-/** Load IFClite once (a separate chunk, only when the 3D view is used). */
-function loadLite(): Promise<Lite> {
+/** Load IFClite once (a separate chunk). */
+export function loadLite(): Promise<IfcApiType> {
   lite ??= (async () => {
     const module = await import("@ifc-lite/wasm/core");
     await module.default(); // fetches and compiles the .wasm next to the module
-    return { api: new module.IfcAPI() };
+    return new module.IfcAPI();
   })();
   return lite;
 }
 
-// Classes shown see-through, like scene.TRANSPARENT_CLASSES in Python.
+// Not shown, like scene.HIDDEN_CLASSES in Python (they would hide everything else).
+const HIDDEN = new Set(["IFCSPACE", "IFCOPENINGELEMENT", "IFCOPENINGSTANDARDCASE"]);
+// Shown see-through, like scene.TRANSPARENT_CLASSES in Python.
 const TRANSPARENT_CLASSES = new Set(["IFCWINDOW", "IFCPLATE", "IFCCURTAINWALL"]);
 const BATCH = 500; // geometry jobs per call: progress in between
 
-export interface LiteModel {
-  positions: Uint8Array;
-  normals: Uint8Array;
-  colors: Uint8Array;
-  indices: Uint8Array;
-  transparent_from: number;
-  triangle_element: Uint8Array;
+/** A model's triangles in world coordinates (metres, Z up), ready for any origin. */
+export interface Prepared {
+  positions: Float64Array; // x, y, z per corner
+  normals: Float32Array;
+  colors: Float32Array;
+  indices: Uint32Array; // opaque triangles first
+  opaqueTriangles: number;
+  owners: Uint32Array; // per triangle: express id of its element
+  elements: { id: number; ifcClass: string }[]; // in order of appearance
+  /** A point near the model: whole metres, z = 0 (see scene.model_origin in Python). */
+  origin: number[];
 }
 
-/**
- * Triangles of a model in the 3D view's format: metres, Z up, minus `origin`.
- *
- * `elements` (from Python) are the elements to show; their order is what
- * `triangle_element` points into. Meshes of other elements (spaces,
- * openings) are left out, like in Python.
- */
-export async function liteMesh(
+/** Triangles of a model's IFC text (the slow step: about 2 s for 130 MB). */
+export async function prepare(
   source: Uint8Array,
-  elements: SceneElement[],
-  origin: number[],
-  progress: (done: number, total: number) => void,
-): Promise<LiteModel> {
-  const { api } = await loadLite();
-  const index = new Map(elements.map((e, i) => [e.id, i]));
+  progress: (done: number, total: number) => void = () => undefined,
+): Promise<Prepared> {
+  const api = await loadLite();
   const pre = api.buildPrePassOnce(source);
   try {
     const rtc: number[] = pre.needsShift && pre.rtcOffset ? Array.from(pre.rtcOffset) : [0, 0, 0];
-    // IFClite: Y up, positions relative to a per-mesh origin, the model shifted by rtc.
-    // IFC (and this view): Z up. x = x, y = -z, z = y.
-    const shift = [rtc[0] - origin[0], rtc[1] - origin[1], rtc[2] - origin[2]];
     const parts: Record<"opaque" | "glass", Part[]> = { opaque: [], glass: [] };
+    const classes = new Map<number, string>();
     const total: number = pre.totalJobs;
     for (let start = 0; start < total; start += BATCH) {
       const end = Math.min(start + BATCH, total);
@@ -86,13 +81,12 @@ export async function liteMesh(
           const mesh = batch.get(i);
           if (!mesh) continue;
           try {
-            const owner = index.get(mesh.expressId);
-            if (owner === undefined || mesh.indices.length === 0) continue;
+            const ifcClass = mesh.ifcType;
+            if (HIDDEN.has(ifcClass.toUpperCase()) || mesh.indices.length === 0) continue;
+            if (!classes.has(mesh.expressId)) classes.set(mesh.expressId, ifcClass);
             const color = mesh.color; // r, g, b, a (0..1)
-            const glass = color[3] < 0.95 || TRANSPARENT_CLASSES.has(mesh.ifcType.toUpperCase());
-            parts[glass ? "glass" : "opaque"].push(
-              toPart(mesh.positions, mesh.normals, mesh.indices, mesh.origin, shift, color, owner),
-            );
+            const glass = color[3] < 0.95 || TRANSPARENT_CLASSES.has(ifcClass.toUpperCase());
+            parts[glass ? "glass" : "opaque"].push(toPart(mesh, rtc, color));
           } finally {
             mesh.free();
           }
@@ -102,54 +96,130 @@ export async function liteMesh(
       }
       progress(end, total);
     }
-    return join(parts.opaque, parts.glass);
+    const origin =
+      Math.max(Math.abs(rtc[0]), Math.abs(rtc[1])) < 1000
+        ? [0, 0, 0]
+        : [Math.round(rtc[0]), Math.round(rtc[1]), 0];
+    return {
+      ...join(parts.opaque, parts.glass),
+      elements: [...classes].map(([id, ifcClass]) => ({ id, ifcClass })),
+      origin,
+    };
   } finally {
     api.clearPrePassCache();
   }
 }
 
+/** The view's buffers (SceneModel fields): float32, minus `origin`, owners as element indices. */
+export interface LiteModel {
+  positions: Uint8Array;
+  normals: Uint8Array;
+  colors: Uint8Array;
+  indices: Uint8Array;
+  transparent_from: number;
+  triangle_element: Uint8Array;
+  elements: SceneElement[];
+}
+
+/**
+ * Buffers for the 3D view. `table`: Python's element table (ids, GlobalIds,
+ * names); triangles of elements not in it are left out. Without a table
+ * (the model shown before Python has opened it) the elements come from IFClite.
+ */
+export function meshFor(model: Prepared, origin: number[], table?: SceneElement[]): LiteModel {
+  const elements: SceneElement[] =
+    table ??
+    model.elements.map((e) => ({ id: e.id, ifc_class: e.ifcClass, global_id: null, name: null }));
+  const index = new Map(elements.map((e, i) => [e.id, i]));
+  const triangles = model.owners.length;
+  const keep = new Uint8Array(triangles);
+  let kept = 0;
+  let keptOpaque = 0;
+  for (let t = 0; t < triangles; t++) {
+    if (index.has(model.owners[t])) {
+      keep[t] = 1;
+      kept++;
+      if (t < model.opaqueTriangles) keptOpaque++;
+    }
+  }
+  const indices = new Uint32Array(kept * 3);
+  const owners = new Uint32Array(kept);
+  for (let t = 0, k = 0; t < triangles; t++) {
+    if (!keep[t]) continue;
+    indices[k * 3] = model.indices[t * 3];
+    indices[k * 3 + 1] = model.indices[t * 3 + 1];
+    indices[k * 3 + 2] = model.indices[t * 3 + 2];
+    owners[k++] = index.get(model.owners[t])!;
+  }
+  const positions = new Float32Array(model.positions.length);
+  for (let i = 0; i < positions.length; i += 3) {
+    positions[i] = model.positions[i] - origin[0]; // in float64, then float32: stays exact
+    positions[i + 1] = model.positions[i + 1] - origin[1];
+    positions[i + 2] = model.positions[i + 2] - origin[2];
+  }
+  const bytes = (a: Float32Array | Uint32Array) => new Uint8Array(a.buffer);
+  return {
+    positions: bytes(positions),
+    normals: bytes(model.normals.slice()),
+    colors: bytes(model.colors.slice()),
+    indices: bytes(indices),
+    transparent_from: keptOpaque,
+    triangle_element: bytes(owners),
+    elements,
+  };
+}
+
 interface Part {
-  positions: Float32Array;
+  positions: Float64Array;
   normals: Float32Array;
   color: [number, number, number];
   indices: Uint32Array;
   owner: number;
 }
 
+/** IFClite: Y up, positions relative to a per-mesh origin, the model shifted by rtc. */
 function toPart(
-  positions: Float32Array,
-  normals: Float32Array,
-  indices: Uint32Array,
-  meshOrigin: Float64Array,
-  shift: number[],
+  mesh: {
+    positions: Float32Array;
+    normals: Float32Array;
+    indices: Uint32Array;
+    origin: Float64Array;
+    expressId: number;
+  },
+  rtc: number[],
   color: Float32Array,
-  owner: number,
 ): Part {
-  const out = new Float32Array(positions.length);
-  const turned = new Float32Array(normals.length);
-  // world (IFC) = YtoZ(meshOrigin + p) + rtc; the view gets world - origin (in float64 first)
-  const ox = meshOrigin[0] + shift[0];
-  const oy = -meshOrigin[2] + shift[1];
-  const oz = meshOrigin[1] + shift[2];
-  for (let i = 0; i < positions.length; i += 3) {
-    out[i] = ox + positions[i];
-    out[i + 1] = oy - positions[i + 2];
-    out[i + 2] = oz + positions[i + 1];
+  const p = mesh.positions;
+  const n = mesh.normals;
+  const o = mesh.origin;
+  const world = new Float64Array(p.length);
+  const turned = new Float32Array(n.length);
+  // IFC (and this view): Z up. world = (x, -z, y) of (origin + p), plus rtc
+  for (let i = 0; i < p.length; i += 3) {
+    world[i] = o[0] + p[i] + rtc[0];
+    world[i + 1] = -(o[2] + p[i + 2]) + rtc[1];
+    world[i + 2] = o[1] + p[i + 1] + rtc[2];
   }
-  for (let i = 0; i + 2 < normals.length; i += 3) {
-    turned[i] = normals[i];
-    turned[i + 1] = -normals[i + 2];
-    turned[i + 2] = normals[i + 1];
+  for (let i = 0; i + 2 < n.length; i += 3) {
+    turned[i] = n[i];
+    turned[i + 1] = -n[i + 2];
+    turned[i + 2] = n[i + 1];
   }
-  return { positions: out, normals: turned, color: [color[0], color[1], color[2]], indices, owner };
+  return {
+    positions: world,
+    normals: turned,
+    color: [color[0], color[1], color[2]],
+    indices: mesh.indices,
+    owner: mesh.expressId,
+  };
 }
 
 /** One buffer per kind; the opaque triangles first (the view draws them in two groups). */
-function join(opaque: Part[], glass: Part[]): LiteModel {
+function join(opaque: Part[], glass: Part[]) {
   const all = [...opaque, ...glass];
-  const vertices = all.reduce((n, p) => n + p.positions.length / 3, 0);
-  const triangles = all.reduce((n, p) => n + p.indices.length / 3, 0);
-  const positions = new Float32Array(vertices * 3);
+  const vertices = all.reduce((sum, part) => sum + part.positions.length / 3, 0);
+  const triangles = all.reduce((sum, part) => sum + part.indices.length / 3, 0);
+  const positions = new Float64Array(vertices * 3);
   const normals = new Float32Array(vertices * 3);
   const colors = new Float32Array(vertices * 3);
   const indices = new Uint32Array(triangles * 3);
@@ -166,14 +236,6 @@ function join(opaque: Part[], glass: Part[]): LiteModel {
     v += count;
     t += part.indices.length / 3;
   }
-  const opaqueTriangles = opaque.reduce((n, p) => n + p.indices.length / 3, 0);
-  const bytes = (a: Float32Array | Uint32Array) => new Uint8Array(a.buffer);
-  return {
-    positions: bytes(positions),
-    normals: bytes(normals),
-    colors: bytes(colors),
-    indices: bytes(indices),
-    transparent_from: opaqueTriangles,
-    triangle_element: bytes(owners),
-  };
+  const opaqueTriangles = opaque.reduce((sum, part) => sum + part.indices.length / 3, 0);
+  return { positions, normals, colors, indices, opaqueTriangles, owners };
 }

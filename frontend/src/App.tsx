@@ -349,7 +349,13 @@ function Editor() {
           .filter((m): m is SceneModel => Boolean(m));
         const used = new Set(models.map((m) => m.version));
         for (const version of cache.keys()) if (!used.has(version)) cache.delete(version);
-        setScene({ models, previews: data.previews, stage: data.stage ?? null });
+        setScene({
+          models,
+          previews: data.previews,
+          stage: data.stage ?? null,
+          origin: data.origin,
+        });
+        if (data.fallback) setMessage(t("view3dFallback"));
       })
       .catch((err) => setMessage(err instanceof Error ? err.message : String(err)))
       .finally(() => !cancelled && setSceneBusy(false));
@@ -357,6 +363,34 @@ function Editor() {
       cancelled = true;
     };
   }, [results, show3d, exact3d]);
+
+  // An uploaded IFC file: show its model as soon as its triangles are ready (IFClite,
+  // about 3 s), while Python still opens it for the nodes (much longer for big files).
+  const [earlyProgress, setEarlyProgress] = useState<[number, number] | null>(null);
+  const sceneNow = useRef(scene);
+  sceneNow.current = scene;
+  useEffect(() => {
+    if (!engine.earlyScene) return;
+    const usedInGraph = (name: string) =>
+      current.current.nodes.some((n) => Object.values(n.data.values).includes(name));
+    engine.onModelProgress = (_name, done, total) =>
+      setEarlyProgress(done < total ? [done, total] : null);
+    engine.onModelReady = (name) => {
+      setEarlyProgress(null);
+      const shown = sceneNow.current?.models ?? [];
+      if (shown.some((m) => !m.key.startsWith("early:"))) return; // Python's scene is there
+      if (localStorage.getItem("ifcwizard.view3d") === "exact" || !usedInGraph(name)) return;
+      void engine.earlyScene?.(name).then((early) => {
+        const now = sceneNow.current?.models ?? [];
+        if (early && !now.some((m) => !m.key.startsWith("early:")))
+          setScene({ ...early, stage: null });
+      });
+    };
+    return () => {
+      engine.onModelProgress = undefined;
+      engine.onModelReady = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     setPickedInfo(null);
@@ -1735,7 +1769,7 @@ function Editor() {
                           : null
                       }
                       onShowFinal={() => setViewNode(null)}
-                      busy={sceneBusy}
+                      busy={sceneBusy || earlyProgress !== null}
                       coloring={coloring.map}
                       vectors={vectors}
                       focus={focus}
@@ -1753,9 +1787,12 @@ function Editor() {
                         final: t("stageFinal"),
                         finalHint: t("stageFinalHint"),
                         backToFinal: t("stageBack"),
-                        busy: sceneProgress
-                          ? `${t("sceneBusy")} ${sceneProgress[0].toLocaleString(lang)} / ${sceneProgress[1].toLocaleString(lang)}`
-                          : t("sceneBusy"),
+                        busy: (() => {
+                          const count = sceneProgress ?? earlyProgress;
+                          return count
+                            ? `${t("sceneBusy")} ${count[0].toLocaleString(lang)} / ${count[1].toLocaleString(lang)}`
+                            : t("sceneBusy");
+                        })(),
                         colors: t("showColors"),
                         section: t("section"),
                         highlighted: t("highlighted"),

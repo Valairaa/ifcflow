@@ -87,15 +87,16 @@ All 3D views share the model buffers the editor keeps (one request to Python).
    is computed, the 3D view shows how many elements are done.
 
    **Two ways to get the triangles** (menu "…" → 3D view: Fast / Exact):
-   - *Fast* (default in the browser): `web.scene(sources=True)` sends each
-     model as IFC text plus its element table; the web worker computes the
-     triangles with [IFClite](https://github.com/ltplus-ag/ifc-lite)
-     (`frontend/src/engine/ifclite.ts`) into the same buffers. A model whose
-     geometry hasn't changed since Load IFC is sent as the file's bytes
-     (`sources.py`); otherwise Python writes it anew (`file.to_string()`).
-     132 MB model with 6 800 elements: about 4 s in the browser, where
-     IfcOpenShell needs many minutes. If IFClite fails, the worker falls
-     back to the exact way.
+   - *Fast* (default in the browser): [IFClite](https://github.com/ltplus-ag/ifc-lite)
+     runs in its own worker (`frontend/src/engine/ifclite.worker.ts`), in
+     parallel to Python. Every uploaded `.ifc` goes to it at once, so the
+     model is visible after about 3 s while IfcOpenShell still opens it for
+     the nodes (13 s for 132 MB). `web.scene(sources=True)` then sends each
+     model's element table plus either the workspace file name (geometry
+     unchanged since Load IFC, `sources.py`: the triangles are ready) or
+     the IFC text written anew (`file.to_string()`). The editor combines
+     both (`BrowserEngine.scene`). If IFClite fails, IfcOpenShell computes
+     the view and the editor says so.
    - *Exact*: IfcOpenShell computes the triangles in Python (`scene.tessellate`,
      kernels per element in `shapes.py`: CGAL natively, OpenCascade where
      needed and always in the browser, where CGAL can hang).

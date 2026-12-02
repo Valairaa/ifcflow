@@ -96,9 +96,9 @@ frame.contentWindow.postMessage({ type: "ifcwizard:get-file", name: "export.xlsx
 The 3D view computes its triangles with IFClite (WebAssembly, served from the
 editor's own folder, about 2.4 MB gzip, loaded when the 3D view is first
 used). Measured with a 132 MB IFC4 model (6 800 elements) in an embedded
-editor on another origin, with the CSP below: 17 s from `ifcwizard:add-file`
-to the finished 3D view, of which about 13 s are IfcOpenShell opening the
-model for the nodes. The nodes always compute with IfcOpenShell; users can
+editor: the model is visible in 3D about 3 s after `ifcwizard:add-file`
+(IFClite works in its own worker), the nodes are ready after about 15 s
+(IfcOpenShell opening the model in parallel). The nodes always compute with IfcOpenShell; users can
 switch the view to "Exact" (IfcOpenShell triangles, much slower for big models).
 
 Limits come from the user's computer, not from your server:

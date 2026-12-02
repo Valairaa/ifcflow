@@ -151,8 +151,8 @@ def test_local_shapes_land_where_world_coordinates_put_them(schema):
 # --- The fast 3D view (IFClite in the browser): Python sends IFC text -----------------------
 
 
-def test_unchanged_geometry_sends_the_file_itself(workspace):
-    """Property edits don't change the 3D view: the loaded file's bytes are sent (no rewrite)."""
+def test_unchanged_geometry_names_the_file(workspace):
+    """Property edits don't change the 3D view: the browser is told the loaded file (no rewrite)."""
     nodes = [
         {"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}},
         {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
@@ -166,7 +166,7 @@ def test_unchanged_geometry_sends_the_file_itself(workspace):
     answer = json.loads(web.run(graph(nodes, edges)))
     assert answer["results"]["set"]["status"] == "ok"
     model = web.scene(sources=True)["models"][0]
-    assert model["source"] == (workspace / "sample.ifc").read_bytes()
+    assert model["source_file"] == "sample.ifc" and "source" not in model
     walls = [e for e in model["elements"] if e["ifc_class"] == "IfcWall"]
     assert len(walls) == 5 and all(e["global_id"] for e in walls)
     assert not any(e["ifc_class"] == "IfcSpace" for e in model["elements"])
@@ -193,7 +193,7 @@ def test_changed_geometry_and_stages_send_new_text(workspace):
 
     web.run(graph(nodes, edges), view_node="sel")  # the stage before the walls were removed
     stage = web.scene(sources=True)["models"][0]
-    assert stage["source"].count(b"IFCWALL(") == 5
+    assert stage["source_file"] == "sample.ifc"  # nothing changed yet at that stage
     assert stage["version"].startswith("stage-sel:")
 
 

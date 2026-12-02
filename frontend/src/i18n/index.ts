@@ -28,6 +28,7 @@ const en = {
   view3dFastHint:
     "IFClite: seconds even for big models. Only for viewing; nodes always compute with IfcOpenShell",
   view3dExact: "Exact",
+  view3dFallback: "The fast 3D view failed: IfcOpenShell computes it (slower)",
   view3dExactHint:
     "IfcOpenShell: exactly the geometry the nodes compute with, slower for big models",
   stageHere: "Show this stage in 3D",
@@ -211,6 +212,7 @@ const de: Dictionary = {
   view3dFastHint:
     "IFClite: auch grosse Modelle in Sekunden. Nur für die Anzeige; die Nodes rechnen immer mit IfcOpenShell",
   view3dExact: "Exakt",
+  view3dFallback: "Schnelle 3D-Ansicht fehlgeschlagen: IfcOpenShell berechnet sie (langsamer)",
   view3dExactHint:
     "IfcOpenShell: genau die Geometrie, mit der die Nodes rechnen, bei grossen Modellen langsamer",
   stageHere: "Diesen Arbeitsstand im 3D zeigen",
@@ -399,6 +401,7 @@ const fr: Dictionary = {
   view3dFastHint:
     "IFClite : quelques secondes même pour les grands modèles. Seulement pour l'affichage ; les nœuds calculent toujours avec IfcOpenShell",
   view3dExact: "Exacte",
+  view3dFallback: "La vue 3D rapide a échoué : IfcOpenShell la calcule (plus lent)",
   view3dExactHint:
     "IfcOpenShell : exactement la géométrie utilisée par les nœuds, plus lente pour les grands modèles",
   stageHere: "Montrer cette étape en 3D",

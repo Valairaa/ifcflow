@@ -3,10 +3,12 @@
 """The IFC text of a model for the browser's 3D engine (IFClite), as cheaply as possible.
 
 The editor's 3D view computes the triangles in the browser with IFClite,
-which reads IFC text. Writing a big model to text costs seconds, so a model
-that was opened from a file and whose geometry hasn't changed since is sent
-as that file's bytes. Property edits don't count as changes (they don't
-alter the 3D view); see :func:`geometry_fingerprint`.
+which reads IFC text. Writing a big model to text costs seconds, so for a
+model that was opened from a file and whose geometry hasn't changed since,
+the browser is told the file's NAME: its 3D engine got the file when it was
+uploaded and computed the triangles meanwhile (in parallel to Python).
+Property edits don't count as changes (they don't alter the 3D view); see
+:func:`geometry_fingerprint`.
 """
 
 from __future__ import annotations
@@ -49,18 +51,28 @@ def remember(file: ifcopenshell.file, path: Path) -> None:
     _sources[id(file)] = _Source(file, path)
 
 
+def source_file(file: ifcopenshell.file) -> Path | None:
+    """The file the model was opened from, if its bytes still are the model's IFC text.
+
+    That is the case while the file on disk is unchanged and the model's
+    geometry hasn't changed since (see :func:`geometry_fingerprint`).
+    """
+    source = _sources.get(id(file))
+    if source is None or source.file() is not file:
+        return None
+    try:
+        stat = source.path.stat()
+    except OSError:
+        return None
+    if (stat.st_size, stat.st_mtime_ns) != source.stamp:
+        return None
+    return source.path if geometry_fingerprint(file) == source.fingerprint else None
+
+
 def ifc_bytes(file: ifcopenshell.file) -> bytes:
     """The model as IFC text: its file's bytes if still valid, else written anew."""
-    source = _sources.get(id(file))
-    if source is not None and source.file() is file:
-        try:
-            stat = source.path.stat()
-            unchanged_file = (stat.st_size, stat.st_mtime_ns) == source.stamp
-        except OSError:
-            unchanged_file = False
-        if unchanged_file and geometry_fingerprint(file) == source.fingerprint:
-            return source.path.read_bytes()
-    return file.to_string().encode("utf-8")
+    path = source_file(file)
+    return path.read_bytes() if path is not None else file.to_string().encode("utf-8")
 
 
-__all__ = ["geometry_fingerprint", "ifc_bytes", "remember"]
+__all__ = ["geometry_fingerprint", "ifc_bytes", "remember", "source_file"]

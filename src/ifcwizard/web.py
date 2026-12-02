@@ -40,7 +40,8 @@ from ifcwizard.scene import (
     tessellate,
 )
 from ifcwizard.serialize import run_to_json
-from ifcwizard.sources import geometry_fingerprint, ifc_bytes
+from ifcwizard.sources import geometry_fingerprint, ifc_bytes, source_file
+from ifcwizard.workspace import resolve
 
 logger = logging.getLogger(__name__)
 
@@ -56,24 +57,33 @@ class _Frozen:
     schema: str
     fingerprint: tuple[int, ...]
     origin: Origin
-    text: bytes  # IFC text at that moment (later nodes may change the model object)
+    file_name: str | None  # unchanged since loaded: the workspace file has the IFC text
+    text: bytes | None  # else the IFC text at that moment (later nodes may change the model)
     elements: list[dict[str, Any]]
     meshes: dict[Origin, ModelMesh] = field(default_factory=dict)  # exact 3D, made on demand
 
     @classmethod
     def of(cls, file: ifcopenshell.file) -> _Frozen:
+        path = source_file(file)
         return cls(
             key=model_key(file),
             schema=file.schema,
             fingerprint=geometry_fingerprint(file),
             origin=model_origin(file),
-            text=ifc_bytes(file),
+            file_name=path.name if path is not None else None,
+            text=None if path is not None else ifc_bytes(file),
             elements=element_table(file),
         )
 
+    def ifc_text(self) -> bytes:
+        if self.text is not None:
+            return self.text
+        assert self.file_name is not None
+        return resolve(self.file_name).read_bytes()
+
     def mesh(self, origin: Origin, progress: Progress | None) -> ModelMesh:
         if origin not in self.meshes:
-            copy = ifcopenshell.file.from_string(self.text.decode("utf-8"))
+            copy = ifcopenshell.file.from_string(self.ifc_text().decode("utf-8"))
             self.meshes = {origin: tessellate(copy, progress, origin, key=self.key)}
         return self.meshes[origin]
 
@@ -158,8 +168,10 @@ def scene(
 ) -> dict[str, Any]:
     """The 3D scene of the last run: models and the shapes of geometry outputs.
 
-    ``sources=True``: models come as IFC text (``"source"``) plus their element
-    table; the browser computes the triangles with IFClite (fast). Otherwise
+    ``sources=True``: models come with their element table and either the name
+    of the workspace file they were loaded from (``"source_file"``, geometry
+    unchanged since) or their IFC text (``"source"``); the browser computes the
+    triangles with IFClite (fast), for a file already while Python opens it. Otherwise
     IfcOpenShell computes them here (exact, slower): triangle buffers as bytes,
     which the web worker passes to the browser as typed arrays.
 
@@ -187,17 +199,17 @@ def scene(
         if version in known_set:
             models.append({"key": key, "version": version, "unchanged": True})
         elif sources:
-            text = item.text if isinstance(item, _Frozen) else ifc_bytes(item)
-            elements = item.elements if isinstance(item, _Frozen) else element_table(item)
-            models.append(
-                {
-                    "key": key,
-                    "version": version,
-                    "schema": schema,
-                    "source": text,
-                    "elements": elements,
-                }
-            )
+            # unchanged since loaded: only the file name (the browser's 3D engine has the file)
+            if isinstance(item, _Frozen):
+                name, text, elements = item.file_name, item.text, item.elements
+            else:
+                path = source_file(item)
+                name = path.name if path is not None else None
+                text = None if path is not None else ifc_bytes(item)
+                elements = element_table(item)
+            model = {"key": key, "version": version, "schema": schema, "elements": elements}
+            model.update({"source_file": name} if name is not None else {"source": text})
+            models.append(model)
         else:
             if isinstance(item, _Frozen):
                 mesh = item.mesh(origin, progress)

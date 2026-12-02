@@ -8,7 +8,17 @@
 //                            No server work at all -> free hosting, data stays local.
 //   HttpEngine               Python runs in `ifcwizard serve` on this computer.
 //                            Useful for development: open the editor with ?engine=server
-import type { ElementInfo, GraphJson, NodeResultJson, NodeSpec, SceneData } from "../types";
+import type {
+  ElementInfo,
+  GraphJson,
+  NodeResultJson,
+  NodeSpec,
+  SceneData,
+  SceneModel,
+  ScenePreview,
+} from "../types";
+import type { LiteModel } from "./ifclite";
+import type { LiteRequest, LiteResponse } from "./ifclite.worker";
 import type { WorkerRequest, WorkerResponse } from "./pyodide.worker";
 
 export interface WorkspaceFile {
@@ -32,6 +42,14 @@ export interface EngineClient {
    * exact: triangles from IfcOpenShell (slower) instead of IFClite.
    */
   scene?(known: string[], onProgress?: SceneProgress, exact?: boolean): Promise<SceneData>;
+  /**
+   * The model of an uploaded IFC file as soon as its triangles are ready, before
+   * Python has opened it (null: not available). Without GlobalIds and names yet.
+   */
+  earlyScene?(fileName: string): Promise<SceneData | null>;
+  /** Called when the triangles of an uploaded IFC file are ready, and while they are computed. */
+  onModelReady?: (fileName: string) => void;
+  onModelProgress?: (fileName: string, done: number, total: number) => void;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
@@ -112,6 +130,16 @@ export class BrowserEngine implements EngineClient {
   >();
   private ready: Promise<NodeSpec[]>;
   private sceneProgress: SceneProgress | undefined;
+  // The 3D triangles (IFClite) in a second worker, in parallel to Python.
+  private lite: Worker;
+  private litePending = new Map<
+    number,
+    { resolve: (v: unknown) => void; reject: (e: Error) => void }
+  >();
+  private preparing: string | null = null; // file whose triangles are being computed
+  private prepared = new Map<string, Promise<{ origin: number[] } | null>>();
+  onModelReady?: (fileName: string) => void;
+  onModelProgress?: (fileName: string, done: number, total: number) => void;
 
   constructor(
     onProgress: (text: string) => void,
@@ -133,6 +161,61 @@ export class BrowserEngine implements EngineClient {
     // The wheel of IFC Wizard itself is served next to the editor (public/wheels/).
     const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
     this.ready = this.call({ type: "init", baseUrl, ...options }) as Promise<NodeSpec[]>;
+
+    this.lite = new Worker(new URL("./ifclite.worker.ts", import.meta.url), { type: "module" });
+    this.lite.onmessage = (event: MessageEvent<LiteResponse>) => {
+      const msg = event.data;
+      if ("type" in msg) {
+        if (this.preparing) this.onModelProgress?.(this.preparing, msg.done, msg.total);
+        this.sceneProgress?.(msg.done, msg.total);
+        return;
+      }
+      const waiting = this.litePending.get(msg.id);
+      this.litePending.delete(msg.id);
+      if (msg.ok) waiting?.resolve(msg.result);
+      else waiting?.reject(new Error(msg.error));
+    };
+  }
+
+  private callLite(request: DistributiveOmit<LiteRequest, "id">, transfer: Transferable[] = []) {
+    const id = this.nextId++;
+    return new Promise<unknown>((resolve, reject) => {
+      this.litePending.set(id, { resolve, reject });
+      this.lite.postMessage({ ...request, id }, transfer);
+    });
+  }
+
+  /** Start computing the triangles of an IFC file (in parallel to Python opening it). */
+  private prepare(name: string, data: Uint8Array) {
+    const job = (async () => {
+      this.preparing = name;
+      try {
+        return (await this.callLite({ type: "prepare", name, data }, [data.buffer])) as {
+          origin: number[];
+        };
+      } catch (err) {
+        console.warn(`IFClite could not read ${name}`, err);
+        return null;
+      } finally {
+        if (this.preparing === name) this.preparing = null;
+      }
+    })();
+    this.prepared.set(name, job);
+    void job.then((ready) => ready && this.onModelReady?.(name));
+    return job;
+  }
+
+  async earlyScene(fileName: string): Promise<SceneData | null> {
+    const ready = await this.prepared.get(fileName);
+    if (!ready) return null;
+    const mesh = (await this.callLite({
+      type: "mesh",
+      name: fileName,
+      origin: ready.origin,
+    })) as LiteModel | null;
+    if (!mesh) return null;
+    const key = `early:${fileName}`;
+    return { models: [{ key, version: key, ...mesh }], previews: [], origin: ready.origin };
   }
 
   private call(request: Request, transfer: Transferable[] = []): Promise<unknown> {
@@ -162,6 +245,8 @@ export class BrowserEngine implements EngineClient {
   }
 
   async writeFile(name: string, data: Uint8Array) {
+    // IFC: the 3D triangles are computed right away, while Python opens the model
+    if (/\.ifc$/i.test(name)) void this.prepare(name, data.slice());
     await this.ready;
     await this.call({ type: "writeFile", name, data }, [data.buffer]);
   }
@@ -185,16 +270,72 @@ export class BrowserEngine implements EngineClient {
     await this.ready;
     this.sceneProgress = onProgress; // requests run one after another in the worker
     try {
-      return (await this.call({ type: "scene", known, exact })) as SceneData;
+      const ask = (sources: boolean) =>
+        this.call({ type: "scene", known, sources }) as Promise<SceneData>;
+      if (exact) return await ask(false);
+      const data = await ask(true);
+      try {
+        return await this.withTriangles(data);
+      } catch (err) {
+        console.warn("IFClite failed, computing the 3D view with IfcOpenShell", err);
+        return {
+          ...(await ask(false)),
+          fallback: err instanceof Error ? err.message : String(err),
+        };
+      }
     } finally {
       if (this.sceneProgress === onProgress) this.sceneProgress = undefined;
     }
+  }
+
+  /** Python's models (file name or IFC text + element table) -> triangles from IFClite. */
+  private async withTriangles(data: SceneData): Promise<SceneData> {
+    type Source = SceneModel & { source_file?: string; source?: Uint8Array };
+    const models = data.models as Source[];
+    // The origin of the IFClite model shown early wins, so the model doesn't jump.
+    let origin = data.origin ?? [0, 0, 0];
+    for (const model of models) {
+      const ready = model.source_file ? await this.prepared.get(model.source_file) : null;
+      if (ready) {
+        const delta = origin.map((v, i) => v - ready.origin[i]);
+        if (delta.some((d) => d !== 0)) data.previews = data.previews.map((p) => shifted(p, delta));
+        origin = ready.origin;
+        break;
+      }
+    }
+    for (const model of models) {
+      if (model.unchanged) continue;
+      const table = model.elements ?? [];
+      let mesh: LiteModel | null = null;
+      if (model.source_file) {
+        const name = model.source_file;
+        if (!(await this.prepared.get(name))) await this.prepare(name, await this.readFile(name));
+        mesh = (await this.callLite({ type: "mesh", name, origin, table })) as LiteModel | null;
+        if (!mesh) throw new Error(`No triangles for ${name}`);
+      } else if (model.source) {
+        const bytes = model.source;
+        mesh = (await this.callLite({ type: "meshBytes", data: bytes, origin, table }, [
+          bytes.buffer,
+        ])) as LiteModel;
+      }
+      if (mesh) Object.assign(model, mesh);
+      delete model.source;
+      delete model.source_file;
+    }
+    return { ...data, origin };
   }
 
   async elementInfo(model: string, elementId: number) {
     await this.ready;
     return (await this.call({ type: "elementInfo", model, elementId })) as ElementInfo;
   }
+}
+
+/** A preview shape moved by `delta` metres (its float32 numbers are small: stays exact). */
+function shifted(preview: ScenePreview, delta: number[]): ScenePreview {
+  const values = new Float32Array(preview.positions.slice().buffer);
+  for (let i = 0; i < values.length; i++) values[i] += delta[i % 3];
+  return { ...preview, positions: new Uint8Array(values.buffer) };
 }
 
 // --- HTTP engine (local Python server, for development) ------------------------------------
