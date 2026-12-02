@@ -42,7 +42,11 @@ and no account needed. It runs locally in your browser.
   Side (parallel), presets such as "Nodes + 4 views". The eye on a node
   shows the model at that stage of the work (e.g. before elements are deleted). The elements of the selected node light up, a click on
   an element shows its storey, type, materials and property sets. Fast for
-  big models (one draw call per model, draws only when something changes)
+  big models: the triangles come from [IFClite](https://github.com/ltplus-ag/ifc-lite)
+  (a 132 MB model in seconds), one draw call per model, drawing only when
+  something changes. Models in national coordinates (e.g. LV95) stay exact.
+  For checking, switch the view to *Exact* (IfcOpenShell's own geometry);
+  the nodes always compute with IfcOpenShell
 - **3D tools**: section plane (plan or across X / Y), measuring with corner
   snapping, vectors of the selected node as arrows (normals, element axes)
 - **For beginners and professionals**: a *Simple* mode with the basic tools

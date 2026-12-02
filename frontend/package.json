@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
+    "@ifc-lite/wasm": "14.1.1",
     "@xyflow/react": "^12.3.0",
     "lucide-react": "^1.84.0",
     "react": "^18.3.1",

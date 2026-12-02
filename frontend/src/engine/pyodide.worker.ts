@@ -14,6 +14,8 @@
 // (IFC, Excel, CSV, PDF, ...) are written there, and export nodes write their
 // results there. The editor lists the files for download.
 import type { PyodideInterface } from "pyodide";
+import type { SceneData, SceneElement, SceneModel } from "../types";
+import { liteMesh } from "./ifclite";
 
 /** Messages from the editor to the worker. */
 export type WorkerRequest =
@@ -30,7 +32,7 @@ export type WorkerRequest =
   | { id: number; type: "readFile"; name: string }
   | { id: number; type: "deleteFile"; name: string }
   | { id: number; type: "listFiles" }
-  | { id: number; type: "scene"; known: string[] }
+  | { id: number; type: "scene"; known: string[]; exact: boolean }
   | { id: number; type: "elementInfo"; model: string; elementId: number };
 
 /** Messages from the worker back to the editor. */
@@ -124,19 +126,8 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case "deleteFile":
       requirePyodide().FS.unlink(workspacePath(request.name));
       return null;
-    case "scene": {
-      // Triangle buffers arrive as bytes -> Uint8Array; they are transferred, not copied.
-      const py = requirePyodide();
-      const known = py.toPy(request.known);
-      // big models take a while: Python reports the elements done now and then
-      const report = (done: number, total: number) =>
-        postMessage({ type: "sceneProgress", done, total } satisfies WorkerResponse);
-      const proxy = py.pyimport("ifcwizard.web").scene(known, report);
-      known.destroy();
-      const scene = proxy.toJs({ dict_converter: Object.fromEntries });
-      proxy.destroy();
-      return scene;
-    }
+    case "scene":
+      return scene(request.known, request.exact);
     case "elementInfo": {
       const info = py().pyimport("ifcwizard.web").element_info(request.model, request.elementId);
       return JSON.parse(info as string);
@@ -147,6 +138,41 @@ async function handle(request: WorkerRequest): Promise<unknown> {
         .filter((n) => n !== "." && n !== "..")
         .map((name) => ({ name, size: fs.stat(`${WORKSPACE}/${name}`).size as number }));
     }
+  }
+}
+
+/**
+ * The 3D scene. Fast way: Python sends each model as IFC text, IFClite computes the
+ * triangles here. Exact way (asked for, or IFClite failed): IfcOpenShell in Python.
+ * Bytes arrive as Uint8Array; the buffers are transferred to the editor, not copied.
+ */
+async function scene(known: string[], exact: boolean): Promise<SceneData> {
+  // big models take a while: report the elements done now and then
+  const report = (done: number, total: number) =>
+    postMessage({ type: "sceneProgress", done, total } satisfies WorkerResponse);
+  const ask = (sources: boolean): SceneData => {
+    const py = requirePyodide();
+    const knownPy = py.toPy(known);
+    const proxy = py.pyimport("ifcwizard.web").scene(knownPy, report, sources);
+    knownPy.destroy();
+    const data = proxy.toJs({ dict_converter: Object.fromEntries }) as SceneData;
+    proxy.destroy();
+    return data;
+  };
+  if (exact) return ask(false);
+  const data = ask(true);
+  try {
+    const origin = data.origin ?? [0, 0, 0];
+    for (const model of data.models as (SceneModel & { source?: Uint8Array })[]) {
+      if (!model.source) continue;
+      const mesh = await liteMesh(model.source, model.elements as SceneElement[], origin, report);
+      delete model.source;
+      Object.assign(model, mesh);
+    }
+    return data;
+  } catch (err) {
+    console.warn("IFClite failed, computing the 3D view with IfcOpenShell", err);
+    return ask(false);
   }
 }
 

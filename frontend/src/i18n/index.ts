@@ -23,6 +23,13 @@ const en = {
   grpView: "View",
   showColors: "Show the colours (legend)",
   sceneBusy: "Computing 3D…",
+  view3d: "3D view",
+  view3dFast: "Fast",
+  view3dFastHint:
+    "IFClite: seconds even for big models. Only for viewing; nodes always compute with IfcOpenShell",
+  view3dExact: "Exact",
+  view3dExactHint:
+    "IfcOpenShell: exactly the geometry the nodes compute with, slower for big models",
   stageHere: "Show this stage in 3D",
   stageShown: "Stage after",
   stageFinal: "Final state",
@@ -197,6 +204,13 @@ const de: Dictionary = {
   grpView: "Darstellung",
   showColors: "Farben zeigen (Legende)",
   sceneBusy: "3D wird berechnet…",
+  view3d: "3D-Ansicht",
+  view3dFast: "Schnell",
+  view3dFastHint:
+    "IFClite: auch grosse Modelle in Sekunden. Nur für die Anzeige; die Nodes rechnen immer mit IfcOpenShell",
+  view3dExact: "Exakt",
+  view3dExactHint:
+    "IfcOpenShell: genau die Geometrie, mit der die Nodes rechnen, bei grossen Modellen langsamer",
   stageHere: "Diesen Arbeitsstand im 3D zeigen",
   stageShown: "Stand nach",
   stageFinal: "Endstand",
@@ -376,6 +390,13 @@ const fr: Dictionary = {
   grpView: "Affichage",
   showColors: "Afficher les couleurs (légende)",
   sceneBusy: "Calcul de la 3D…",
+  view3d: "Vue 3D",
+  view3dFast: "Rapide",
+  view3dFastHint:
+    "IFClite : quelques secondes même pour les grands modèles. Seulement pour l'affichage ; les nœuds calculent toujours avec IfcOpenShell",
+  view3dExact: "Exacte",
+  view3dExactHint:
+    "IfcOpenShell : exactement la géométrie utilisée par les nœuds, plus lente pour les grands modèles",
   stageHere: "Montrer cette étape en 3D",
   stageShown: "État après",
   stageFinal: "État final",

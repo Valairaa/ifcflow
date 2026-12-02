@@ -199,6 +199,10 @@ function Editor() {
   const [sceneBusy, setSceneBusy] = useState(false);
   // Elements done / in total while a big model is computed for 3D (null: no count yet).
   const [sceneProgress, setSceneProgress] = useState<[number, number] | null>(null);
+  // 3D triangles: IFClite (fast, for viewing) or IfcOpenShell (exact, slower).
+  const [exact3d, setExact3d] = useState(
+    () => localStorage.getItem("ifcwizard.view3d") === "exact",
+  );
   // Elements picked in 3D (Shift / Cmd click adds); the last one is shown in the info panel.
   const [picks, setPicks] = useState<Picked[]>([]);
   const picked = picks.length ? picks[picks.length - 1] : null;
@@ -333,6 +337,7 @@ function Editor() {
       .scene(
         [...cache.keys()], // models we have are not sent again
         (done, total) => !cancelled && setSceneProgress([done, total]),
+        exact3d,
       )
       .then((data) => {
         if (cancelled) return;
@@ -348,7 +353,7 @@ function Editor() {
     return () => {
       cancelled = true;
     };
-  }, [results, show3d]);
+  }, [results, show3d, exact3d]);
 
   useEffect(() => {
     setPickedInfo(null);
@@ -1274,9 +1279,10 @@ function Editor() {
           const node = nodes.find((n) => n.id === id);
           return node ? [{ spec: node.data.spec, result: results[id] }] : [];
         }),
+        scene?.origin,
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [selectedKey, results],
+    [selectedKey, results, scene?.origin],
   );
   // Selecting a node shows the node again in the info panel, not the picked element.
   useEffect(() => {
@@ -1581,6 +1587,23 @@ function Editor() {
                           onClick={() => changeTheme(choice)}
                         >
                           {icon} {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="segmented small" role="radiogroup" aria-label={t("view3d")}>
+                      {([false, true] as const).map((exact) => (
+                        <button
+                          key={String(exact)}
+                          role="radio"
+                          aria-checked={exact3d === exact}
+                          className={exact3d === exact ? "active" : ""}
+                          title={t(exact ? "view3dExactHint" : "view3dFastHint")}
+                          onClick={() => {
+                            setExact3d(exact);
+                            localStorage.setItem("ifcwizard.view3d", exact ? "exact" : "fast");
+                          }}
+                        >
+                          <Box size={13} /> {t(exact ? "view3dExact" : "view3dFast")}
                         </button>
                       ))}
                     </div>

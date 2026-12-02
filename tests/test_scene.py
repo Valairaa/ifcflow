@@ -146,3 +146,76 @@ def test_local_shapes_land_where_world_coordinates_put_them(schema):
         low, high = reference[element["id"]]
         assert corners.min(axis=0) == pytest.approx(low, abs=1e-4)
         assert corners.max(axis=0) == pytest.approx(high, abs=1e-4)
+
+
+# --- The fast 3D view (IFClite in the browser): Python sends IFC text -----------------------
+
+
+def test_unchanged_geometry_sends_the_file_itself(workspace):
+    """Property edits don't change the 3D view: the loaded file's bytes are sent (no rewrite)."""
+    nodes = [
+        {"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}},
+        {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
+        {"id": "set", "type": "ifc.set_property", "values": {"value": True}},
+    ]
+    edges = [
+        ("load", "file", "sel", "file"),
+        ("load", "file", "set", "file"),
+        ("sel", "elements", "set", "elements"),
+    ]
+    answer = json.loads(web.run(graph(nodes, edges)))
+    assert answer["results"]["set"]["status"] == "ok"
+    model = web.scene(sources=True)["models"][0]
+    assert model["source"] == (workspace / "sample.ifc").read_bytes()
+    walls = [e for e in model["elements"] if e["ifc_class"] == "IfcWall"]
+    assert len(walls) == 5 and all(e["global_id"] for e in walls)
+    assert not any(e["ifc_class"] == "IfcSpace" for e in model["elements"])
+    assert "positions" not in model  # the browser computes the triangles
+    # the exact way is still there, with its own version
+    exact = web.scene([model["version"]])["models"][0]
+    assert "positions" in exact and exact["version"] != model["version"]
+
+
+def test_changed_geometry_and_stages_send_new_text(workspace):
+    nodes = [
+        {"id": "load", "type": "ifc.load", "values": {"path": "sample.ifc"}},
+        {"id": "sel", "type": "ifc.select", "values": {"query": "IfcWall"}},
+        {"id": "del", "type": "ifc.remove_elements", "values": {}},
+    ]
+    edges = [
+        ("load", "file", "sel", "file"),
+        ("load", "file", "del", "file"),
+        ("sel", "elements", "del", "elements"),
+    ]
+    web.run(graph(nodes, edges))
+    final = web.scene(sources=True)["models"][0]
+    assert final["source"].count(b"IFCWALL(") == 0  # written anew: the walls are gone
+
+    web.run(graph(nodes, edges), view_node="sel")  # the stage before the walls were removed
+    stage = web.scene(sources=True)["models"][0]
+    assert stage["source"].count(b"IFCWALL(") == 5
+    assert stage["version"].startswith("stage-sel:")
+
+
+def test_models_in_national_coordinates_keep_millimetres(workspace):
+    """LV95: x = 2 600 000 m. The 3D view gets coordinates minus an origin near the model."""
+    import ifcopenshell
+
+    model = sample.build("IFC4")  # millimetres, all placements relative to the world
+    for placement in model.by_type("IfcLocalPlacement"):
+        point = placement.RelativePlacement.Location
+        x, y, z = point.Coordinates
+        point.Coordinates = (x + 2_600_000_250.0, y + 1_200_000_500.0, z)
+    model.write(str(workspace / "lv95.ifc"))
+    web.run(graph([{"id": "load", "type": "ifc.load", "values": {"path": "lv95.ifc"}}], []))
+
+    scene = web.scene()
+    x0, y0, z0 = scene["origin"]
+    assert abs(x0 - 2_600_000) < 100 and abs(y0 - 1_200_000) < 100 and z0 == 0
+    positions = np.frombuffer(scene["models"][0]["positions"], dtype=np.float32).reshape(-1, 3)
+    assert np.abs(positions).max() < 1000  # small numbers: float32 keeps ~0.1 mm
+    assert np.ptp(positions[:, 0]) == pytest.approx(10, abs=0.5)
+    # the same corner as without the shift, to the millimetre
+    reference = tessellate(ifcopenshell.open(str(workspace / "lv95.ifc")), origin=(x0, y0, z0))
+    assert positions.min(axis=0) == pytest.approx(reference.positions.min(axis=0), abs=1e-3)
+    assert web.scene(sources=True)["origin"] == scene["origin"]

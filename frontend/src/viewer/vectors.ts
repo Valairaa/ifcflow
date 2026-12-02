@@ -29,9 +29,13 @@ function vectorsIn(value: unknown, found: XYZ[] = [], depth = 0): XYZ[] {
   return found;
 }
 
-/** Arrows and dots for the vector outputs of the given nodes. */
+/**
+ * Arrows and dots for the vector outputs of the given nodes. Positions are
+ * shifted by the scene's `origin` (see SceneData.origin), like the models.
+ */
 export function vectorPreview(
   nodes: { spec: NodeSpec; result: NodeResultJson | undefined }[],
+  origin: number[] = [0, 0, 0],
 ): VectorPreview {
   const preview: VectorPreview = { arrows: [], points: [] };
   for (const { spec, result } of nodes) {
@@ -62,5 +66,8 @@ export function vectorPreview(
   // keep the view fast and readable
   preview.arrows = preview.arrows.slice(0, 2000);
   preview.points = preview.points.slice(0, 5000);
+  const shift = (p: XYZ): XYZ => [p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]];
+  preview.points = preview.points.map(shift);
+  preview.arrows = preview.arrows.map((a) => ({ ...a, from: shift(a.from) }));
   return preview;
 }

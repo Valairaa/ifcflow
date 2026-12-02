@@ -91,7 +91,27 @@ frame.contentWindow.postMessage({ type: "ifcwizard:get-file", name: "export.xlsx
 | `ifcwizard:get-graph` | `requestId?` → answer `ifcwizard:graph` |
 | `ifcwizard:get-file` | `name`, `requestId?` → answer `ifcwizard:file` |
 
-## 4. Content Security Policy
+## 4. Big models and the 3D view
+
+The 3D view computes its triangles with IFClite (WebAssembly, served from the
+editor's own folder, about 2.4 MB gzip, loaded when the 3D view is first
+used). Measured with a 132 MB IFC4 model (6 800 elements) in an embedded
+editor on another origin, with the CSP below: 17 s from `ifcwizard:add-file`
+to the finished 3D view, of which about 13 s are IfcOpenShell opening the
+model for the nodes. The nodes always compute with IfcOpenShell; users can
+switch the view to "Exact" (IfcOpenShell triangles, much slower for big models).
+
+Limits come from the user's computer, not from your server:
+
+- **Memory**: a 132 MB model needs about 2 GB in the tab (IfcOpenShell's
+  model, IFClite, the 3D buffers). Fine on desktops and laptops; phones and
+  small tablets may close the tab for models of that size.
+- **First visit**: about 40 MB of downloads (Pyodide, IfcOpenShell, IFClite),
+  then cached by the browser.
+- After nodes changed the geometry (e.g. removed elements), Python writes the
+  model as IFC text for the view: a few seconds more for big models.
+
+## 5. Content Security Policy
 
 If your site sends a CSP header, the IFC Wizard page needs:
 
@@ -101,7 +121,11 @@ worker-src 'self' blob:;
 connect-src 'self' https://cdn.jsdelivr.net https://ifcopenshell.github.io https://pypi.org https://files.pythonhosted.org;
 ```
 
-## 5. Optional: host everything yourself (no third-party CDNs)
+IFClite needs nothing more: `'wasm-unsafe-eval'` is already there for
+Pyodide and its `.wasm` comes from `'self'`. Tested with exactly this header
+(plus `default-src 'self'`) on the editor and the host page on another origin.
+
+## 6. Optional: host everything yourself (no third-party CDNs)
 
 By default the browser downloads Pyodide from jsDelivr, IfcOpenShell from
 `ifcopenshell.github.io` and openpyxl from PyPI. Each is downloaded once,

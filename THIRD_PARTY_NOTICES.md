@@ -31,6 +31,7 @@ uses them as dependencies and contains **no copied code** from them.
 | [Lucide icons (lucide-react)](https://lucide.dev) | ISC |
 | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript) (`@anthropic-ai/sdk`) | Apache-2.0 | Bundled as a separate file, loaded only when the user builds a graph with AI using their own key |
 | [three.js](https://threejs.org) (3D view, loaded on demand) | MIT |
+| [IFClite](https://github.com/ltplus-ag/ifc-lite) (`@ifc-lite/wasm`, the fast triangles of the 3D view, loaded on demand) | MPL-2.0 | Unmodified, bundled as separate files (JavaScript + WebAssembly). MPL-2.0 is per file: IFC Wizard's own code keeps its license; the IFClite source is at the link. Its own third-party notices ship in the npm package (`THIRD_PARTY_NOTICES.txt`). |
 | [Vite](https://vitejs.dev), [Prettier](https://prettier.io), TypeScript (build only) | MIT / Apache-2.0 |
 
 Keep this list up to date when you add a dependency. Check licenses with

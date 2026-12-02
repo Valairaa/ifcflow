@@ -93,7 +93,7 @@ export interface SceneElement {
   name: string | null;
 }
 
-/** One model as triangle buffers (metres, world coordinates). */
+/** One model as triangle buffers (metres, world coordinates minus SceneData.origin). */
 export interface SceneModel {
   key: string;
   version: string;
@@ -131,6 +131,12 @@ export interface SceneData {
   previews: ScenePreview[];
   /** Node whose stage of the work is shown; null/undefined = the final state. */
   stage?: string | null;
+  /**
+   * Subtracted from all coordinates (metres), so models in national coordinates
+   * (e.g. LV95, x = 2 600 000 m) stay exact in float32 buffers. Vectors from node
+   * results must be shifted by it too.
+   */
+  origin?: number[];
 }
 
 /** Details of an element picked in the 3D view (web.element_info). */

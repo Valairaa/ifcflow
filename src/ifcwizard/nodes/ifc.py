@@ -18,7 +18,7 @@ import ifcopenshell.api.pset
 import ifcopenshell.util.element
 import ifcopenshell.util.selector
 
-from ifcwizard import owner
+from ifcwizard import owner, sources
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
 from ifcwizard.core.types import Access, PortType
@@ -79,6 +79,7 @@ class LoadIfc(Node):
         if not file_path.is_file():
             raise FileNotFoundError(f"File not found: {file_path}")
         model = ifcopenshell.open(str(file_path))
+        sources.remember(model, file_path)  # the 3D view can use the file instead of new text
         return {"file": model, "schema": model.schema}
 
 

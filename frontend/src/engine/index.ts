@@ -29,8 +29,9 @@ export interface EngineClient {
   /**
    * 3D view: the scene of the last run (only the browser engine has it).
    * onProgress(done, total) counts the elements while a model is computed.
+   * exact: triangles from IfcOpenShell (slower) instead of IFClite.
    */
-  scene?(known: string[], onProgress?: SceneProgress): Promise<SceneData>;
+  scene?(known: string[], onProgress?: SceneProgress, exact?: boolean): Promise<SceneData>;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
@@ -180,11 +181,11 @@ export class BrowserEngine implements EngineClient {
     return (await this.call({ type: "listFiles" })) as WorkspaceFile[];
   }
 
-  async scene(known: string[], onProgress?: SceneProgress) {
+  async scene(known: string[], onProgress?: SceneProgress, exact = false) {
     await this.ready;
     this.sceneProgress = onProgress; // requests run one after another in the worker
     try {
-      return (await this.call({ type: "scene", known })) as SceneData;
+      return (await this.call({ type: "scene", known, exact })) as SceneData;
     } finally {
       if (this.sceneProgress === onProgress) this.sceneProgress = undefined;
     }

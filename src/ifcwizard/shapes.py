@@ -1,20 +1,22 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Copyright (C) 2026 Lukas Stöckli
-"""The shapes of a model for the 3D view: fast, with fallbacks that keep them right.
+"""The shapes of a model for the EXACT 3D view: IfcOpenShell, fast, with fallbacks.
+
+In the browser the 3D view normally uses IFClite (see web.scene); this is the
+IfcOpenShell way: the "Exact" view, the fallback, and native Python.
 
 IfcOpenShell computes geometry with one of several kernels. Its default,
 OpenCascade, is slow for triangle-mesh geometry (``IfcPolygonalFaceSet``,
 ``IfcTriangulatedFaceSet``), and big coordination models (e.g. exported from
 Solibri, or IFC4 reference view) consist almost entirely of such meshes. CGAL
 ("cgal-simple") is about ten times faster there. Measured on a 132 MB IFC4
-model with 6 800 elements: OpenCascade 69 s, this module 10 s (native Python;
-the browser is slower, but by the same factor).
+model with 6 800 elements: OpenCascade 69 s, this module 10 s (native Python).
+In the browser CGAL can hang (see FAST_USABLE): there OpenCascade does all.
 
 CGAL alone is not enough, so the shapes are computed in steps:
 
 1. All elements that need no boolean operation, with CGAL. Its booleans are
-   avoided: natively it fails silently when cutting openings into a mesh, in
-   the browser (WebAssembly) it can take many minutes per element.
+   avoided: natively it fails silently when cutting openings into a mesh.
 2. Elements with openings: many exports write the final shape (openings
    already cut) AND the opening objects; then the uncut shape is the right
    one. This is checked with the geometry (sample points inside each opening

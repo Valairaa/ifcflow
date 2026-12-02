@@ -85,13 +85,25 @@ All 3D views share the model buffers the editor keeps (one request to Python).
    are bytes and travel to the browser as typed arrays (no JSON, no copy).
    Models the view already has (`known`) are not sent again. While a model
    is computed, the 3D view shows how many elements are done.
-   The geometry kernel is chosen per element (`shapes.py`): CGAL for all,
-   because IfcOpenShell's default (OpenCascade) is about 10x slower on mesh
-   geometry (IfcPolygonalFaceSet, typical for coordination exports).
-   OpenCascade only redoes what CGAL can't: openings it fails to cut (unless
-   the mesh already has the holes, which is checked with sample points) and
-   meshes declared closed in the IFC that come back with holes. 132 MB model
-   with 6 800 elements: 69 s -> 10 s (native).
+
+   **Two ways to get the triangles** (menu "…" → 3D view: Fast / Exact):
+   - *Fast* (default in the browser): `web.scene(sources=True)` sends each
+     model as IFC text plus its element table; the web worker computes the
+     triangles with [IFClite](https://github.com/ltplus-ag/ifc-lite)
+     (`frontend/src/engine/ifclite.ts`) into the same buffers. A model whose
+     geometry hasn't changed since Load IFC is sent as the file's bytes
+     (`sources.py`); otherwise Python writes it anew (`file.to_string()`).
+     132 MB model with 6 800 elements: about 4 s in the browser, where
+     IfcOpenShell needs many minutes. If IFClite fails, the worker falls
+     back to the exact way.
+   - *Exact*: IfcOpenShell computes the triangles in Python (`scene.tessellate`,
+     kernels per element in `shapes.py`: CGAL natively, OpenCascade where
+     needed and always in the browser, where CGAL can hang).
+
+   Only the VIEW differs: every node computes with IfcOpenShell either way.
+   All coordinates the view gets are minus `origin` (`scene.model_origin`),
+   so models in national coordinates (LV95: x = 2 600 000 m) keep
+   millimetres in float32 buffers; vectors of node results are shifted too.
 4. `frontend/src/viewer/SceneView.ts` draws them with three.js: one draw call
    per model, drawing only when something changed, edge lines up to 400k
    triangles. Elements of the selected node are highlighted with a second

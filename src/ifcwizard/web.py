@@ -15,7 +15,10 @@ from __future__ import annotations
 
 import json
 import logging
+from dataclasses import dataclass, field
 from typing import Any
+
+import ifcopenshell
 
 from ifcwizard.core.engine import Engine, GraphError
 from ifcwizard.core.graph import Graph
@@ -23,25 +26,63 @@ from ifcwizard.core.registry import registry
 from ifcwizard.core.types import PortType
 from ifcwizard.nodes import load_builtin_nodes
 from ifcwizard.scene import (
+    ModelMesh,
     NodeOutputs,
+    Origin,
     Progress,
     SceneCache,
     collect,
+    element_table,
     final_models,
+    model_key,
+    model_origin,
     preview_mesh,
+    tessellate,
 )
 from ifcwizard.serialize import run_to_json
+from ifcwizard.sources import geometry_fingerprint, ifc_bytes
 
 logger = logging.getLogger(__name__)
 
 # One engine per browser tab: its cache makes re-runs after small edits fast.
 _engine: Engine | None = None
+
+
+@dataclass
+class _Frozen:
+    """A model as it was right after one node ("show this stage in 3D")."""
+
+    key: str
+    schema: str
+    fingerprint: tuple[int, ...]
+    origin: Origin
+    text: bytes  # IFC text at that moment (later nodes may change the model object)
+    elements: list[dict[str, Any]]
+    meshes: dict[Origin, ModelMesh] = field(default_factory=dict)  # exact 3D, made on demand
+
+    @classmethod
+    def of(cls, file: ifcopenshell.file) -> _Frozen:
+        return cls(
+            key=model_key(file),
+            schema=file.schema,
+            fingerprint=geometry_fingerprint(file),
+            origin=model_origin(file),
+            text=ifc_bytes(file),
+            elements=element_table(file),
+        )
+
+    def mesh(self, origin: Origin, progress: Progress | None) -> ModelMesh:
+        if origin not in self.meshes:
+            copy = ifcopenshell.file.from_string(self.text.decode("utf-8"))
+            self.meshes = {origin: tessellate(copy, progress, origin, key=self.key)}
+        return self.meshes[origin]
+
+
 # What the last run produced, for the 3D view (see scene.py).
 _scene_cache = SceneCache()
 _outputs: dict[str, NodeOutputs] = {}
 _model_inputs: dict[str, list[str]] = {}
 # "Show this stage in 3D": the models as they were right after one node.
-_snapshot_cache = SceneCache()
 _snapshot: dict[str, Any] = {"node": None, "models": []}
 
 
@@ -81,9 +122,9 @@ def run(graph_json: str, view_node: str | None = None) -> str:
             for value in result.outputs.values():
                 collect(value, found)
             outputs[node_id] = found
-            if node_id == view_node:
+            if node_id == view_node:  # frozen now: later nodes may change the models
                 snapshot["node"] = node_id
-                snapshot["models"] = [_snapshot_cache.model(f) for f in found.files]
+                snapshot["models"] = [_Frozen.of(f) for f in found.files]
 
         results = run_to_json(_engine, graph, on_result=remember)
     except (GraphError, KeyError, ValueError) as exc:
@@ -91,7 +132,6 @@ def run(graph_json: str, view_node: str | None = None) -> str:
     _outputs.clear()
     _outputs.update(outputs)
     _snapshot.update(snapshot)
-    _snapshot_cache.forget_except({m.key for m in snapshot["models"]})
     _model_inputs.clear()
     _model_inputs.update(_model_wires(graph))
     return json.dumps({"results": results}, default=str)
@@ -111,37 +151,68 @@ def _model_wires(graph: Graph) -> dict[str, list[str]]:
     return wires
 
 
-def scene(known: list[str] | None = None, progress: Progress | None = None) -> dict[str, Any]:
-    """The 3D scene of the last run: models (as triangle buffers) and shapes.
+def scene(
+    known: list[str] | None = None,
+    progress: Progress | None = None,
+    sources: bool = False,
+) -> dict[str, Any]:
+    """The 3D scene of the last run: models and the shapes of geometry outputs.
 
-    ``known`` lists "key:version" of models the 3D view already has; those
-    are sent without their (big) buffers. Buffers are bytes; the web worker
-    passes them to the browser as typed arrays. ``progress(done, total)``
-    reports the elements while a model is computed (big models take a while).
+    ``sources=True``: models come as IFC text (``"source"``) plus their element
+    table; the browser computes the triangles with IFClite (fast). Otherwise
+    IfcOpenShell computes them here (exact, slower): triangle buffers as bytes,
+    which the web worker passes to the browser as typed arrays.
+
+    ``known`` lists the versions the 3D view already has; those are sent
+    without their (big) data. ``progress(done, total)`` reports the elements
+    while IfcOpenShell computes a model. All coordinates are minus ``origin``
+    (see scene.model_origin), so models in national coordinates stay exact.
     """
     known_set = set(known or [])
     stage = _snapshot["node"]
-    if stage is not None:  # a stage of the work, see run(view_node=...)
-        meshes, prefix = _snapshot["models"], f"stage-{stage}"
-    else:
-        meshes = [_scene_cache.model(f, progress) for f in final_models(_outputs, _model_inputs)]
-        prefix = "final"
-        _scene_cache.forget_except({m.key for m in meshes})
+    frozen: list[_Frozen] = _snapshot["models"] if stage is not None else []
+    live = [] if stage is not None else final_models(_outputs, _model_inputs)
+    origins = [m.origin for m in frozen] + [model_origin(f) for f in live[:1]]
+    origin: Origin = origins[0] if origins else (0.0, 0.0, 0.0)
+    prefix = f"stage-{stage}" if stage is not None else "final"
+    way = "lite" if sources else "exact"  # the same model looks a bit different in each
+
     models = []
-    for mesh in meshes:
-        # the stage is part of the version: the same model looks different at each stage
-        version = f"{prefix}:{mesh.key}:{len(mesh.elements)}:{len(mesh.indices)}"
-        if version in known_set:
-            models.append({"key": mesh.key, "version": version, "unchanged": True})
+    for item in [*frozen, *live]:
+        if isinstance(item, _Frozen):
+            key, schema, fingerprint = item.key, item.schema, item.fingerprint
         else:
+            key, schema, fingerprint = model_key(item), item.schema, geometry_fingerprint(item)
+        version = f"{prefix}:{way}:{key}:{','.join(map(str, fingerprint))}:{origin}"
+        if version in known_set:
+            models.append({"key": key, "version": version, "unchanged": True})
+        elif sources:
+            text = item.text if isinstance(item, _Frozen) else ifc_bytes(item)
+            elements = item.elements if isinstance(item, _Frozen) else element_table(item)
+            models.append(
+                {
+                    "key": key,
+                    "version": version,
+                    "schema": schema,
+                    "source": text,
+                    "elements": elements,
+                }
+            )
+        else:
+            if isinstance(item, _Frozen):
+                mesh = item.mesh(origin, progress)
+            else:
+                mesh = _scene_cache.model(item, progress, origin)
             models.append({**mesh.to_dict(), "version": version})
+    if stage is None:
+        _scene_cache.forget_except({model_key(f) for f in live})
     shown = [stage] if stage is not None else list(_outputs)
     previews = [
-        {"node": node_id, **preview_mesh(mesh)}
+        {"node": node_id, **preview_mesh(mesh, origin)}
         for node_id in shown
         for mesh in _outputs.get(node_id, NodeOutputs()).meshes
     ]
-    return {"models": models, "previews": previews, "stage": stage}
+    return {"models": models, "previews": previews, "stage": stage, "origin": list(origin)}
 
 
 def element_info(model: str, element_id: int) -> str:

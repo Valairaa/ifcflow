@@ -38,11 +38,13 @@ import numpy as np
 
 from ifcwizard.mesh import Mesh
 from ifcwizard.shapes import candidates, iter_shapes
+from ifcwizard.sources import geometry_fingerprint
 from ifcwizard.vector import Vector
 
 logger = logging.getLogger(__name__)
 
 Progress = Callable[[int, int], None]  # (elements done, elements in total)
+Origin = tuple[float, float, float]  # subtracted from all coordinates the 3D view gets
 PROGRESS_INTERVAL_S = 0.25
 
 # Classes not shown: they would hide everything else (rooms, openings).
@@ -115,8 +117,20 @@ def _color(material: Any, ifc_class: str) -> tuple[tuple[float, float, float], b
     return (float(d.r()), float(d.g()), float(d.b())), transparent
 
 
-def tessellate(file: ifcopenshell.file, progress: Progress | None = None) -> ModelMesh:
-    """All visible elements of a model as one triangle buffer (world coordinates, metres).
+def tessellate(
+    file: ifcopenshell.file,
+    progress: Progress | None = None,
+    origin: Origin = (0.0, 0.0, 0.0),
+    key: str | None = None,
+) -> ModelMesh:
+    """All visible elements of a model as one triangle buffer (metres, minus ``origin``).
+
+    The browser computes the 3D view with IFClite (see web.scene); this is
+    the exact IfcOpenShell way, used when IFClite is not available or the
+    user asks for it, and natively. ``origin`` is subtracted in double
+    precision, so models in national coordinates (e.g. LV95, x = 2 600 000 m)
+    keep millimetres in the float32 buffers. ``key``: the model key, if
+    ``file`` is a copy (a stage of the work re-opened from its text).
 
     Speed: shapes are computed in their LOCAL coordinates, so IfcOpenShell
     computes a shape that many elements share (types, mapped items: windows,
@@ -135,7 +149,7 @@ def tessellate(file: ifcopenshell.file, progress: Progress | None = None) -> Mod
     reported = time.monotonic()
     for count, (kernel, shape) in enumerate(iter_shapes(file, hidden, wanted), start=1):
         try:
-            _add_shape(file, kernel, shape, elements, parts, shapes)
+            _add_shape(file, kernel, shape, elements, parts, shapes, origin)
         except Exception:  # one odd element must not hide the whole model
             logger.warning("Could not show element #%s", shape.id, exc_info=True)
         if progress is not None and time.monotonic() - reported > PROGRESS_INTERVAL_S:
@@ -157,7 +171,7 @@ def tessellate(file: ifcopenshell.file, progress: Progress | None = None) -> Mod
             counts[transparent] += len(faces)
     empty3 = np.zeros((0, 3), dtype=np.float32)
     return ModelMesh(
-        key=model_key(file),
+        key=key or model_key(file),
         schema=file.schema,
         positions=np.concatenate(positions) if positions else empty3,
         normals=np.concatenate(normals) if normals else empty3,
@@ -214,6 +228,7 @@ def _add_shape(
     elements: list[dict[str, Any]],
     parts: dict[bool, list[tuple[np.ndarray, ...]]],
     shapes: dict[tuple[str, str, str], list[tuple[bool, np.ndarray, ...]]],
+    origin: Origin = (0.0, 0.0, 0.0),
 ) -> None:
     element = file.by_id(shape.id)
     ifc_class = element.is_a()
@@ -226,7 +241,7 @@ def _add_shape(
         return
     # 4 x 4 placement in metres; IfcOpenShell gives it column by column
     matrix = np.array(shape.transformation.matrix, dtype=np.float64).reshape(4, 4).T
-    rotation, offset = matrix[:3, :3], matrix[:3, 3]
+    rotation, offset = matrix[:3, :3], matrix[:3, 3] - np.asarray(origin, dtype=np.float64)
     owner = len(elements)
     elements.append(
         {
@@ -240,6 +255,48 @@ def _add_shape(
         world = (verts @ rotation.T + offset).astype(np.float32)
         turned = (normals @ rotation.T).astype(np.float32)
         parts[transparent].append((world, turned, cols, faces, owner))
+
+
+def element_table(file: ifcopenshell.file) -> list[dict[str, Any]]:
+    """The elements the 3D view may show: id, GlobalId, class and name (as in ModelMesh)."""
+    hidden = {e.id() for cls in HIDDEN_CLASSES for e in file.by_type(cls)}
+    return [
+        {
+            "id": p.id(),
+            "global_id": getattr(p, "GlobalId", None),
+            "ifc_class": p.is_a(),
+            "name": getattr(p, "Name", None),
+        }
+        for p in file.by_type("IfcProduct")
+        if p.Representation and p.id() not in hidden
+    ]
+
+
+ORIGIN_FROM_M = 1000.0  # models further away than this get their own origin
+
+
+def model_origin(file: ifcopenshell.file) -> Origin:
+    """A point near the model (metres, whole metres, z = 0), or (0, 0, 0) for models near 0.
+
+    float32 (the 3D buffers) has about 7 digits: at x = 2 600 000 m (LV95)
+    that is 25 cm. Everything the 3D view gets is shifted by this origin.
+    """
+    import ifcopenshell.util.placement
+    import ifcopenshell.util.unit
+
+    scale = ifcopenshell.util.unit.calculate_unit_scale(file)
+    for product in file.by_type("IfcElement"):
+        if not (product.Representation and product.ObjectPlacement):
+            continue
+        try:
+            matrix = ifcopenshell.util.placement.get_local_placement(product.ObjectPlacement)
+        except Exception:  # an odd placement: try the next element
+            continue
+        x, y = (float(v) * scale for v in matrix[:2, 3])
+        if max(abs(x), abs(y)) < ORIGIN_FROM_M:
+            return (0.0, 0.0, 0.0)
+        return (float(round(x)), float(round(y)), 0.0)
+    return (0.0, 0.0, 0.0)
 
 
 # --- What a run produced -------------------------------------------------------------------
@@ -283,17 +340,22 @@ class SceneCache:
     """Keeps tessellated models between runs while the same model object is in use."""
 
     def __init__(self) -> None:
-        # key -> (model object, element count, mesh); the reference keeps id() unique
-        self._models: dict[str, tuple[ifcopenshell.file, int, ModelMesh]] = {}
+        # key -> (model object, fingerprint + origin, mesh); the reference keeps id() unique
+        self._models: dict[str, tuple[ifcopenshell.file, tuple[Any, ...], ModelMesh]] = {}
 
-    def model(self, file: ifcopenshell.file, progress: Progress | None = None) -> ModelMesh:
+    def model(
+        self,
+        file: ifcopenshell.file,
+        progress: Progress | None = None,
+        origin: Origin = (0.0, 0.0, 0.0),
+    ) -> ModelMesh:
         key = model_key(file)
-        count = len(file.by_type("IfcProduct"))
+        state = (geometry_fingerprint(file), origin)
         cached = self._models.get(key)
-        if cached and cached[0] is file and cached[1] == count:
+        if cached and cached[0] is file and cached[1] == state:
             return cached[2]
-        mesh = tessellate(file, progress)
-        self._models[key] = (file, count, mesh)
+        mesh = tessellate(file, progress, origin)
+        self._models[key] = (file, state, mesh)
         return mesh
 
     def forget_except(self, keys: set[str]) -> None:
@@ -328,9 +390,10 @@ def final_models(
     return list(seen.values())
 
 
-def preview_mesh(mesh: Mesh) -> dict[str, Any]:
+def preview_mesh(mesh: Mesh, origin: Origin = (0.0, 0.0, 0.0)) -> dict[str, Any]:
+    shifted = mesh.vertices - np.asarray(origin, dtype=np.float64)  # before float32, see Origin
     return {
-        "positions": mesh.vertices.astype(np.float32).tobytes(),
+        "positions": shifted.astype(np.float32).tobytes(),
         "indices": mesh.faces.astype(np.uint32).tobytes(),
         "color": mesh.color,
     }
@@ -338,6 +401,9 @@ def preview_mesh(mesh: Mesh) -> dict[str, Any]:
 
 __all__ = [
     "ModelMesh",
+    "Origin",
+    "element_table",
+    "model_origin",
     "NodeOutputs",
     "SceneCache",
     "collect",
