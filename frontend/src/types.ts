@@ -107,6 +107,8 @@ export interface SceneModel {
   transparent_from?: number; // first transparent triangle
   triangle_element?: Uint8Array; // uint32 index into elements, per triangle
   elements?: SceneElement[];
+  /** A part of a model that is still building up (no edge lines, the camera follows it). */
+  draft?: boolean;
 }
 
 /** A shape from a geometry output of a node. */

@@ -101,6 +101,9 @@ All 3D views share the model buffers the editor keeps (one request to Python).
      library comes from `wheels/nodes.json` (written at build time by
      `tools/build_web_wheel.py`), files go to the Python worker's queue, and
      a dropped `.ifc` gets its Load IFC node and shows in 3D right away.
+     IFClite computes in batches of 500 elements; each batch is shown as
+     soon as it is done (a "draft" part: no edge lines, the camera follows
+     until the user moves it), then one model replaces the parts.
    - *Exact*: IfcOpenShell computes the triangles in Python (`scene.tessellate`,
      kernels per element in `shapes.py`: CGAL natively, OpenCascade where
      needed and always in the browser, where CGAL can hang).

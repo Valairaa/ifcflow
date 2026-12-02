@@ -390,6 +390,17 @@ function Editor() {
     // Python's scene (complete: GlobalIds, highlighting) always wins over the early one
     const pythonShown = () =>
       (sceneNow.current?.models ?? []).some((m) => !m.key.startsWith("early:"));
+    // each computed part shows at once: the model builds up instead of popping up at the end
+    engine.onModelChunk = (name, model, origin) => {
+      if (exactNow.current || pythonShown() || !usedInGraph(name)) return;
+      setScene((now) => {
+        const prefix = `early:${name}#`;
+        const parts = (now?.models ?? []).filter((m) => m.key.startsWith(prefix));
+        const key = `${prefix}${parts.length}`;
+        const part = { key, version: key, draft: true, ...model };
+        return { models: [...parts, part], previews: [], origin, stage: null };
+      });
+    };
     engine.onModelReady = (name, ok) => {
       setEarlyProgress(null);
       if (!ok || exactNow.current || pythonShown() || !usedInGraph(name)) return;
@@ -399,6 +410,7 @@ function Editor() {
     };
     return () => {
       engine.onModelProgress = undefined;
+      engine.onModelChunk = undefined;
       engine.onModelReady = undefined;
     };
   }, []);

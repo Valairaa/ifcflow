@@ -17,7 +17,8 @@ export type LiteRequest =
 export type LiteResponse =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string }
-  | { type: "progress"; done: number; total: number };
+  | { type: "progress"; done: number; total: number }
+  | { type: "chunk"; name: string; model: LiteModel; origin: number[] };
 
 const MAX_FILES = 3; // prepared models kept (memory: about 60 MB per 1 M triangles)
 const prepared = new Map<string, Promise<Prepared>>();
@@ -29,7 +30,12 @@ async function handle(request: LiteRequest): Promise<unknown> {
   switch (request.type) {
     case "prepare": {
       prepared.delete(request.name); // a new upload with the same name replaces it
-      const job = prepare(request.data, progress);
+      const name = request.name;
+      const job = prepare(request.data, progress, (model, origin) =>
+        postMessage({ type: "chunk", name, model, origin } satisfies LiteResponse, {
+          transfer: buffersOf(model),
+        }),
+      );
       prepared.set(request.name, job);
       while (prepared.size > MAX_FILES) prepared.delete(prepared.keys().next().value!);
       job.catch(() => prepared.get(request.name) === job && prepared.delete(request.name));

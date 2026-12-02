@@ -55,6 +55,8 @@ export interface EngineClient {
   /** Called while the triangles of an uploaded IFC file are computed, and when done (ok or not). */
   onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
+  /** A part of an uploaded IFC file's model, as soon as it is computed (the model builds up). */
+  onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
@@ -146,6 +148,7 @@ export class BrowserEngine implements EngineClient {
   private origins = new Map<string, number[]>(); // per prepared file: the origin it is shown with
   onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
+  onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
 
   constructor(
     onProgress: (text: string) => void,
@@ -172,6 +175,7 @@ export class BrowserEngine implements EngineClient {
     this.lite.onmessage = (event: MessageEvent<LiteResponse>) => {
       const msg = event.data;
       if ("type" in msg) {
+        if (msg.type === "chunk") return this.onModelChunk?.(msg.name, msg.model, msg.origin);
         if (this.preparing) this.onModelProgress?.(this.preparing, msg.done, msg.total);
         this.sceneProgress?.(msg.done, msg.total);
         return;

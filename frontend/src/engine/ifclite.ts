@@ -48,17 +48,25 @@ export interface Prepared {
   origin: number[];
 }
 
-/** Triangles of a model's IFC text (the slow step: about 2 s for 130 MB). */
+/**
+ * Triangles of a model's IFC text (the slow step: about 2 s for 130 MB).
+ * `onChunk` gets the view's buffers of each batch as soon as it is done, so the
+ * model can build up on screen instead of appearing only at the end.
+ */
 export async function prepare(
   source: Uint8Array,
   progress: (done: number, total: number) => void = () => undefined,
+  onChunk?: (chunk: LiteModel, origin: number[]) => void,
 ): Promise<Prepared> {
   const api = await loadLite();
   const pre = api.buildPrePassOnce(source);
   try {
     const rtc: number[] = pre.needsShift && pre.rtcOffset ? Array.from(pre.rtcOffset) : [0, 0, 0];
-    const parts: Record<"opaque" | "glass", Part[]> = { opaque: [], glass: [] };
-    const classes = new Map<number, string>();
+    const origin =
+      Math.max(Math.abs(rtc[0]), Math.abs(rtc[1])) < 1000
+        ? [0, 0, 0]
+        : [Math.round(rtc[0]), Math.round(rtc[1]), 0];
+    const all: Batch = { opaque: [], glass: [], classes: new Map() };
     const total: number = pre.totalJobs;
     for (let start = 0; start < total; start += BATCH) {
       const end = Math.min(start + BATCH, total);
@@ -76,6 +84,7 @@ export async function prepare(
         pre.styleIds,
         pre.styleColors,
       );
+      const done: Batch = { opaque: [], glass: [], classes: new Map() };
       try {
         for (let i = 0; i < batch.length; i++) {
           const mesh = batch.get(i);
@@ -83,10 +92,10 @@ export async function prepare(
           try {
             const ifcClass = mesh.ifcType;
             if (HIDDEN.has(ifcClass.toUpperCase()) || mesh.indices.length === 0) continue;
-            if (!classes.has(mesh.expressId)) classes.set(mesh.expressId, ifcClass);
+            done.classes.set(mesh.expressId, ifcClass);
             const color = mesh.color; // r, g, b, a (0..1)
             const glass = color[3] < 0.95 || TRANSPARENT_CLASSES.has(ifcClass.toUpperCase());
-            parts[glass ? "glass" : "opaque"].push(toPart(mesh, rtc, color));
+            done[glass ? "glass" : "opaque"].push(toPart(mesh, rtc, color));
           } finally {
             mesh.free();
           }
@@ -94,20 +103,33 @@ export async function prepare(
       } finally {
         batch.free();
       }
+      all.opaque.push(...done.opaque);
+      all.glass.push(...done.glass);
+      for (const [id, ifcClass] of done.classes)
+        if (!all.classes.has(id)) all.classes.set(id, ifcClass);
+      if (onChunk && done.opaque.length + done.glass.length > 0)
+        onChunk(meshFor(assemble(done, origin), origin), origin);
       progress(end, total);
     }
-    const origin =
-      Math.max(Math.abs(rtc[0]), Math.abs(rtc[1])) < 1000
-        ? [0, 0, 0]
-        : [Math.round(rtc[0]), Math.round(rtc[1]), 0];
-    return {
-      ...join(parts.opaque, parts.glass),
-      elements: [...classes].map(([id, ifcClass]) => ({ id, ifcClass })),
-      origin,
-    };
+    return assemble(all, origin);
   } finally {
     api.clearPrePassCache();
   }
+}
+
+/** Meshes of some elements, by kind, and the class of each element. */
+interface Batch {
+  opaque: Part[];
+  glass: Part[];
+  classes: Map<number, string>;
+}
+
+function assemble(batch: Batch, origin: number[]): Prepared {
+  return {
+    ...join(batch.opaque, batch.glass),
+    elements: [...batch.classes].map(([id, ifcClass]) => ({ id, ifcClass })),
+    origin,
+  };
 }
 
 /** The view's buffers (SceneModel fields): float32, minus `origin`, owners as element indices. */

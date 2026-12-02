@@ -181,6 +181,8 @@ export class SceneView {
       TWO: THREE.TOUCH.DOLLY_PAN,
     };
     controls.addEventListener("change", () => this.requestRender());
+    // the user moves the camera: no more automatic fitting while a model builds up
+    controls.addEventListener("start", () => (this.fittedOnce = true));
     return controls;
   }
 
@@ -219,7 +221,8 @@ export class SceneView {
     this.updateGrid();
     this.updateHighlight();
     if (!this.fittedOnce && this.models.size + this.previews.children.length > 0) {
-      this.fittedOnce = true;
+      // a model that is still building up (parts arriving) is fitted again with each part
+      this.fittedOnce = !data.models.every((m) => m.draft);
       this.view(this.mode === "persp" ? "iso" : this.mode);
     }
     this.requestRender();
@@ -249,7 +252,7 @@ export class SceneView {
     mesh.userData.model = model.key;
     this.scene.add(mesh);
     let edges: THREE.LineSegments | null = null;
-    if (index.length / 3 < EDGE_LIMIT) {
+    if (index.length / 3 < EDGE_LIMIT && !model.draft) {
       edges = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), this.materials.edges);
       edges.visible = this.showEdges;
       this.scene.add(edges);
