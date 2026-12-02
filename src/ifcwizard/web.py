@@ -188,7 +188,11 @@ def scene(
     stage = _snapshot["node"]
     frozen: list[_Frozen] = _snapshot["models"] if stage is not None else []
     live = [] if stage is not None else final_models(_outputs, _model_inputs)
-    origin = _scene_origin(frozen, live, file_origins or {})
+    # once per model (counting entities takes a moment for big models)
+    fingerprints = {id(f): geometry_fingerprint(f) for f in live}
+    paths = {id(f): source_file(f, fingerprints[id(f)]) for f in live}
+    names = {key: path.name if path is not None else None for key, path in paths.items()}
+    origin = _scene_origin(frozen, live, names, file_origins or {})
     prefix = f"stage-{stage}" if stage is not None else "final"
     way = "lite" if sources else "exact"  # the same model looks a bit different in each
 
@@ -197,7 +201,7 @@ def scene(
         if isinstance(item, _Frozen):
             key, schema, fingerprint = item.key, item.schema, item.fingerprint
         else:
-            key, schema, fingerprint = model_key(item), item.schema, geometry_fingerprint(item)
+            key, schema, fingerprint = model_key(item), item.schema, fingerprints[id(item)]
         version = f"{prefix}:{way}:{key}:{','.join(map(str, fingerprint))}:{origin}"
         if version in known_set:
             models.append({"key": key, "version": version, "unchanged": True})
@@ -206,9 +210,8 @@ def scene(
             if isinstance(item, _Frozen):
                 name, text, elements = item.file_name, item.text, item.elements
             else:
-                path = source_file(item)
-                name = path.name if path is not None else None
-                text = None if path is not None else ifc_bytes(item)
+                name = names[id(item)]
+                text = None if name is not None else item.to_string().encode("utf-8")
                 elements = element_table(item)
             model = {"key": key, "version": version, "schema": schema, "elements": elements}
             model.update({"source_file": name} if name is not None else {"source": text})
@@ -231,14 +234,16 @@ def scene(
 
 
 def _scene_origin(
-    frozen: list[_Frozen], live: list[ifcopenshell.file], file_origins: dict[str, list[float]]
+    frozen: list[_Frozen],
+    live: list[ifcopenshell.file],
+    names: dict[int, str | None],
+    file_origins: dict[str, list[float]],
 ) -> Origin:
     """One origin for the whole scene: that of its first model."""
     if frozen:
         name, fallback = frozen[0].file_name, frozen[0].origin
     elif live:
-        path = source_file(live[0])
-        name, fallback = (path.name if path else None), None
+        name, fallback = names[id(live[0])], None
     else:
         return (0.0, 0.0, 0.0)
     if name in file_origins:

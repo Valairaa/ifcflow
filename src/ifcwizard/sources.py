@@ -51,11 +51,12 @@ def remember(file: ifcopenshell.file, path: Path) -> None:
     _sources[id(file)] = _Source(file, path)
 
 
-def source_file(file: ifcopenshell.file) -> Path | None:
+def source_file(file: ifcopenshell.file, fingerprint: tuple[int, ...] | None = None) -> Path | None:
     """The file the model was opened from, if its bytes still are the model's IFC text.
 
     That is the case while the file on disk is unchanged and the model's
-    geometry hasn't changed since (see :func:`geometry_fingerprint`).
+    geometry hasn't changed since (see :func:`geometry_fingerprint`; pass it
+    if you have it, it costs a moment for big models).
     """
     source = _sources.get(id(file))
     if source is None or source.file() is not file:
@@ -66,7 +67,9 @@ def source_file(file: ifcopenshell.file) -> Path | None:
         return None
     if (stat.st_size, stat.st_mtime_ns) != source.stamp:
         return None
-    return source.path if geometry_fingerprint(file) == source.fingerprint else None
+    if fingerprint is None:
+        fingerprint = geometry_fingerprint(file)
+    return source.path if fingerprint == source.fingerprint else None
 
 
 def ifc_bytes(file: ifcopenshell.file) -> bytes:

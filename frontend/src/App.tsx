@@ -383,8 +383,6 @@ function Editor() {
   exactNow.current = exact3d;
   useEffect(() => {
     if (!engine.earlyScene) return;
-    const usedInGraph = (name: string) =>
-      current.current.nodes.some((n) => Object.values(n.data.values).includes(name));
     engine.onModelProgress = (_name, done, total) =>
       setEarlyProgress(done < total ? [done, total] : null);
     // Python's scene (complete: GlobalIds, highlighting) always wins over the early one
@@ -392,7 +390,7 @@ function Editor() {
       (sceneNow.current?.models ?? []).some((m) => !m.key.startsWith("early:"));
     // each computed part shows at once: the model builds up instead of popping up at the end
     engine.onModelChunk = (name, model, origin) => {
-      if (exactNow.current || pythonShown() || !usedInGraph(name)) return;
+      if (exactNow.current || pythonShown() || !usedFiles().has(name)) return;
       setScene((now) => {
         const prefix = `early:${name}#`;
         const parts = (now?.models ?? []).filter((m) => m.key.startsWith(prefix));
@@ -403,7 +401,7 @@ function Editor() {
     };
     engine.onModelReady = (name, ok) => {
       setEarlyProgress(null);
-      if (!ok || exactNow.current || pythonShown() || !usedInGraph(name)) return;
+      if (!ok || exactNow.current || pythonShown() || !usedFiles().has(name)) return;
       void engine.earlyScene?.(name).then((early) => {
         if (early && !pythonShown()) setScene({ ...early, stage: null });
       });
@@ -700,14 +698,14 @@ function Editor() {
     } else if (e.dataTransfer.files.length) {
       // a dropped IFC model gets its "Load IFC" node (it shows in 3D right away)
       const loader = specMap.get("ifc.load");
-      const used = new Set(current.current.nodes.flatMap((n) => Object.values(n.data.values)));
+      const used = usedFiles();
       let at = screenToFlowPosition({ x: e.clientX - 90, y: e.clientY - 15 });
       for (const file of Array.from(e.dataTransfer.files)) {
         if (!loader || !/\.ifc$/i.test(file.name) || used.has(file.name)) continue;
         addNodeAt(loader, at, { path: file.name });
         at = { x: at.x, y: at.y + 140 };
       }
-      void uploadFiles(e.dataTransfer.files);
+      void uploadFiles(e.dataTransfer.files, used);
     }
   };
 
@@ -912,7 +910,12 @@ function Editor() {
    * Files dropped or chosen by the user. IFC Wizard graphs are opened, everything
    * else (IFC, Excel, CSV, PDF, ...) goes into the workspace for the nodes.
    */
-  const uploadFiles = async (list: FileList | File[]) => {
+  /** Files the nodes use (values such as Load IFC's path). */
+  const usedFiles = () =>
+    new Set(current.current.nodes.flatMap((n) => Object.values(n.data.values)));
+
+  /** `used`: the files the nodes used before this upload (default: now). */
+  const uploadFiles = async (list: FileList | File[], used = usedFiles()) => {
     const stored: string[] = [];
     for (const file of Array.from(list)) {
       if (file.name.endsWith(".json") && looksLikeGraph(await readJson(file))) {
@@ -925,7 +928,8 @@ function Editor() {
     if (stored.length) {
       setMessage(`${t("uploaded")}: ${stored.join(", ")}`);
       await refreshFiles();
-      void runNow(); // a new version of an input file may change the result
+      // a new version of a file a node uses may change the result
+      if (stored.some((name) => used.has(name))) void runNow();
     }
   };
 
@@ -1039,9 +1043,10 @@ function Editor() {
   embedHandlers.current = () => ({
     loadGraph: (graph) => loadGraph(graph),
     addFile: async (name, data) => {
+      const used = usedFiles().has(name);
       await engine.writeFile(name, data);
       await refreshFiles();
-      void runNow();
+      if (used) void runNow(); // a new name: the graph that uses it runs when it comes
     },
     run: () => void runNow(),
     getGraph: () =>
@@ -1109,10 +1114,14 @@ function Editor() {
     async (file: File) => {
       // Not waiting for the engine (it may still start): the 3D view shows an IFC model
       // already, Python gets the file as soon as it is ready.
+      const used = usedFiles().has(file.name);
       void engine
         .writeFile(file.name, new Uint8Array(await file.arrayBuffer()))
         .then(() => refreshFiles())
-        .then(() => runNow()) // same name, new content: recompute
+        // same name, new content: recompute (a new name changes the node: auto-run does it)
+        .then(() => {
+          if (used) void runNow();
+        })
         .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
       return file.name;
     },
