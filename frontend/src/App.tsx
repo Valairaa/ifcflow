@@ -197,6 +197,8 @@ function Editor() {
   const [maximized, setMaximized] = useState<string | null>(null);
   const [scene, setScene] = useState<SceneData | null>(null);
   const [sceneBusy, setSceneBusy] = useState(false);
+  // Elements done / in total while a big model is computed for 3D (null: no count yet).
+  const [sceneProgress, setSceneProgress] = useState<[number, number] | null>(null);
   // Elements picked in 3D (Shift / Cmd click adds); the last one is shown in the info panel.
   const [picks, setPicks] = useState<Picked[]>([]);
   const picked = picks.length ? picks[picks.length - 1] : null;
@@ -326,8 +328,12 @@ function Editor() {
     let cancelled = false;
     const cache = modelCache.current;
     setSceneBusy(true);
+    setSceneProgress(null);
     engine
-      .scene([...cache.keys()]) // models we have are not sent again
+      .scene(
+        [...cache.keys()], // models we have are not sent again
+        (done, total) => !cancelled && setSceneProgress([done, total]),
+      )
       .then((data) => {
         if (cancelled) return;
         const models = data.models
@@ -1704,7 +1710,9 @@ function Editor() {
                         final: t("stageFinal"),
                         finalHint: t("stageFinalHint"),
                         backToFinal: t("stageBack"),
-                        busy: t("sceneBusy"),
+                        busy: sceneProgress
+                          ? `${t("sceneBusy")} ${sceneProgress[0].toLocaleString(lang)} / ${sceneProgress[1].toLocaleString(lang)}`
+                          : t("sceneBusy"),
                         colors: t("showColors"),
                         section: t("section"),
                         highlighted: t("highlighted"),

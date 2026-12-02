@@ -28,17 +28,22 @@ from __future__ import annotations
 
 import logging
 import math
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 import ifcopenshell
-import ifcopenshell.geom
 import numpy as np
 
 from ifcwizard.mesh import Mesh
+from ifcwizard.shapes import candidates, iter_shapes
 from ifcwizard.vector import Vector
 
 logger = logging.getLogger(__name__)
+
+Progress = Callable[[int, int], None]  # (elements done, elements in total)
+PROGRESS_INTERVAL_S = 0.25
 
 # Classes not shown: they would hide everything else (rooms, openings).
 HIDDEN_CLASSES = ("IfcSpace", "IfcOpeningElement")
@@ -110,31 +115,32 @@ def _color(material: Any, ifc_class: str) -> tuple[tuple[float, float, float], b
     return (float(d.r()), float(d.g()), float(d.b())), transparent
 
 
-def tessellate(file: ifcopenshell.file) -> ModelMesh:
+def tessellate(file: ifcopenshell.file, progress: Progress | None = None) -> ModelMesh:
     """All visible elements of a model as one triangle buffer (world coordinates, metres).
 
     Speed: shapes are computed in their LOCAL coordinates, so IfcOpenShell
     computes a shape that many elements share (types, mapped items: windows,
     doors, columns, ...) only once. Placing each element is a small numpy
     matrix product. On a test model this was 9x faster than world coordinates.
+    The geometry kernel is chosen per element (fast CGAL, OpenCascade where
+    needed), see shapes.py.
+
+    ``progress(done, total)`` is called now and then with the number of elements.
     """
-    settings = ifcopenshell.geom.settings()
-    settings.set("use-world-coords", False)
-    settings.set("weld-vertices", False)  # keep hard edges sharp (own normals per face)
-    exclude = [e for cls in HIDDEN_CLASSES for e in file.by_type(cls)]
+    hidden = [e for cls in HIDDEN_CLASSES for e in file.by_type(cls)]
+    wanted = candidates(file, hidden)
     parts: dict[bool, list[tuple[np.ndarray, ...]]] = {False: [], True: []}
     elements: list[dict[str, Any]] = []
-    shapes: dict[tuple[str, str], list[tuple[bool, np.ndarray, ...]]] = {}  # shared shapes
-    iterator = ifcopenshell.geom.iterator(settings, file, 1, exclude=exclude or None)
-    if iterator.initialize():
-        while True:
-            shape = iterator.get()
-            try:
-                _add_shape(file, shape, elements, parts, shapes)
-            except Exception:  # one odd element must not hide the whole model
-                logger.warning("Could not show element #%s", shape.id, exc_info=True)
-            if not iterator.next():
-                break
+    shapes: dict[tuple[str, str, str], list[tuple[bool, np.ndarray, ...]]] = {}  # shared shapes
+    reported = time.monotonic()
+    for count, (kernel, shape) in enumerate(iter_shapes(file, hidden, wanted), start=1):
+        try:
+            _add_shape(file, kernel, shape, elements, parts, shapes)
+        except Exception:  # one odd element must not hide the whole model
+            logger.warning("Could not show element #%s", shape.id, exc_info=True)
+        if progress is not None and time.monotonic() - reported > PROGRESS_INTERVAL_S:
+            progress(min(count, len(wanted)), len(wanted))
+            reported = time.monotonic()
 
     positions, normals, colors, indices, owners = [], [], [], [], []
     offset = 0
@@ -203,14 +209,16 @@ def _local_parts(shape: Any, ifc_class: str) -> list[tuple[bool, np.ndarray, ...
 
 def _add_shape(
     file: ifcopenshell.file,
+    kernel: str,
     shape: Any,
     elements: list[dict[str, Any]],
     parts: dict[bool, list[tuple[np.ndarray, ...]]],
-    shapes: dict[tuple[str, str], list[tuple[bool, np.ndarray, ...]]],
+    shapes: dict[tuple[str, str, str], list[tuple[bool, np.ndarray, ...]]],
 ) -> None:
     element = file.by_id(shape.id)
     ifc_class = element.is_a()
-    key = (str(shape.geometry.id), ifc_class)  # the same shape is computed once
+    # the same shape is computed once; per kernel, as a shape may be redone with another one
+    key = (kernel, str(shape.geometry.id), ifc_class)
     local = shapes.get(key)
     if local is None:
         local = shapes[key] = _local_parts(shape, ifc_class)
@@ -278,13 +286,13 @@ class SceneCache:
         # key -> (model object, element count, mesh); the reference keeps id() unique
         self._models: dict[str, tuple[ifcopenshell.file, int, ModelMesh]] = {}
 
-    def model(self, file: ifcopenshell.file) -> ModelMesh:
+    def model(self, file: ifcopenshell.file, progress: Progress | None = None) -> ModelMesh:
         key = model_key(file)
         count = len(file.by_type("IfcProduct"))
         cached = self._models.get(key)
         if cached and cached[0] is file and cached[1] == count:
             return cached[2]
-        mesh = tessellate(file)
+        mesh = tessellate(file, progress)
         self._models[key] = (file, count, mesh)
         return mesh
 

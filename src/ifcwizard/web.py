@@ -22,7 +22,14 @@ from ifcwizard.core.graph import Graph
 from ifcwizard.core.registry import registry
 from ifcwizard.core.types import PortType
 from ifcwizard.nodes import load_builtin_nodes
-from ifcwizard.scene import NodeOutputs, SceneCache, collect, final_models, preview_mesh
+from ifcwizard.scene import (
+    NodeOutputs,
+    Progress,
+    SceneCache,
+    collect,
+    final_models,
+    preview_mesh,
+)
 from ifcwizard.serialize import run_to_json
 
 logger = logging.getLogger(__name__)
@@ -104,19 +111,20 @@ def _model_wires(graph: Graph) -> dict[str, list[str]]:
     return wires
 
 
-def scene(known: list[str] | None = None) -> dict[str, Any]:
+def scene(known: list[str] | None = None, progress: Progress | None = None) -> dict[str, Any]:
     """The 3D scene of the last run: models (as triangle buffers) and shapes.
 
     ``known`` lists "key:version" of models the 3D view already has; those
     are sent without their (big) buffers. Buffers are bytes; the web worker
-    passes them to the browser as typed arrays.
+    passes them to the browser as typed arrays. ``progress(done, total)``
+    reports the elements while a model is computed (big models take a while).
     """
     known_set = set(known or [])
     stage = _snapshot["node"]
     if stage is not None:  # a stage of the work, see run(view_node=...)
         meshes, prefix = _snapshot["models"], f"stage-{stage}"
     else:
-        meshes = [_scene_cache.model(f) for f in final_models(_outputs, _model_inputs)]
+        meshes = [_scene_cache.model(f, progress) for f in final_models(_outputs, _model_inputs)]
         prefix = "final"
         _scene_cache.forget_except({m.key for m in meshes})
     models = []

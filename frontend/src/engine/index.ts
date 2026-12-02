@@ -16,6 +16,8 @@ export interface WorkspaceFile {
   size: number;
 }
 
+export type SceneProgress = (done: number, total: number) => void;
+
 export interface EngineClient {
   listNodes(): Promise<NodeSpec[]>;
   /** viewNode: the 3D view shows the models as they are right after this node. */
@@ -24,8 +26,11 @@ export interface EngineClient {
   readFile(name: string): Promise<Uint8Array>;
   deleteFile(name: string): Promise<void>;
   listFiles(): Promise<WorkspaceFile[]>;
-  /** 3D view: the scene of the last run (only the browser engine has it). */
-  scene?(known: string[]): Promise<SceneData>;
+  /**
+   * 3D view: the scene of the last run (only the browser engine has it).
+   * onProgress(done, total) counts the elements while a model is computed.
+   */
+  scene?(known: string[], onProgress?: SceneProgress): Promise<SceneData>;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
@@ -105,6 +110,7 @@ export class BrowserEngine implements EngineClient {
     { resolve: (v: unknown) => void; reject: (e: Error) => void }
   >();
   private ready: Promise<NodeSpec[]>;
+  private sceneProgress: SceneProgress | undefined;
 
   constructor(
     onProgress: (text: string) => void,
@@ -113,7 +119,11 @@ export class BrowserEngine implements EngineClient {
     this.worker = new Worker(new URL("./pyodide.worker.ts", import.meta.url), { type: "module" });
     this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const msg = event.data;
-      if ("type" in msg) return onProgress(msg.text);
+      if ("type" in msg) {
+        if (msg.type === "progress") onProgress(msg.text);
+        else this.sceneProgress?.(msg.done, msg.total);
+        return;
+      }
       const waiting = this.pending.get(msg.id);
       this.pending.delete(msg.id);
       if (msg.ok) waiting?.resolve(msg.result);
@@ -170,9 +180,14 @@ export class BrowserEngine implements EngineClient {
     return (await this.call({ type: "listFiles" })) as WorkspaceFile[];
   }
 
-  async scene(known: string[]) {
+  async scene(known: string[], onProgress?: SceneProgress) {
     await this.ready;
-    return (await this.call({ type: "scene", known })) as SceneData;
+    this.sceneProgress = onProgress; // requests run one after another in the worker
+    try {
+      return (await this.call({ type: "scene", known })) as SceneData;
+    } finally {
+      if (this.sceneProgress === onProgress) this.sceneProgress = undefined;
+    }
   }
 
   async elementInfo(model: string, elementId: number) {

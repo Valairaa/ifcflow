@@ -83,7 +83,15 @@ All 3D views share the model buffers the editor keeps (one request to Python).
 3. Each model is tessellated by IfcOpenShell once into ONE triangle buffer
    (metres, world coordinates) with a table triangle -> element. The buffers
    are bytes and travel to the browser as typed arrays (no JSON, no copy).
-   Models the view already has (`known`) are not sent again.
+   Models the view already has (`known`) are not sent again. While a model
+   is computed, the 3D view shows how many elements are done.
+   The geometry kernel is chosen per element (`shapes.py`): CGAL for all,
+   because IfcOpenShell's default (OpenCascade) is about 10x slower on mesh
+   geometry (IfcPolygonalFaceSet, typical for coordination exports).
+   OpenCascade only redoes what CGAL can't: openings it fails to cut (unless
+   the mesh already has the holes, which is checked with sample points) and
+   meshes declared closed in the IFC that come back with holes. 132 MB model
+   with 6 800 elements: 69 s -> 10 s (native).
 4. `frontend/src/viewer/SceneView.ts` draws them with three.js: one draw call
    per model, drawing only when something changed, edge lines up to 400k
    triangles. Elements of the selected node are highlighted with a second

@@ -37,7 +37,8 @@ export type WorkerRequest =
 export type WorkerResponse =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string }
-  | { type: "progress"; text: string };
+  | { type: "progress"; text: string }
+  | { type: "sceneProgress"; done: number; total: number };
 
 const WORKSPACE = "/workspace";
 let pyodide: PyodideInterface | null = null;
@@ -127,7 +128,10 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       // Triangle buffers arrive as bytes -> Uint8Array; they are transferred, not copied.
       const py = requirePyodide();
       const known = py.toPy(request.known);
-      const proxy = py.pyimport("ifcwizard.web").scene(known);
+      // big models take a while: Python reports the elements done now and then
+      const report = (done: number, total: number) =>
+        postMessage({ type: "sceneProgress", done, total } satisfies WorkerResponse);
+      const proxy = py.pyimport("ifcwizard.web").scene(known, report);
       known.destroy();
       const scene = proxy.toJs({ dict_converter: Object.fromEntries });
       proxy.destroy();
