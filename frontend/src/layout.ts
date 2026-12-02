@@ -14,7 +14,8 @@
 // between the node editor and a 3D view. There is at most ONE node editor.
 // The layout is remembered in this browser.
 
-export type Editor = "nodes" | "3d";
+/** "story": the same graph as steps that read as sentences (components/StoryView.tsx). */
+export type Editor = "nodes" | "3d" | "story";
 /** 3D camera: perspective (turn freely) or a parallel view like a plan. */
 export type Camera = "persp" | "top" | "front" | "side";
 
@@ -59,10 +60,12 @@ const split = (
 
 // --- Presets (buttons in the title bar) -----------------------------------------------------
 
-export type Preset = "nodes" | "split" | "four" | "3d";
+export type Preset = "story" | "nodes" | "split" | "four" | "3d";
 
 export function preset(name: Preset): LayoutNode {
   switch (name) {
+    case "story":
+      return split("row", pane("story"), pane("3d"), 0.5);
     case "nodes":
       return pane("nodes");
     case "split":
@@ -89,11 +92,15 @@ export function matchPreset(node: LayoutNode): Preset | null {
     n.kind === "pane"
       ? n.editor === "nodes"
         ? "N"
-        : n.camera
+        : n.editor === "story"
+          ? "S"
+          : n.camera
       : `${n.direction}(${shape(n.first)},${shape(n.second)})`;
   const wanted = shape(node);
   return (
-    (["nodes", "split", "four", "3d"] as Preset[]).find((p) => shape(preset(p)) === wanted) ?? null
+    (["story", "nodes", "split", "four", "3d"] as Preset[]).find(
+      (p) => shape(preset(p)) === wanted,
+    ) ?? null
   );
 }
 
@@ -105,6 +112,7 @@ export function panes(node: LayoutNode): Pane[] {
 
 export const count3d = (node: LayoutNode) => panes(node).filter((p) => p.editor === "3d").length;
 export const hasNodes = (node: LayoutNode) => panes(node).some((p) => p.editor === "nodes");
+export const hasStory = (node: LayoutNode) => panes(node).some((p) => p.editor === "story");
 
 /** Replace the node at `path` ("" = root, then "0"/"1" per level). */
 function mapAt(node: LayoutNode, path: string, fn: (n: LayoutNode) => LayoutNode): LayoutNode {
@@ -180,7 +188,7 @@ function valid(node: unknown, depth = 0): node is LayoutNode {
   if (n.kind === "pane")
     return (
       typeof n.id === "string" &&
-      (n.editor === "nodes" || n.editor === "3d") &&
+      (n.editor === "nodes" || n.editor === "3d" || n.editor === "story") &&
       CAMERAS.includes(n.camera as Camera)
     );
   return (
@@ -199,7 +207,7 @@ export function loadLayout(): LayoutNode {
   } catch {
     // broken entry: start with the default
   }
-  return preset("split");
+  return preset("story"); // new here: step by step (the node view is one click away)
 }
 
 export function saveLayout(node: LayoutNode): void {

@@ -1,0 +1,152 @@
+{
+  "about": "Guided building: for each node the sensible next steps ('next') and a sentence ('say', {port} = the input's value) for the story view. A next step is a node type, or {type, from, to} to name the ports of the wire. Checked by tests/test_guide.py.",
+  "steps": {
+    "ifc.load": {
+      "next": ["ifc.select", "ifc.storeys", "ifc.name_storeys", "ifc.base_quantities", "ifc.split_layers", "ifc.zones_from_spaces", "ifc.save"],
+      "say": {"de": "Öffne das Modell {path}", "en": "Open the model {path}", "fr": "Ouvre le modèle {path}"}
+    },
+    "ifc.new": {
+      "next": ["ifc.create_project", "ifc.create_element"],
+      "say": {"de": "Beginne ein neues Modell ({schema})", "en": "Start a new model ({schema})", "fr": "Commence un nouveau modèle ({schema})"}
+    },
+    "ifc.select": {
+      "next": ["ifc.filter", "data.elements_to_table", "view.color_by", "ifc.set_property", "ifc.change_class", "ifc.quantities", "check.clash", "ifc.remove_elements"],
+      "say": {"de": "Finde {query}", "en": "Find {query}", "fr": "Trouve les {query}"}
+    },
+    "ifc.filter": {
+      "next": [
+        {"type": "view.color", "from": "kept"},
+        {"type": "ifc.set_property", "from": "kept"},
+        {"type": "data.elements_to_table", "from": "kept"},
+        {"type": "ifc.quantities", "from": "kept"},
+        {"type": "ifc.remove_elements", "from": "kept"}
+      ],
+      "say": {"de": "Behalte nur die, bei denen {condition}", "en": "Keep only those where {condition}", "fr": "Garde seulement ceux où {condition}"}
+    },
+    "ifc.contents": {
+      "next": ["ifc.filter", "data.elements_to_table", "view.color_by"],
+      "say": {"de": "Nimm alles, was darin steht", "en": "Take everything inside", "fr": "Prends tout ce qu'il contient"}
+    },
+    "ifc.storeys": {
+      "next": [{"type": "list.item", "from": "storeys"}, {"type": "params.panel", "from": "names"}],
+      "say": {"de": "Hole die Geschosse", "en": "Get the storeys", "fr": "Prends les étages"}
+    },
+    "list.item": {
+      "next": [{"type": "ifc.contents", "from": "item"}, {"type": "params.panel", "from": "item"}],
+      "say": {"de": "Nimm Nummer {index}", "en": "Take number {index}", "fr": "Prends le numéro {index}"}
+    },
+    "data.elements_to_table": {
+      "next": ["data.write_table", "params.panel"],
+      "say": {"de": "Mach eine Tabelle[ mit {fields}]", "en": "Make a table[ with {fields}]", "fr": "Fais un tableau[ avec {fields}]"}
+    },
+    "data.write_table": {
+      "next": [],
+      "say": {"de": "Speichere die Tabelle als {path}", "en": "Save the table as {path}", "fr": "Enregistre le tableau sous {path}"}
+    },
+    "data.read_table": {
+      "next": [
+        {"type": "data.table_to_model", "from": "rows"},
+        {"type": "ifc.classify_table", "from": "rows"},
+        {"type": "data.apply_rules", "from": "rows"},
+        {"type": "params.panel", "from": "rows"}
+      ],
+      "say": {"de": "Lies die Tabelle {path}", "en": "Read the table {path}", "fr": "Lis le tableau {path}"}
+    },
+    "data.table": {
+      "next": [
+        {"type": "ifc.classify_table", "from": "rows"},
+        {"type": "data.apply_rules", "from": "rows"},
+        {"type": "data.table_to_model", "from": "rows"}
+      ],
+      "say": {"de": "Schreibe eine Tabelle", "en": "Type a table", "fr": "Écris un tableau"}
+    },
+    "data.table_to_model": {
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "params.panel", "from": "report"}],
+      "say": {"de": "Schreibe die Spalten als Eigenschaften ins Modell", "en": "Write the columns into the model as properties", "fr": "Écris les colonnes dans le modèle comme propriétés"}
+    },
+    "data.apply_rules": {
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "params.panel", "from": "report"}],
+      "say": {"de": "Wende die Regeln an", "en": "Apply the rules", "fr": "Applique les règles"}
+    },
+    "ifc.classify_table": {
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "params.panel", "from": "report"}],
+      "say": {"de": "Klassifiziere nach der Tabelle ({system})", "en": "Classify by the table ({system})", "fr": "Classe selon le tableau ({system})"}
+    },
+    "ifc.set_property": {
+      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table", "view.color_by"],
+      "say": {"de": "Setze {pset}.{property} auf {value}", "en": "Set {pset}.{property} to {value}", "fr": "Mets {pset}.{property} à {value}"}
+    },
+    "ifc.set_attribute": {
+      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table"],
+      "say": {"de": "Setze {attribute} auf {value}", "en": "Set {attribute} to {value}", "fr": "Mets {attribute} à {value}"}
+    },
+    "ifc.add_classification": {
+      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table"],
+      "say": {"de": "Klassifiziere als {system} {code}", "en": "Classify as {system} {code}", "fr": "Classe comme {system} {code}"}
+    },
+    "ifc.assign_material": {
+      "next": [{"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Gib ihnen das Material {material}", "en": "Give them the material {material}", "fr": "Donne-leur le matériau {material}"}
+    },
+    "ifc.change_class": {
+      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table"],
+      "say": {"de": "Mache daraus {ifc_class}", "en": "Turn them into {ifc_class}", "fr": "Transforme-les en {ifc_class}"}
+    },
+    "ifc.remove_elements": {
+      "next": [{"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Lösche sie", "en": "Delete them", "fr": "Supprime-les"}
+    },
+    "ifc.quantities": {
+      "next": [{"type": "params.panel", "from": "quantities"}],
+      "say": {"de": "Miss Volumen, Flächen und Längen", "en": "Measure volumes, areas and lengths", "fr": "Mesure volumes, surfaces et longueurs"}
+    },
+    "ifc.base_quantities": {
+      "next": [{"type": "data.elements_to_table", "from": "elements"}, {"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Berechne die Basismengen", "en": "Calculate the base quantities", "fr": "Calcule les quantités de base"}
+    },
+    "ifc.split_layers": {
+      "next": [{"type": "data.write_table", "from": "table"}, {"type": "view.color_by", "from": "parts"}, {"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Teile die Bauteile in ihre Schichten", "en": "Split the elements into their layers", "fr": "Découpe les éléments en couches"}
+    },
+    "ifc.zones_from_spaces": {
+      "next": [{"type": "data.write_table", "from": "table"}, {"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Bilde Zonen aus den Räumen nach {group_by}", "en": "Make zones from the spaces by {group_by}", "fr": "Forme des zones à partir des espaces selon {group_by}"}
+    },
+    "ifc.name_storeys": {
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "params.panel", "from": "new_names"}],
+      "say": {"de": "Benenne die Geschosse ({scheme})", "en": "Name the storeys ({scheme})", "fr": "Nomme les étages ({scheme})"}
+    },
+    "ifc.sort_into_storeys": {
+      "next": [{"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Ordne sie den Geschossen zu", "en": "Sort them into the storeys", "fr": "Range-les dans les étages"}
+    },
+    "check.clash": {
+      "next": [{"type": "data.write_table", "from": "clashes"}, {"type": "params.panel", "from": "clashes"}],
+      "say": {"de": "Prüfe, wo sie sich überschneiden", "en": "Check where they intersect", "fr": "Vérifie où ils se croisent"}
+    },
+    "view.color_by": {
+      "next": [],
+      "say": {"de": "Färbe sie nach {property}", "en": "Colour them by {property}", "fr": "Colore-les selon {property}"}
+    },
+    "view.color": {
+      "next": [],
+      "say": {"de": "Färbe sie {color}", "en": "Colour them {color}", "fr": "Colore-les en {color}"}
+    },
+    "ifc.save": {
+      "next": [],
+      "say": {"de": "Speichere das Modell als {path}", "en": "Save the model as {path}", "fr": "Enregistre le modèle sous {path}"}
+    },
+    "ifc.create_project": {
+      "next": [{"type": "ifc.create_element", "from": "file"}, {"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Lege Projekt und Geschosse an ({storeys})", "en": "Create the project and storeys ({storeys})", "fr": "Crée le projet et les étages ({storeys})"}
+    },
+    "ifc.create_element": {
+      "next": [{"type": "ifc.save", "from": "file"}],
+      "say": {"de": "Baue ein {ifc_class} «{name}»", "en": "Build an {ifc_class} «{name}»", "fr": "Construis un {ifc_class} «{name}»"}
+    },
+    "params.panel": {
+      "next": [],
+      "say": {"de": "Zeig es an", "en": "Show it", "fr": "Affiche-le"}
+    }
+  }
+}

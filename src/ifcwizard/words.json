@@ -1,0 +1,29 @@
+{
+  "about": "Everyday words for IFC classes (DE/EN/FR), first word = the name shown in sentences. Used by Select Elements (words.py) and the editor (story sentences, suggestions).",
+  "classes": {
+    "IfcWall": {"de": ["Wände", "Wand", "Mauern", "Mauer"], "en": ["walls", "wall"], "fr": ["murs", "mur"]},
+    "IfcSlab": {"de": ["Decken", "Decke", "Bodenplatten", "Bodenplatte"], "en": ["slabs", "slab"], "fr": ["dalles", "dalle", "planchers"]},
+    "IfcRoof": {"de": ["Dächer", "Dach"], "en": ["roofs", "roof"], "fr": ["toitures", "toits", "toit"]},
+    "IfcColumn": {"de": ["Stützen", "Stütze", "Säulen", "Säule"], "en": ["columns", "column"], "fr": ["poteaux", "poteau", "colonnes"]},
+    "IfcBeam": {"de": ["Träger", "Balken", "Unterzüge"], "en": ["beams", "beam"], "fr": ["poutres", "poutre"]},
+    "IfcDoor": {"de": ["Türen", "Tür"], "en": ["doors", "door"], "fr": ["portes", "porte"]},
+    "IfcWindow": {"de": ["Fenster"], "en": ["windows", "window"], "fr": ["fenêtres", "fenêtre"]},
+    "IfcStair": {"de": ["Treppen", "Treppe"], "en": ["stairs", "stair"], "fr": ["escaliers", "escalier"]},
+    "IfcRamp": {"de": ["Rampen", "Rampe"], "en": ["ramps", "ramp"], "fr": ["rampes", "rampe"]},
+    "IfcRailing": {"de": ["Geländer"], "en": ["railings", "railing"], "fr": ["garde-corps"]},
+    "IfcCurtainWall": {"de": ["Vorhangfassaden", "Vorhangfassade"], "en": ["curtain walls", "curtain wall"], "fr": ["murs-rideaux", "mur-rideau"]},
+    "IfcPlate": {"de": ["Platten", "Paneele"], "en": ["plates", "panels"], "fr": ["plaques", "panneaux"]},
+    "IfcMember": {"de": ["Stäbe", "Profile"], "en": ["members"], "fr": ["barres"]},
+    "IfcCovering": {"de": ["Bekleidungen", "Beläge"], "en": ["coverings", "covering"], "fr": ["revêtements", "revêtement"]},
+    "IfcFooting": {"de": ["Fundamente", "Fundament"], "en": ["footings", "foundations"], "fr": ["fondations", "semelles"]},
+    "IfcFurniture": {"de": ["Möbel"], "en": ["furniture"], "fr": ["mobilier", "meubles"]},
+    "IfcSpace": {"de": ["Räume", "Raum"], "en": ["spaces", "rooms", "room"], "fr": ["espaces", "pièces", "pièce"]},
+    "IfcBuildingStorey": {"de": ["Geschosse", "Geschoss", "Stockwerke"], "en": ["storeys", "storey", "levels"], "fr": ["étages", "étage"]},
+    "IfcOpeningElement": {"de": ["Öffnungen", "Öffnung", "Aussparungen"], "en": ["openings", "opening"], "fr": ["ouvertures", "ouverture"]},
+    "IfcBuildingElementProxy": {"de": ["Proxies", "Proxy", "unbestimmte Bauteile"], "en": ["proxies", "proxy"], "fr": ["proxys", "proxy"]},
+    "IfcPipeSegment": {"de": ["Rohre", "Rohr", "Leitungen"], "en": ["pipes", "pipe"], "fr": ["tuyaux", "tuyau"]},
+    "IfcDuctSegment": {"de": ["Kanäle", "Lüftungskanäle"], "en": ["ducts", "duct"], "fr": ["gaines", "conduits"]},
+    "IfcSanitaryTerminal": {"de": ["Sanitärobjekte", "Sanitär"], "en": ["sanitary terminals", "sanitary"], "fr": ["appareils sanitaires", "sanitaires"]},
+    "IfcElement": {"de": ["Bauteile", "Elemente", "alles"], "en": ["elements", "everything"], "fr": ["éléments", "tout"]}
+  }
+}

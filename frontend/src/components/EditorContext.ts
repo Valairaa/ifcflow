@@ -5,6 +5,7 @@
 // the nodes themselves (so running the graph does not touch the undo history).
 import { createContext, useContext } from "react";
 import type { Language } from "../i18n";
+import type { NextStep } from "../guide";
 import type { Mode } from "../library";
 import type { NodeResultJson } from "../types";
 
@@ -37,6 +38,14 @@ export interface EditorContextValue {
   lang: Language;
   /** "simple" (beginner) or "pro" (all tools, all options). */
   mode: Mode;
+  /** Guided building: what can come after a node (see guide.ts), [] if nothing. */
+  nextSteps: (nodeId: string) => NextStep[];
+  /** Add a suggested next step after a node and wire it. */
+  addNext: (nodeId: string, step: NextStep) => void;
+  /** Search everything that fits after a node (null: the node has no output). */
+  searchNext: ((nodeId: string) => void) | null;
+  /** Exactly one node is selected (the "what next?" bar shows only then). */
+  singleSelection: boolean;
 }
 
 export const EditorContext = createContext<EditorContextValue>({
@@ -55,6 +64,10 @@ export const EditorContext = createContext<EditorContextValue>({
   toggleViewNode: () => undefined,
   lang: "en",
   mode: "simple",
+  nextSteps: () => [],
+  addNext: () => undefined,
+  searchNext: null,
+  singleSelection: false,
 });
 
 export const useEditor = () => useContext(EditorContext);

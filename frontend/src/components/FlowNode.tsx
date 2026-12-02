@@ -13,7 +13,7 @@
 //
 // CSS classes "nodrag" / "nowheel" tell React Flow not to drag the node or
 // zoom the canvas while the user types or scrolls inside a widget.
-import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { Handle, NodeToolbar, Position, type NodeProps } from "@xyflow/react";
 import { Download, Eye, FolderOpen, Plus, X, Zap } from "lucide-react";
 import { cssColor } from "../colors";
 import { memo, useRef, useState } from "react";
@@ -25,11 +25,25 @@ import { IconTile, nodeIcon } from "../icons";
 import { groupOf } from "../library";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "../tsv";
 import { useEditor } from "./EditorContext";
+import NextSteps from "./NextSteps";
 import ValueView from "./ValueView";
+import { classWord } from "../words";
 
 function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
-  const { setValue, connectedInputs, results, lang, mode, downloadFile, viewNode, toggleViewNode } =
-    useEditor();
+  const {
+    setValue,
+    connectedInputs,
+    results,
+    lang,
+    mode,
+    downloadFile,
+    viewNode,
+    toggleViewNode,
+    nextSteps,
+    addNext,
+    searchNext,
+    singleSelection,
+  } = useEditor();
   // Nodes with a model, elements or shapes can be shown in 3D at their stage.
   const canShow3d = data.spec.outputs.some((p) =>
     ["ifc_file", "element", "geometry"].includes(p.type),
@@ -140,6 +154,23 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       </div>
 
       {result?.error && <Problem nodeId={id} result={result} />}
+
+      {/* "What next?" under the one selected node: the building blocks that fit */}
+      <NodeToolbar
+        isVisible={Boolean(selected && singleSelection)}
+        position={Position.Bottom}
+        align="start"
+      >
+        {selected && singleSelection && (
+          <NextSteps
+            steps={nextSteps(id)}
+            lang={lang}
+            onPick={(step) => addNext(id, step)}
+            onMore={spec.outputs.length && searchNext ? () => searchNext(id) : null}
+            collapsed={mode === "pro"}
+          />
+        )}
+      </NodeToolbar>
     </div>
   );
 }
@@ -170,7 +201,7 @@ const PROBLEM_TEXTS = {
  *   Input «model» is empty.  [+ Load IFC]      (adds the node and connects it)
  *   Waits for «Select Elements».  [Show]       (jumps to the node to fix first)
  */
-function Problem({ nodeId, result }: { nodeId: string; result: NodeResultJson }) {
+export function Problem({ nodeId, result }: { nodeId: string; result: NodeResultJson }) {
   const { lang, addSource, focusNode, typeLabel, nodeName, pickFile, setValue } = useEditor();
   const dialog = useRef<HTMLInputElement>(null);
   const texts = PROBLEM_TEXTS[lang];
@@ -229,7 +260,7 @@ function Problem({ nodeId, result }: { nodeId: string; result: NodeResultJson })
 }
 
 /** Files a writer node (Save IFC, Write Table, ...) has written in its last run. */
-function writtenFiles(
+export function writtenFiles(
   spec: FlowNode["data"]["spec"],
   result: NodeResultJson | undefined,
 ): string[] {
@@ -243,7 +274,7 @@ function writtenFiles(
  * Simple mode keeps nodes small: optional inputs that are not connected and
  * still have their default are folded away behind "+ N options".
  */
-function visibleInputs(
+export function visibleInputs(
   inputs: PortSpec[],
   mode: string,
   showAll: boolean,
@@ -254,22 +285,28 @@ function visibleInputs(
   return inputs.filter((p) => !p.optional || connected.has(p.name) || values[p.name] != null);
 }
 
-function hiddenCount(...args: Parameters<typeof visibleInputs>): number {
+export function hiddenCount(...args: Parameters<typeof visibleInputs>): number {
   return args[0].length - visibleInputs(...args).length;
+}
+
+/** How many items a list output holds (long lists arrive shortened, see serialize.py). */
+export function itemCount(value: unknown): number | null {
+  if (!Array.isArray(value)) return null;
+  // The last entry of a shortened list is "… N more".
+  const last = value[value.length - 1];
+  const more = typeof last === "string" ? /^… (\d+) more$/.exec(last) : null;
+  return more ? value.length - 1 + Number(more[1]) : value.length;
 }
 
 /** "(12)" after an output that holds a list, like the item count in Grasshopper. */
 function ItemCount({ value }: { value: unknown }) {
-  if (!Array.isArray(value)) return null;
-  // Long lists arrive shortened with a last entry "… N more" (see serialize.py).
-  const last = value[value.length - 1];
-  const more = typeof last === "string" ? /^… (\d+) more$/.exec(last) : null;
-  const count = more ? value.length - 1 + Number(more[1]) : value.length;
+  const count = itemCount(value);
+  if (count === null) return null;
   return <span className="item-count">{count}</span>;
 }
 
 /** The input field shown for an unconnected input. */
-function InputWidget({
+export function InputWidget({
   port,
   lang,
   value,
@@ -287,6 +324,28 @@ function InputWidget({
   // IFC files, elements and shapes can only come from a wire.
   if (port.type === "ifc_file" || port.type === "element" || port.type === "geometry") return null;
 
+  if (port.options && port.widget === "suggest") {
+    // free text with suggestions, e.g. the query of Select Elements ("IfcWall – Wände")
+    const list = `suggest-${port.name}`;
+    return (
+      <>
+        <input
+          className="nodrag"
+          type="text"
+          list={list}
+          value={String(current ?? "")}
+          onChange={(e) => onChange(e.target.value || null)}
+        />
+        <datalist id={list}>
+          {port.options.map((o) => (
+            <option key={o} value={o}>
+              {classWord(o, lang) ?? optionLabel(o, lang)}
+            </option>
+          ))}
+        </datalist>
+      </>
+    );
+  }
   if (port.options) {
     return (
       <select

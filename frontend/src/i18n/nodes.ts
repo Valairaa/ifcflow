@@ -57,7 +57,7 @@ const NODES: NodeTexts = {
   },
   "ifc.get_property": {
     de: {
-      label: "Property lesen",
+      label: "Eigenschaft lesen",
       description: "Liest einen Wert aus einem Pset (auch vom Typ geerbt).",
     },
     fr: {
@@ -74,7 +74,7 @@ const NODES: NodeTexts = {
   },
   "ifc.set_property": {
     de: {
-      label: "Property schreiben",
+      label: "Eigenschaft schreiben",
       description:
         "Schreibt einen Wert in ein Pset (wird bei Bedarf erstellt). Leere Werte werden übersprungen.",
     },
@@ -830,7 +830,7 @@ const NODES: NodeTexts = {
   },
   "ifc.base_quantities": {
     de: {
-      label: "Base Quantities erzeugen",
+      label: "Basismengen berechnen",
       description:
         "Berechnet die Standard-Mengen nach IFC (Qto_WallBaseQuantities, Qto_SlabBaseQuantities, Qto_SpaceBaseQuantities …): Längen, Flächen, Volumen, brutto und netto (ohne Öffnungen), und schreibt sie ins Modell. Leer = alle Bauteile und Räume.",
     },

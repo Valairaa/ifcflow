@@ -13,6 +13,7 @@ import {
   Plus,
   Sparkles,
   Wand2,
+  Map as MapIcon,
 } from "lucide-react";
 import { EXAMPLES, type Example } from "../examples";
 import { IconTile } from "../icons";
@@ -24,6 +25,7 @@ interface Props {
   onOpenGraph: () => void;
   onSearch: () => void;
   onWizard: () => void;
+  onLearn: () => void;
 }
 
 const STEPS = [
@@ -32,7 +34,14 @@ const STEPS = [
   { icon: Sparkles, color: "#34c759", text: "step3" },
 ] as const;
 
-export default function StartScreen({ t, onOpenExample, onOpenGraph, onSearch, onWizard }: Props) {
+export default function StartScreen({
+  t,
+  onOpenExample,
+  onOpenGraph,
+  onSearch,
+  onWizard,
+  onLearn,
+}: Props) {
   return (
     <div className="start-screen">
       <p className="eyebrow">IFC Wizard</p>
@@ -44,6 +53,14 @@ export default function StartScreen({ t, onOpenExample, onOpenGraph, onSearch, o
         <span className="start-wizard-text">
           <strong>{t("wizardStartTitle")}</strong>
           {t("wizardStartText")}
+        </span>
+        <ChevronRight size={18} />
+      </button>
+      <button className="start-wizard" onClick={onLearn}>
+        <IconTile icon={MapIcon} color="#30d158" size={40} />
+        <span className="start-wizard-text">
+          <strong>{t("learnStartTitle")}</strong>
+          {t("learnStartText")}
         </span>
         <ChevronRight size={18} />
       </button>

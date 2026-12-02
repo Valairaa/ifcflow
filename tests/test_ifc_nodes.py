@@ -130,3 +130,19 @@ def test_change_schema_explains_what_ifc2x3_cannot_hold():
     )
     with pytest.raises(ValueError, match="no counterpart.*IfcPolygonalFaceSet"):
         ChangeSchema("c").run(model, "IFC2X3")
+
+
+def test_select_understands_everyday_words_and_explains_mistakes(small_model):
+    from ifcwizard import words
+    from ifcwizard.nodes.ifc import SelectElements
+
+    assert words.to_query("Wände") == "IfcWall"
+    assert words.to_query("doors, fenêtres") == "IfcDoor, IfcWindow"
+    assert words.to_query("Wände, Pset_WallCommon.IsExternal=TRUE") == (
+        "IfcWall, Pset_WallCommon.IsExternal=TRUE"
+    )
+    model = ifcopenshell.open(str(small_model))
+    assert SelectElements("s").run(model, "Decken")["count"] == 1  # the slab
+    assert SelectElements("s").run(model, "walls")["count"] == 2
+    with pytest.raises(ValueError, match="not a query Select Elements understands"):
+        SelectElements("s").run(model, "Kühlschränke")

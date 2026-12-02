@@ -116,7 +116,7 @@ function PaneView(props: Props & { pane: Pane }) {
           onChange={(e) => change(setPane(layout, pane.id, { editor: e.target.value as Editor }))}
           onDoubleClick={(e) => e.stopPropagation()}
         >
-          {(["nodes", "3d"] as const).map((editor) => (
+          {(["story", "nodes", "3d"] as const).map((editor) => (
             <option key={editor} value={editor}>
               {texts.editors[editor]}
             </option>
