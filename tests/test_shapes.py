@@ -163,3 +163,10 @@ def test_inside_works_in_steps_for_big_meshes(monkeypatch):
     monkeypatch.setattr(shapes, "MAX_PAIRS", 20)  # 12 triangles: one point per step
     assert shapes.inside(points, box.vertices[box.faces]).tolist() == expected.tolist()
     assert expected.sum() == 8  # the 2 x 2 x 2 points inside
+
+
+def test_the_browser_uses_opencascade_only(monkeypatch):
+    """CGAL can hang in WebAssembly: there everything goes through OpenCascade."""
+    f, wall = model_with_wall(precut=False)
+    monkeypatch.setattr(shapes, "FAST_USABLE", False)
+    assert run(f)[wall.id()] == (shapes.EXACT, pytest.approx(CUT_AREA, abs=0.01))

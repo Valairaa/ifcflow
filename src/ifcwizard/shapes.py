@@ -29,6 +29,7 @@ Shapes are in LOCAL coordinates with their placement matrix (see scene.py).
 from __future__ import annotations
 
 import logging
+import sys
 from collections.abc import Iterable, Iterator
 from typing import Any
 
@@ -40,6 +41,10 @@ logger = logging.getLogger(__name__)
 
 FAST = "cgal-simple"
 EXACT = "opencascade"
+# CGAL in IfcOpenShell's WebAssembly build (Pyodide, 0.8.5) hangs on some ordinary mesh
+# elements (measured: an IfcWall of 5 IfcPolygonalFaceSet, 0.01 s natively, never ends
+# in the browser). A hanging call can't be interrupted there, so the browser doesn't use it.
+FAST_USABLE = sys.platform != "emscripten"
 UNCUT = "cgal-simple-uncut"  # tag of shapes whose openings are already in the mesh
 
 # Rays for the inside test; skewed so they don't run along edges of walls.
@@ -63,6 +68,12 @@ def iter_shapes(
     ``hidden``: elements not to compute (e.g. spaces); ``wanted``: the ids of
     :func:`candidates`, to know which elements are still missing at the end.
     """
+    if not FAST_USABLE:  # browser: CGAL can hang there, OpenCascade for everything
+        for shape in _iterate(file, EXACT, exclude=hidden):
+            if len(shape.geometry.faces):
+                yield EXACT, shape
+        return
+
     done: set[int] = set()
     retry: set[int] = set()  # elements for the next steps
     broken: set[int] = set()  # wrong triangulation: straight to OpenCascade
