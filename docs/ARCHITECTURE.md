@@ -97,6 +97,10 @@ All 3D views share the model buffers the editor keeps (one request to Python).
      the IFC text written anew (`file.to_string()`). The editor combines
      both (`BrowserEngine.scene`). If IFClite fails, IfcOpenShell computes
      the view and the editor says so.
+     The editor doesn't wait for its engine to start (5-8 s): the node
+     library comes from `wheels/nodes.json` (written at build time by
+     `tools/build_web_wheel.py`), files go to the Python worker's queue, and
+     a dropped `.ifc` gets its Load IFC node and shows in 3D right away.
    - *Exact*: IfcOpenShell computes the triangles in Python (`scene.tessellate`,
      kernels per element in `shapes.py`: CGAL natively, OpenCascade where
      needed and always in the browser, where CGAL can hang).

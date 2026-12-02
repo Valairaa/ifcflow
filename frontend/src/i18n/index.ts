@@ -24,6 +24,7 @@ const en = {
   showColors: "Show the colours (legend)",
   sceneBusy: "Computing 3D…",
   view3d: "3D view",
+  engineStarting: "Starting the engine…",
   view3dFast: "Fast",
   view3dFastHint:
     "IFClite: seconds even for big models. Only for viewing; nodes always compute with IfcOpenShell",
@@ -208,6 +209,7 @@ const de: Dictionary = {
   showColors: "Farben zeigen (Legende)",
   sceneBusy: "3D wird berechnet…",
   view3d: "3D-Ansicht",
+  engineStarting: "Engine startet…",
   view3dFast: "Schnell",
   view3dFastHint:
     "IFClite: auch grosse Modelle in Sekunden. Nur für die Anzeige; die Nodes rechnen immer mit IfcOpenShell",
@@ -397,6 +399,7 @@ const fr: Dictionary = {
   showColors: "Afficher les couleurs (légende)",
   sceneBusy: "Calcul de la 3D…",
   view3d: "Vue 3D",
+  engineStarting: "Démarrage du moteur…",
   view3dFast: "Rapide",
   view3dFastHint:
     "IFClite : quelques secondes même pour les grands modèles. Seulement pour l'affichage ; les nœuds calculent toujours avec IfcOpenShell",

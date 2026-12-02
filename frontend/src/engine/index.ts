@@ -30,6 +30,11 @@ export type SceneProgress = (done: number, total: number) => void;
 
 export interface EngineClient {
   listNodes(): Promise<NodeSpec[]>;
+  /**
+   * The node library before the engine is ready (built with the editor), so nodes
+   * can be shown and placed right away; null when there is none. Runs wait for the engine.
+   */
+  nodeMask?(): Promise<NodeSpec[] | null>;
   /** viewNode: the 3D view shows the models as they are right after this node. */
   run(graph: GraphJson, viewNode?: string | null): Promise<Record<string, NodeResultJson>>;
   writeFile(name: string, data: Uint8Array): Promise<void>;
@@ -235,6 +240,19 @@ export class BrowserEngine implements EngineClient {
     return this.ready;
   }
 
+  async nodeMask() {
+    try {
+      const url = new URL(
+        "wheels/nodes.json",
+        new URL(import.meta.env.BASE_URL, window.location.href),
+      );
+      const response = await fetch(url);
+      return response.ok ? ((await response.json()) as NodeSpec[]) : null;
+    } catch {
+      return null; // no mask: the editor waits for the engine
+    }
+  }
+
   async run(graph: GraphJson, viewNode: string | null = null) {
     await this.ready;
     const answer = (await this.call({
@@ -252,7 +270,7 @@ export class BrowserEngine implements EngineClient {
   async writeFile(name: string, data: Uint8Array) {
     // IFC: the 3D triangles are computed right away, while Python opens the model
     if (/\.ifc$/i.test(name)) void this.prepare(name, data.slice());
-    await this.ready;
+    // No waiting for the engine: the worker handles requests in order, after its start.
     await this.call({ type: "writeFile", name, data }, [data.buffer]);
   }
 

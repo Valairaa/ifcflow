@@ -82,7 +82,7 @@ import {
   saveAutosave,
   withNewIds,
 } from "./graphTransfer";
-import { createEngine, type WorkspaceFile } from "./engine";
+import { createEngine, scriptsAllowed, type WorkspaceFile } from "./engine";
 import FlowNodeView from "./components/FlowNode";
 import FrameView, {
   FRAME_COLORS,
@@ -176,6 +176,8 @@ function Editor() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [running, setRunning] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // false while Python starts in the browser (5-8 s): nodes can be placed, runs wait
+  const [engineReady, setEngineReady] = useState(false);
   reportProgress = setMessage;
   const [search, setSearch] = useState<SearchState | null>(null);
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
@@ -279,12 +281,20 @@ function Editor() {
     }
   }, []);
 
-  // --- Load the node library from the engine -------------------------------------
+  // --- Load the node library: first the mask (built with the editor), then the engine's ---
   useEffect(() => {
+    let fromEngine = false;
+    void engine.nodeMask?.().then((mask) => {
+      const allowed = scriptsAllowed();
+      if (mask?.length && !fromEngine)
+        setSpecs(mask.map((s) => ({ ...s, blocked: s.runs_code && !allowed })));
+    });
     engine
       .listNodes()
       .then((list) => {
+        fromEngine = true;
         setSpecs(list);
+        setEngineReady(true);
         notifyHost({
           type: "ifcwizard:ready",
           version: packageInfo.version,
@@ -676,6 +686,15 @@ function Editor() {
     if (spec) {
       addNodeAt(spec, screenToFlowPosition({ x: e.clientX - 90, y: e.clientY - 15 }));
     } else if (e.dataTransfer.files.length) {
+      // a dropped IFC model gets its "Load IFC" node (it shows in 3D right away)
+      const loader = specMap.get("ifc.load");
+      const used = new Set(current.current.nodes.flatMap((n) => Object.values(n.data.values)));
+      let at = screenToFlowPosition({ x: e.clientX - 90, y: e.clientY - 15 });
+      for (const file of Array.from(e.dataTransfer.files)) {
+        if (!loader || !/\.ifc$/i.test(file.name) || used.has(file.name)) continue;
+        addNodeAt(loader, at, { path: file.name });
+        at = { x: at.x, y: at.y + 140 };
+      }
       void uploadFiles(e.dataTransfer.files);
     }
   };
@@ -1076,9 +1095,13 @@ function Editor() {
   const fileNames = useMemo(() => files.map((f) => f.name), [files]);
   const pickFile = useCallback(
     async (file: File) => {
-      await engine.writeFile(file.name, new Uint8Array(await file.arrayBuffer()));
-      await refreshFiles();
-      void runNow(); // same name, new content: recompute
+      // Not waiting for the engine (it may still start): the 3D view shows an IFC model
+      // already, Python gets the file as soon as it is ready.
+      void engine
+        .writeFile(file.name, new Uint8Array(await file.arrayBuffer()))
+        .then(() => refreshFiles())
+        .then(() => runNow()) // same name, new content: recompute
+        .catch((err) => setMessage(err instanceof Error ? err.message : String(err)));
       return file.name;
     },
     [refreshFiles, runNow],
@@ -1573,8 +1596,12 @@ function Editor() {
 
             <div className="titlebar-side right">
               <span className="status-text" role="status">
-                {running && <LoaderCircle className="spin" size={14} />}
-                {running ? t("running") : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
+                {(running || !engineReady) && <LoaderCircle className="spin" size={14} />}
+                {!engineReady
+                  ? (message ?? t("engineStarting")) // start progress, runs wait for it
+                  : running
+                    ? t("running")
+                    : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
               </span>
               <button
                 className="button wizard-button"
