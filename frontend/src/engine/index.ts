@@ -57,6 +57,8 @@ export interface EngineClient {
   onModelProgress?: (fileName: string, done: number, total: number) => void;
   /** A part of an uploaded IFC file's model, as soon as it is computed (the model builds up). */
   onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
+  /** A run starts computing this node (the toolbar says which step is busy). */
+  onNodeStarted?: (nodeId: string) => void;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
 }
 
@@ -149,6 +151,7 @@ export class BrowserEngine implements EngineClient {
   onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
   onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
+  onNodeStarted?: (nodeId: string) => void;
 
   constructor(
     onProgress: (text: string) => void,
@@ -159,6 +162,7 @@ export class BrowserEngine implements EngineClient {
       const msg = event.data;
       if ("type" in msg) {
         if (msg.type === "progress") onProgress(msg.text);
+        else if (msg.type === "nodeStarted") this.onNodeStarted?.(msg.node);
         else this.sceneProgress?.(msg.done, msg.total);
         return;
       }

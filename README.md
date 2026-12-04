@@ -26,6 +26,13 @@ and no account needed. It runs locally in your browser.
   titled) and runs them; every step stays visible and editable. Works
   offline; try it with the bundled sample building. Recipes are plain JSON
   ([recipes/recipes.json](recipes/recipes.json)), tested on the sample building
+- **Guided building: what comes before, what comes next**: select any of the
+  ~770 tools and it shows which tools deliver its open inputs (left of the
+  node) and which can follow (below it); a click adds and wires the node.
+  Steps follow up sensibly: a table after "Set Property" lists that
+  property. The *Story* view reads the work as sentences, step by step, and
+  missions on a learning landscape teach it on the sample building
+  ([docs/GUIDED_BUILDING.md](docs/GUIDED_BUILDING.md))
 - **Optional: build it with AI** when no card fits: with your own Anthropic
   API key, Claude turns your sentence into a graph. Only the sentence and the
   list of tools are sent, never your model or file names; the graph is
@@ -96,14 +103,17 @@ and no account needed. It runs locally in your browser.
 - **Base quantities in one step**: "Generate Base Quantities" writes the
   standard sets of the IFC standard (Qto_WallBaseQuantities,
   Qto_SpaceBaseQuantities, ...) with gross and net values, computed by
-  IfcOpenShell's ifc5d, for the whole model or selected elements
+  IfcOpenShell's ifc5d, for the whole model or selected elements, plus a
+  table with units ("NetVolume [m³]") ready for Excel
 - **Geometry and booleans**: take the shape of elements, union / difference /
   intersection, boxes, move, volume. Results become new IFC elements
   (computed by IfcOpenShell's kernel, also in the browser)
 - **Conditions as sentences**: "Filter Elements" with e.g.
   `IsExternal = wahr und Volumen > 2 oder Name enthält "Aussen"` (German,
-  English, French; properties, class, storey, material, quantities measured
-  from the shape when missing). Read by a small parser, never run as code
+  English, French; properties, class, storey, material, classification,
+  quantities measured from the shape when missing). Read by a small parser,
+  never run as code. "Elements to Table", "Color by" and "Match Table" read
+  the same names
 - **Frames around node groups** (Ctrl+G): title, colour, resizable; moving a
   frame moves the nodes inside; saved with the graph
 - **Pick in 3D -> node**: click (Shift / Cmd click for more) elements in 3D,

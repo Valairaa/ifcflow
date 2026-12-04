@@ -1,5 +1,5 @@
 {
-  "about": "Guided building: for each node the sensible next steps ('next') and a sentence ('say', {port} = the input's value) for the story view. A next step is a node type, or {type, from, to} to name the ports of the wire. Checked by tests/test_guide.py.",
+  "about": "Guided building: for each node the sensible next steps ('next') and a sentence ('say', {port} = the input's value) for the story view. A next step is a node type, or {type, from, to, values} to name the ports of the wire and preset inputs of the new node ({port} in a value = that input of this node, so a table after Set Property lists the property just written). Checked by tests/test_guide.py.",
   "steps": {
     "ifc.load": {
       "next": ["ifc.select", "ifc.storeys", "ifc.name_storeys", "ifc.base_quantities", "ifc.split_layers", "ifc.zones_from_spaces", "ifc.save"],
@@ -10,7 +10,7 @@
       "say": {"de": "Beginne ein neues Modell ({schema})", "en": "Start a new model ({schema})", "fr": "Commence un nouveau modèle ({schema})"}
     },
     "ifc.select": {
-      "next": ["ifc.filter", "data.elements_to_table", "view.color_by", "ifc.set_property", "ifc.change_class", "ifc.quantities", "check.clash", "ifc.remove_elements"],
+      "next": ["ifc.filter", "data.elements_to_table", {"type": "view.color_by", "values": {"property": "Typ"}}, "ifc.set_property", "ifc.change_class", "ifc.quantities", "check.clash", "ifc.remove_elements"],
       "say": {"de": "Finde {query}", "en": "Find {query}", "fr": "Trouve les {query}"}
     },
     "ifc.filter": {
@@ -73,15 +73,19 @@
       "say": {"de": "Klassifiziere nach der Tabelle ({system})", "en": "Classify by the table ({system})", "fr": "Classe selon le tableau ({system})"}
     },
     "ifc.set_property": {
-      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table", "view.color_by"],
+      "next": [
+        {"type": "ifc.save", "from": "file"},
+        {"type": "data.elements_to_table", "values": {"fields": ["{pset}.{property}"]}},
+        {"type": "view.color_by", "values": {"property": "{pset}.{property}"}}
+      ],
       "say": {"de": "Setze {pset}.{property} auf {value}", "en": "Set {pset}.{property} to {value}", "fr": "Mets {pset}.{property} à {value}"}
     },
     "ifc.set_attribute": {
-      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table"],
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "data.elements_to_table", "values": {"fields": ["{attribute}"]}}],
       "say": {"de": "Setze {attribute} auf {value}", "en": "Set {attribute} to {value}", "fr": "Mets {attribute} à {value}"}
     },
     "ifc.add_classification": {
-      "next": [{"type": "ifc.save", "from": "file"}, "data.elements_to_table"],
+      "next": [{"type": "ifc.save", "from": "file"}, {"type": "data.elements_to_table", "values": {"fields": ["Klassifikation.{system}"]}}],
       "say": {"de": "Klassifiziere als {system} {code}", "en": "Classify as {system} {code}", "fr": "Classe comme {system} {code}"}
     },
     "ifc.assign_material": {
@@ -101,15 +105,15 @@
       "say": {"de": "Miss Volumen, Flächen und Längen", "en": "Measure volumes, areas and lengths", "fr": "Mesure volumes, surfaces et longueurs"}
     },
     "ifc.base_quantities": {
-      "next": [{"type": "data.elements_to_table", "from": "elements"}, {"type": "ifc.save", "from": "file"}],
+      "next": [{"type": "data.write_table", "from": "table"}, {"type": "params.panel", "from": "table"}, {"type": "ifc.save", "from": "file"}],
       "say": {"de": "Berechne die Basismengen", "en": "Calculate the base quantities", "fr": "Calcule les quantités de base"}
     },
     "ifc.split_layers": {
-      "next": [{"type": "data.write_table", "from": "table"}, {"type": "view.color_by", "from": "parts"}, {"type": "ifc.save", "from": "file"}],
+      "next": [{"type": "data.write_table", "from": "table"}, {"type": "view.color_by", "from": "parts", "values": {"property": "Material"}}, {"type": "ifc.save", "from": "file"}],
       "say": {"de": "Teile die Bauteile in ihre Schichten", "en": "Split the elements into their layers", "fr": "Découpe les éléments en couches"}
     },
     "ifc.zones_from_spaces": {
-      "next": [{"type": "data.write_table", "from": "table"}, {"type": "ifc.save", "from": "file"}],
+      "next": [{"type": "data.write_table", "from": "table"}, {"type": "params.panel", "from": "table"}, {"type": "ifc.save", "from": "file"}],
       "say": {"de": "Bilde Zonen aus den Räumen nach {group_by}", "en": "Make zones from the spaces by {group_by}", "fr": "Forme des zones à partir des espaces selon {group_by}"}
     },
     "ifc.name_storeys": {
@@ -142,7 +146,61 @@
     },
     "ifc.create_element": {
       "next": [{"type": "ifc.save", "from": "file"}],
-      "say": {"de": "Baue ein {ifc_class} «{name}»", "en": "Build an {ifc_class} «{name}»", "fr": "Construis un {ifc_class} «{name}»"}
+      "say": {"de": "Baue {ifc_class}[ «{name}»]", "en": "Build {ifc_class}[ «{name}»]", "fr": "Construis {ifc_class}[ «{name}»]"}
+    },
+    "api.root.create_entity": {
+      "next": [
+        {"type": "api.geometry.edit_object_placement", "from": "result", "to": "product"},
+        {"type": "api.geometry.assign_representation", "from": "result", "to": "product"},
+        {"type": "api.spatial.assign_container", "from": "result", "to": "products"},
+        {"type": "api.type.assign_type", "from": "result", "to": "related_objects"},
+        {"type": "api.pset.add_pset", "from": "result", "to": "product"},
+        {"type": "api.aggregate.assign_object", "from": "result", "to": "products"}
+      ],
+      "say": {"de": "Erstelle {ifc_class}[ «{name}»]", "en": "Create {ifc_class}[ «{name}»]", "fr": "Crée {ifc_class}[ «{name}»]"}
+    },
+    "api.context.add_context": {
+      "next": [
+        {"type": "api.geometry.add_wall_representation", "from": "result", "to": "context"},
+        {"type": "api.geometry.add_slab_representation", "from": "result", "to": "context"}
+      ],
+      "say": {"de": "Lege einen Kontext für Darstellungen an ({context_type})", "en": "Add a context for representations ({context_type})", "fr": "Ajoute un contexte de représentation ({context_type})"}
+    },
+    "api.geometry.add_wall_representation": {
+      "next": [{"type": "api.geometry.assign_representation", "from": "result", "to": "representation"}],
+      "say": {"de": "Forme eine Wand {length} × {height} × {thickness}", "en": "Shape a wall {length} × {height} × {thickness}", "fr": "Forme un mur {length} × {height} × {thickness}"}
+    },
+    "api.geometry.add_slab_representation": {
+      "next": [{"type": "api.geometry.assign_representation", "from": "result", "to": "representation"}],
+      "say": {"de": "Forme eine Platte, {depth} dick", "en": "Shape a slab, {depth} thick", "fr": "Forme une dalle de {depth} d'épaisseur"}
+    },
+    "api.geometry.assign_representation": {
+      "next": [],
+      "say": {"de": "Gib ihm diese Form", "en": "Give it this shape", "fr": "Donne-lui cette forme"}
+    },
+    "api.geometry.edit_object_placement": {
+      "next": [],
+      "say": {"de": "Platziere es", "en": "Place it", "fr": "Place-le"}
+    },
+    "api.spatial.assign_container": {
+      "next": [],
+      "say": {"de": "Lege es ins Geschoss", "en": "Put it into the storey", "fr": "Range-le dans l'étage"}
+    },
+    "api.type.assign_type": {
+      "next": [],
+      "say": {"de": "Gib ihm einen Typ", "en": "Give it a type", "fr": "Donne-lui un type"}
+    },
+    "api.pset.add_pset": {
+      "next": [{"type": "api.pset.edit_pset", "from": "result", "to": "pset"}],
+      "say": {"de": "Füge das Property Set {name} hinzu", "en": "Add the property set {name}", "fr": "Ajoute le jeu de propriétés {name}"}
+    },
+    "api.pset.edit_pset": {
+      "next": [],
+      "say": {"de": "Schreibe die Eigenschaften", "en": "Write the properties", "fr": "Écris les propriétés"}
+    },
+    "api.aggregate.assign_object": {
+      "next": [],
+      "say": {"de": "Mache es zu einem Teil des Ganzen", "en": "Make it a part of the whole", "fr": "Fais-en une partie de l'ensemble"}
     },
     "params.panel": {
       "next": [],

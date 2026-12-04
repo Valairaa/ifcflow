@@ -22,6 +22,14 @@ def test_run_returns_results_as_json():
     assert answer["results"]["panel"]["outputs"]["data"] == [True, False, True]
 
 
+def test_run_reports_each_node_before_it_runs():
+    """The editor shows which step a long run is busy with."""
+    started: list[str] = []
+    answer = json.loads(web.run(EXAMPLE.read_text(), on_start=started.append))
+    assert started and set(started) == set(answer["results"])
+    assert started.index("panel") == len(started) - 1  # the panel waits for the others
+
+
 def test_invalid_graph_returns_error_instead_of_raising():
     answer = json.loads(web.run(json.dumps({"nodes": [{"id": "a", "type": "nope"}]})))
     assert "nope" in answer["error"]

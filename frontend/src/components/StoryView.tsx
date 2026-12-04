@@ -105,6 +105,7 @@ export default function StoryView(props: Props) {
   const { nodes, edges } = props;
   const editor = useEditor();
   const { lang, results, connectedInputs, nextSteps, addNext, searchNext, viewNode } = editor;
+  const { beforeSteps, addBefore } = editor;
   const t = TEXTS[lang];
   const steps = useMemo(() => storyOrder(nodes, edges), [nodes, edges]);
   const number = new Map(steps.map((n, i) => [n.id, i + 1]));
@@ -192,6 +193,14 @@ export default function StoryView(props: Props) {
               </div>
               {node.id === current && (
                 <div className="story-next" onClick={(e) => e.stopPropagation()}>
+                  <NextSteps
+                    look="cards"
+                    kind="before"
+                    steps={beforeSteps(node.id, false)}
+                    lang={lang}
+                    onPick={(step) => addBefore(node.id, step)}
+                    onMore={null}
+                  />
                   <NextSteps
                     look="cards"
                     steps={nextSteps(node.id)}

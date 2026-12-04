@@ -75,6 +75,19 @@ def test_base_quantities_for_the_whole_model(model):
     assert slab["GrossArea"] == pytest.approx(60.0)
 
 
+def test_base_quantities_table_lists_the_quantities_with_units(model):
+    """The table for Excel carries the quantities, not only the elements."""
+    from ifcwizard.nodes.quantities import GenerateBaseQuantities
+
+    table = GenerateBaseQuantities("b").run(model)["table"]
+    row = next(r for r in table if r["Name"] == "Wall South")
+    assert row["IfcClass"] == "IfcWall" and row["GlobalId"]
+    assert row["Length [mm]"] == pytest.approx(10000)
+    assert row["NetVolume [m³]"] == pytest.approx(9.0)
+    slab = next(r for r in table if r["Name"] == "Slab EG")
+    assert slab["GrossArea [m²]"] == pytest.approx(60.0)
+
+
 def test_base_quantities_only_for_given_elements_and_twice_is_safe(model):
     from ifcwizard.nodes.quantities import GenerateBaseQuantities
 

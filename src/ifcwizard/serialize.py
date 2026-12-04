@@ -61,12 +61,14 @@ def run_to_json(
     engine: Engine,
     graph: Graph,
     on_result: Callable[[str, NodeResult], None] | None = None,
+    on_start: Callable[[str], None] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """Run ``graph`` and return every node result as JSON data.
 
     Each result is converted right after its node ran, before a later node
     can delete elements from the model (see ``Engine.run``). ``on_result``
-    is called at the same moment (e.g. to collect things for the 3D view).
+    is called at the same moment (e.g. to collect things for the 3D view),
+    ``on_start(node_id)`` before each node.
     """
     report: dict[str, dict[str, Any]] = {}
 
@@ -75,7 +77,7 @@ def run_to_json(
         if on_result is not None:
             on_result(node_id, result)
 
-    engine.run(graph, on_result=convert)
+    engine.run(graph, on_result=convert, on_start=on_start)
     return report
 
 

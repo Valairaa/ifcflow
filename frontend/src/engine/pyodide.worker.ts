@@ -46,7 +46,8 @@ export type WorkerResponse =
   | { id: number; ok: true; result: unknown }
   | { id: number; ok: false; error: string }
   | { type: "progress"; text: string }
-  | { type: "sceneProgress"; done: number; total: number };
+  | { type: "sceneProgress"; done: number; total: number }
+  | { type: "nodeStarted"; node: string };
 
 const WORKSPACE = "/workspace";
 let pyodide: PyodideInterface | null = null;
@@ -122,7 +123,10 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case "run": {
       const py = requirePyodide();
       const run = py.pyimport("ifcwizard.web").run;
-      return JSON.parse(run(request.graph, request.viewNode) as string);
+      // which step is busy: shown in the toolbar while a big model is computed
+      const started = (node: string) =>
+        postMessage({ type: "nodeStarted", node } satisfies WorkerResponse);
+      return JSON.parse(run(request.graph, request.viewNode, started) as string);
     }
     case "writeFile":
       requirePyodide().FS.writeFile(workspacePath(request.name), request.data);

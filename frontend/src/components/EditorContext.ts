@@ -42,6 +42,10 @@ export interface EditorContextValue {
   nextSteps: (nodeId: string) => NextStep[];
   /** Add a suggested next step after a node and wire it. */
   addNext: (nodeId: string, step: NextStep) => void;
+  /** What can deliver the node's open inputs (see guide.ts), [] if nothing. */
+  beforeSteps: (nodeId: string, optional: boolean) => NextStep[];
+  /** Add a suggested step before a node (to its left) and wire it into the input. */
+  addBefore: (nodeId: string, step: NextStep) => void;
   /** Search everything that fits after a node (null: the node has no output). */
   searchNext: ((nodeId: string) => void) | null;
   /** Exactly one node is selected (the "what next?" bar shows only then). */
@@ -66,6 +70,8 @@ export const EditorContext = createContext<EditorContextValue>({
   mode: "simple",
   nextSteps: () => [],
   addNext: () => undefined,
+  beforeSteps: () => [],
+  addBefore: () => undefined,
   searchNext: null,
   singleSelection: false,
 });

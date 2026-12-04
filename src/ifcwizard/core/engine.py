@@ -114,8 +114,12 @@ class Engine:
         self,
         graph: Graph,
         on_result: Callable[[str, NodeResult], None] | None = None,
+        on_start: Callable[[str], None] | None = None,
     ) -> dict[str, NodeResult]:
         """Execute ``graph`` and return a result for every node id.
+
+        ``on_start(node_id)`` is called before each node, so the editor can say
+        which step a long run is busy with ("Running «Load IFC»…").
 
         ``on_result(node_id, result)`` is called right after each node. Use it
         to turn results into JSON: a later node may delete elements from the
@@ -131,6 +135,8 @@ class Engine:
             instance = graph.node(node_id)
             node_cls = self.registry.get(instance.type)
             fingerprints[node_id] = self._fingerprint(graph, instance, fingerprints)
+            if on_start is not None:
+                on_start(node_id)
             results[node_id] = self._run_node(
                 graph, instance, node_cls, results, fingerprints, use_cache=node_id not in fresh
             )

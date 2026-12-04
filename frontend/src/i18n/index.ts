@@ -142,6 +142,7 @@ const en = {
   backendDown: "The engine could not start",
   missingNodes: "Unknown node types were skipped:",
   running: "Running…",
+  runningNode: "Running «{node}»…",
   nodesLoaded: "nodes available",
   emptyHint: "Double-click the canvas to add a node",
   shortcuts:
@@ -336,6 +337,7 @@ const de: Dictionary = {
   backendDown: "Die Engine konnte nicht starten",
   missingNodes: "Unbekannte Node-Typen wurden übersprungen:",
   running: "Berechne…",
+  runningNode: "Berechne «{node}»…",
   nodesLoaded: "Nodes verfügbar",
   emptyHint: "Doppelklick auf die Fläche, um einen Node hinzuzufügen",
   shortcuts:
@@ -527,6 +529,7 @@ const fr: Dictionary = {
   backendDown: "Le moteur n'a pas pu démarrer",
   missingNodes: "Types de nœuds inconnus ignorés :",
   running: "Calcul…",
+  runningNode: "Calcul « {node} »…",
   nodesLoaded: "nœuds disponibles",
   emptyHint: "Double-cliquez sur le canevas pour ajouter un nœud",
   shortcuts:

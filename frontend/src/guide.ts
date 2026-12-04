@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Lukas Stöckli
 //
-// Guided building: what makes sense after a node, and how a step reads as a
-// sentence. The data lives in recipes/guide.json (checked by tests/test_guide.py),
-// see docs/GUIDED_BUILDING.md.
+// Guided building: what makes sense after and before a node, and how a step
+// reads as a sentence. Curated for the core nodes in recipes/guide.json (checked
+// by tests/test_guide.py); for all nodes computed at build time into
+// wheels/related.json (src/ifcwizard/related.py). See docs/GUIDED_BUILDING.md.
 import data from "../../recipes/guide.json";
 import { isCompatible } from "./api";
 import type { Language } from "./i18n";
@@ -12,7 +13,8 @@ import { isAvailable, type Mode } from "./library";
 import { friendlyValue } from "./words";
 import type { NodeSpec } from "./types";
 
-type StepRef = string | { type: string; from?: string; to?: string };
+type StepRef =
+  string | { type: string; from?: string; to?: string; values?: Record<string, unknown> };
 interface GuideStep {
   next: StepRef[];
   say: Record<Language, string>;
@@ -26,9 +28,32 @@ export interface NextStep {
   to: string; // input of the new node
   /** The step a running mission asks for (shown first, highlighted). */
   recommended?: boolean;
+  /** Inputs of the new node to fill in; "{port}" = that input of the current node. */
+  values?: Record<string, unknown>;
+  /** Heading it is listed under, e.g. the input it fills ("What comes before?"). */
+  group?: string;
 }
 
+/** Per node type: next [[type, output, input]] and before {input: [[type, output]]}. */
+export type Related = Record<
+  string,
+  { next: [string, string, string][]; before: Record<string, [string, string][]> }
+>;
+
 const MAX_SUGGESTIONS = 6;
+const MAX_BEFORE_INPUTS = 3; // more open inputs would make a long list
+const OPTIONAL = { en: "optional", de: "optional", fr: "facultatif" };
+
+/** wheels/related.json, written when the web wheel is built (empty if missing). */
+export async function loadRelated(): Promise<Related> {
+  try {
+    const url = new URL("wheels/related.json", new URL(import.meta.env.BASE_URL, location.href));
+    const response = await fetch(url);
+    return response.ok ? ((await response.json()) as Related) : {};
+  } catch {
+    return {}; // no hints for the other nodes, the curated ones still work
+  }
+}
 
 /**
  * The wire between two nodes: an exact type match beats a loose one ("any",
@@ -53,28 +78,88 @@ export function bestWire(
   return best && { from: best.from, to: best.to };
 }
 
+const offered = (spec: NodeSpec | undefined, mode: Mode): spec is NodeSpec =>
+  Boolean(spec && !spec.blocked && isAvailable(spec, mode));
+
 /**
- * What can come after this node (curated in guide.json), as far as the mode
- * offers it. `prefer`: a node type to put first and highlight (a mission's
- * goal), but only if it is one of the curated next steps here.
+ * What can come after this node: the curated steps of guide.json first, then
+ * the computed ones of related.json, as far as the mode offers them.
+ * `prefer`: a node type to put first and highlight (a mission's goal), but
+ * only if it is one of the next steps here.
  */
 export function nextSteps(
   spec: NodeSpec,
   specMap: Map<string, NodeSpec>,
   mode: Mode,
+  related: Related,
   prefer?: string,
 ): NextStep[] {
   const steps: NextStep[] = [];
-  for (const ref of STEPS[spec.type_id]?.next ?? []) {
-    const { type, from, to } = typeof ref === "string" ? { type: ref } : ref;
+  const refs: StepRef[] = [
+    ...(STEPS[spec.type_id]?.next ?? []),
+    ...(related[spec.type_id]?.next ?? []).map(([type, from, to]) => ({ type, from, to })),
+  ];
+  for (const ref of refs) {
+    const { type, from, to, values } = typeof ref === "string" ? { type: ref } : ref;
     const target = specMap.get(type);
-    if (!target || target.blocked || !isAvailable(target, mode)) continue;
+    if (!offered(target, mode) || steps.some((s) => s.spec.type_id === type)) continue;
     const wire = bestWire(spec, target, from, to);
-    if (wire) steps.push({ spec: target, ...wire });
+    if (wire) steps.push({ spec: target, ...wire, values });
   }
   const first = steps.findIndex((s) => s.spec.type_id === prefer);
   if (first >= 0) steps.unshift({ ...steps.splice(first, 1)[0], recommended: true });
   return steps.slice(0, MAX_SUGGESTIONS);
+}
+
+/**
+ * What can come before this node: for each open input (required ones first) the
+ * nodes that deliver it. In a step, `from` is the new node's output and `to`
+ * this node's input. `optional`: also inputs the node runs without.
+ */
+export function beforeSteps(
+  spec: NodeSpec,
+  specMap: Map<string, NodeSpec>,
+  mode: Mode,
+  related: Related,
+  connected: Set<string>,
+  lang: Language,
+  optional: boolean,
+): NextStep[] {
+  const before = related[spec.type_id]?.before ?? {};
+  const open = spec.inputs
+    .filter((p) => !connected.has(p.name) && before[p.name] && (optional || !p.optional))
+    .sort((a, b) => Number(a.optional) - Number(b.optional))
+    .slice(0, MAX_BEFORE_INPUTS);
+  return open.flatMap((port) =>
+    before[port.name]
+      .filter(([type]) => offered(specMap.get(type), mode))
+      .map(([type, from]) => ({
+        spec: specMap.get(type)!,
+        from,
+        to: port.name,
+        group: portLabel(port.name, lang) + (port.optional ? ` (${OPTIONAL[lang]})` : ""),
+      })),
+  );
+}
+
+/**
+ * Preset inputs of a new node: "{pset}.{property}" becomes the values the
+ * current node has (typed in or its defaults), e.g. "Pset_WallCommon.FireRating".
+ */
+export function presetValues(
+  values: Record<string, unknown>,
+  spec: NodeSpec,
+  given: Record<string, unknown>,
+): Record<string, unknown> {
+  const valueOf = (port: string) =>
+    String(given[port] ?? spec.inputs.find((p) => p.name === port)?.default ?? "");
+  const fill = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(fill)
+      : typeof value === "string"
+        ? value.replace(/\{(\w+)\}/g, (_, port: string) => valueOf(port))
+        : value;
+  return Object.fromEntries(Object.entries(values).map(([port, value]) => [port, fill(value)]));
 }
 
 /** Does the guide know this node (has it next steps or a sentence)? */

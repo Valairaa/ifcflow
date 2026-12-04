@@ -6,13 +6,30 @@ learning landscape). Where things live:
 | Part | Code | Data / tests |
 |---|---|---|
 | 1. "What next?" under a node | `components/NextSteps.tsx`, `guide.ts`, `App.tsx` (addNext) | `recipes/guide.json`, `tests/test_guide.py` |
+| 1b. "What comes before?" left of a node, and next steps for all ~770 nodes | `src/ifcwizard/related.py` (at build time -> `wheels/related.json`), `guide.ts` (beforeSteps), `App.tsx` (addBefore) | `tests/test_related.py` |
 | 2. Steps as sentences | `guide.ts` (sentence), `words.ts` | `recipes/guide.json`, `src/ifcwizard/words.json` |
 | 3. Story view (pane "Story", preset "Story + 3D", default for new users) | `components/StoryView.tsx` | |
 | 4. Missions + learning landscape | `components/Landscape.tsx`, `missions.ts` | `recipes/missions.json`, `tests/test_missions.py` |
 | 5. AI as copilot | the wizard ("Let the wizard do it" in the story) | |
 
 Everyday words ("Decken", "doors", "fenêtres") work in Select Elements
-(`src/ifcwizard/words.py`). In professional mode "What next?" starts folded.
+(`src/ifcwizard/words.py`). In professional mode "What next?" and "What comes
+before?" start folded; the story lists only inputs a step can't run without.
+
+**Curated and computed.** guide.json curates the next steps of the core
+nodes, and can preset the new node's inputs from the current one
+(`"values": {"fields": ["{pset}.{property}"]}`: a table after Set Property
+lists that property). For every other node `related.py` finds the fitting
+nodes from what the ports carry: the same noun (`context` <- `add_context`,
+`representation` <- `add_wall_representation`) or IFC class from
+IfcOpenShell's docstrings; ties go to the same IfcOpenShell module, the core
+nodes, then nodes that need few inputs themselves. Curated steps come first.
+
+**Results follow the step.** A step after another one shows what that one
+did: Base Quantities has a `table` output with the quantities and units,
+Elements to Table / Color by read the same names as Filter (incl.
+`Klassifikation.eBKP-H`), and the toolbar names the step a long run is busy
+with ("Berechne «IFC laden»…").
 
 ## The problem
 

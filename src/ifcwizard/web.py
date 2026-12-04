@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -112,8 +113,14 @@ def init(allow_scripts: bool = True) -> str:
     return json.dumps(specs)
 
 
-def run(graph_json: str, view_node: str | None = None) -> str:
+def run(
+    graph_json: str,
+    view_node: str | None = None,
+    on_start: Callable[[str], None] | None = None,
+) -> str:
     """Run a graph given as JSON text. Returns ``{"results": ...}`` or ``{"error": ...}``.
+
+    ``on_start(node_id)``: called before each node (the editor shows the running step).
 
     ``view_node``: the 3D view shows the models as they are right after this
     node (a stage of the work), not the final state. They are tessellated at
@@ -136,7 +143,7 @@ def run(graph_json: str, view_node: str | None = None) -> str:
                 snapshot["node"] = node_id
                 snapshot["models"] = [_Frozen.of(f) for f in found.files]
 
-        results = run_to_json(_engine, graph, on_result=remember)
+        results = run_to_json(_engine, graph, on_result=remember, on_start=on_start)
     except (GraphError, KeyError, ValueError) as exc:
         return json.dumps({"error": str(exc)})
     _outputs.clear()

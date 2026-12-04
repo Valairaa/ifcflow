@@ -66,3 +66,53 @@ def test_every_next_step_has_a_sentence():
         (s if isinstance(s, str) else s["type"]) for step in STEPS.values() for s in step["next"]
     }
     assert targets <= set(STEPS), targets - set(STEPS)
+
+
+def preset(values: dict, given: dict) -> dict:
+    """Like frontend/src/guide.ts (presetValues): {port} = the source node's input."""
+
+    def fill(value):
+        if isinstance(value, list):
+            return [fill(v) for v in value]
+        return re.sub(r"\{(\w+)\}", lambda m: str(given.get(m.group(1), "")), value)
+
+    return {port: fill(value) for port, value in values.items()}
+
+
+@pytest.mark.parametrize("type_id", sorted(STEPS))
+def test_preset_values_name_real_inputs(type_id):
+    source_inputs = {p.name for p in registry.get(type_id).inputs}
+    for step in STEPS[type_id]["next"]:
+        if isinstance(step, str) or "values" not in step:
+            continue
+        target_inputs = {p.name for p in registry.get(step["type"]).inputs}
+        assert set(step["values"]) <= target_inputs, step
+        assert set(re.findall(r"\{(\w+)\}", json.dumps(step["values"]))) <= source_inputs, step
+
+
+def test_table_after_set_property_shows_the_property(small_model):
+    """The logic a user expects: 'write a value, then make a table' lists that value."""
+    from ifcwizard.core import Edge, Engine, Graph, NodeInstance
+
+    written = {"pset": "Pset_WallCommon", "property": "FireRating", "value": "EI60"}
+    step = next(
+        s
+        for s in STEPS["ifc.set_property"]["next"]
+        if isinstance(s, dict) and s["type"] == "data.elements_to_table"
+    )
+    graph = Graph(
+        nodes=[
+            NodeInstance("load", "ifc.load", values={"path": str(small_model)}),
+            NodeInstance("walls", "ifc.select", values={"query": "IfcWall"}),
+            NodeInstance("set", "ifc.set_property", values=written),
+            NodeInstance("table", "data.elements_to_table", values=preset(step["values"], written)),
+        ],
+        edges=[
+            Edge("load", "file", "walls", "file"),
+            Edge("load", "file", "set", "file"),
+            Edge("walls", "elements", "set", "elements"),
+            Edge("set", "elements", "table", "elements"),
+        ],
+    )
+    rows = Engine().run(graph)["table"].outputs["rows"]
+    assert [r["Pset_WallCommon.FireRating"] for r in rows] == ["EI60", "EI60"]

@@ -99,7 +99,9 @@ All 3D views share the model buffers the editor keeps (one request to Python).
      the view and the editor says so.
      The editor doesn't wait for its engine to start (5-8 s): the node
      library comes from `wheels/nodes.json` (written at build time by
-     `tools/build_web_wheel.py`), files go to the Python worker's queue, and
+     `tools/build_web_wheel.py`, next to `related.json`: which nodes fit
+     before and after each node, `related.py`), files go to the Python
+     worker's queue, and
      a dropped `.ifc` gets its Load IFC node and shows in 3D right away.
      IFClite computes in batches of 500 elements; each batch is shown as
      soon as it is done (a "draft" part: no edge lines, the camera follows

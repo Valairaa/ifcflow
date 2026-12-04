@@ -26,6 +26,7 @@ import {
   type Connection,
   type Edge,
   type EdgeChange,
+  type FitViewOptions,
   type IsValidConnection,
   type NodeChange,
   type OnConnectEnd,
@@ -95,7 +96,15 @@ import FrameView, {
   type FrameFlowNode,
 } from "./components/FrameNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
-import { nextSteps, upstreamSource, type NextStep } from "./guide";
+import {
+  beforeSteps,
+  loadRelated,
+  nextSteps,
+  presetValues,
+  upstreamSource,
+  type NextStep,
+  type Related,
+} from "./guide";
 import StoryView, { storyOrder } from "./components/StoryView";
 import Landscape, { MissionBanner } from "./components/Landscape";
 import {
@@ -182,6 +191,9 @@ function Editor() {
   const t = (key: TranslationKey) => languages[lang][key];
   const [specs, setSpecs] = useState<NodeSpec[]>([]);
   const specMap = useMemo(() => new Map(specs.map((s) => [s.type_id, s])), [specs]);
+  // which nodes fit before and after each node (wheels/related.json, see guide.ts)
+  const [related, setRelated] = useState<Related>({});
+  useEffect(() => void loadRelated().then(setRelated), []);
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [results, setResults] = useState<Record<string, NodeResultJson>>({});
@@ -191,6 +203,10 @@ function Editor() {
   const [missionsDone, setMissionsDone] = useState<string[]>(loadProgress);
   const [mission, setMission] = useState<{ id: string; solved: boolean } | null>(null);
   const [running, setRunning] = useState(false);
+  const [runningNode, setRunningNode] = useState<string | null>(null);
+  useEffect(() => {
+    engine.onNodeStarted = setRunningNode;
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   // false while Python starts in the browser (5-8 s): nodes can be placed, runs wait
   const [engineReady, setEngineReady] = useState(false);
@@ -349,7 +365,10 @@ function Editor() {
     } catch (err) {
       if (id === runCounter.current) setMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      if (id === runCounter.current) setRunning(false);
+      if (id === runCounter.current) {
+        setRunning(false);
+        setRunningNode(null);
+      }
       void refreshFiles(true); // export nodes may have written new files
     }
   }, [refreshFiles]);
@@ -1205,8 +1224,23 @@ function Editor() {
   // --- Guided building: "what next?" after a node (guide.ts, recipes/guide.json) ---------
   const guideRef = useRef({
     add: (_nodeId: string, _step: NextStep) => undefined as void,
+    before: (_nodeId: string, _step: NextStep) => undefined as void,
     search: (_nodeId: string) => undefined as void,
   });
+  /** Show a node and the one it was added for, with room for the menus around them. */
+  const followWork = (ids: string[], padding: FitViewOptions["padding"] = 0.35) =>
+    window.setTimeout(
+      () =>
+        void fitView({ nodes: ids.map((id) => ({ id })), duration: 300, padding, maxZoom: 1.1 }),
+      50,
+    );
+  // "What comes before?" opens left of the new node (about 240 px wide)
+  const ROOM_LEFT: FitViewOptions["padding"] = {
+    top: "60px",
+    right: "60px",
+    bottom: "60px",
+    left: "290px",
+  };
   guideRef.current = {
     /** The suggested node goes to the right of its source (below earlier followers). */
     add: (nodeId, step) => {
@@ -1217,7 +1251,11 @@ function Editor() {
         x: source.position.x + (source.measured?.width ?? 220) + 90,
         y: source.position.y + followers * 170,
       };
-      const node = addNodeAt(step.spec, position);
+      // e.g. a table after "Set Property" lists the property just written
+      const values = step.values
+        ? presetValues(step.values, source.data.spec, source.data.values)
+        : {};
+      const node = addNodeAt(step.spec, position, values);
       connect(nodeId, step.from, node.id, step.to, [node]);
       // The model it also needs comes from upstream (e.g. Load IFC two steps back).
       const graph = current.current.nodes.map((n) => ({ id: n.id, spec: n.data.spec }));
@@ -1226,17 +1264,28 @@ function Editor() {
         const found = upstreamSource(nodeId, port.type, graph, current.current.edges);
         if (found) connect(found.node, found.port, node.id, port.name, [node]);
       }
-      // follow the work: the previous and the new step in view (and room for the bar)
-      window.setTimeout(
-        () =>
-          void fitView({
-            nodes: [{ id: nodeId }, { id: node.id }],
-            duration: 300,
-            padding: 0.35,
-            maxZoom: 1.1,
-          }),
-        50,
+      followWork([nodeId, node.id]); // the previous and the new step in view
+    },
+    /** The suggested node goes to the left of the node whose input it fills. */
+    before: (nodeId, step) => {
+      const target = current.current.nodes.find((n) => n.id === nodeId);
+      if (!target) return;
+      const incoming = current.current.edges.filter((e) => e.target === nodeId);
+      const position = {
+        x: target.position.x - 320,
+        y: target.position.y + incoming.length * 170,
+      };
+      const node = addNodeAt(step.spec, position);
+      connect(node.id, step.from, nodeId, step.to, [node]);
+      // its model is the one the target works on (not the target's own output: a loop)
+      const model = incoming.find((e) =>
+        target.data.spec.inputs.some((p) => p.name === e.targetHandle && p.type === "ifc_file"),
       );
+      for (const port of step.spec.inputs) {
+        if (model?.sourceHandle && port.type === "ifc_file")
+          connect(model.source, model.sourceHandle, node.id, port.name, [node]);
+      }
+      followWork([node.id, nodeId], ROOM_LEFT);
     },
     /** The search, filtered to what fits the node's first output. */
     search: (nodeId) => {
@@ -1260,15 +1309,28 @@ function Editor() {
     (nodeId: string, step: NextStep) => guideRef.current.add(nodeId, step),
     [],
   );
+  const addBefore = useCallback(
+    (nodeId: string, step: NextStep) => guideRef.current.before(nodeId, step),
+    [],
+  );
   const searchNext = useCallback((nodeId: string) => guideRef.current.search(nodeId), []);
   // a running mission highlights the block it asks for
   const missionGoal = mission && !mission.solved ? MISSIONS[mission.id].check.type : undefined;
   const nextFor = useCallback(
     (nodeId: string) => {
       const node = current.current.nodes.find((n) => n.id === nodeId);
-      return node ? nextSteps(node.data.spec, specMap, mode, missionGoal) : [];
+      return node ? nextSteps(node.data.spec, specMap, mode, related, missionGoal) : [];
     },
-    [specMap, mode, missionGoal],
+    [specMap, mode, related, missionGoal],
+  );
+  const beforeFor = useCallback(
+    (nodeId: string, optional: boolean) => {
+      const node = current.current.nodes.find((n) => n.id === nodeId);
+      const connected = connectedInputs.get(nodeId) ?? new Set<string>();
+      const spec = node?.data.spec;
+      return spec ? beforeSteps(spec, specMap, mode, related, connected, lang, optional) : [];
+    },
+    [specMap, mode, related, connectedInputs, lang],
   );
   const focusNode = useCallback(
     (nodeId: string) => {
@@ -1387,12 +1449,16 @@ function Editor() {
       mode,
       nextSteps: nextFor,
       addNext,
+      beforeSteps: beforeFor,
+      addBefore,
       searchNext,
       singleSelection,
     }),
     [
       nextFor,
       addNext,
+      beforeFor,
+      addBefore,
       searchNext,
       singleSelection,
       addSource,
@@ -1770,7 +1836,9 @@ function Editor() {
                 {!engineReady
                   ? (message ?? t("engineStarting")) // start progress, runs wait for it
                   : running
-                    ? t("running")
+                    ? runningNode
+                      ? t("runningNode").replace("{node}", nodeName(runningNode))
+                      : t("running")
                     : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
               </span>
               <button

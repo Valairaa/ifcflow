@@ -41,6 +41,8 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
     toggleViewNode,
     nextSteps,
     addNext,
+    beforeSteps,
+    addBefore,
     searchNext,
     singleSelection,
   } = useEditor();
@@ -154,6 +156,24 @@ function FlowNodeView({ id, data, selected }: NodeProps<FlowNode>) {
       </div>
 
       {result?.error && <Problem nodeId={id} result={result} />}
+
+      {/* "What comes before?" left of the one selected node: what fills its open inputs */}
+      <NodeToolbar
+        isVisible={Boolean(selected && singleSelection)}
+        position={Position.Left}
+        align="start"
+      >
+        {selected && singleSelection && (
+          <NextSteps
+            kind="before"
+            steps={beforeSteps(id, true)}
+            lang={lang}
+            onPick={(step) => addBefore(id, step)}
+            onMore={null}
+            collapsed={mode === "pro"}
+          />
+        )}
+      </NodeToolbar>
 
       {/* "What next?" under the one selected node: the building blocks that fit */}
       <NodeToolbar
