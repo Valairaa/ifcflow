@@ -27,6 +27,7 @@ Work top to bottom. Each item should become its own commit.
 - [x] Construct / Deconstruct Element, Remove Elements; geometry nodes with
       booleans (union / difference / intersection) back into new IFC elements
 - [x] A graph that edits a model starts from a freshly loaded model on every run
+      (its edits taken back instead of opening it again, `core/reuse.py`)
 - Friendly nodes for the most used IfcOpenShell modules, step by step:
   - [x] attributes, spatial structure (Create Project, Storeys, Move to Storey)
   - [x] types, materials, classification (eBKP-H, Uniclass, …)

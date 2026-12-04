@@ -10,7 +10,9 @@ Steps for every run:
 3. If nothing changed since the last run, reuse the cached outputs
    (important for large IFC models). Otherwise call the node.
    Exception: if the graph EDITS a model (Set Property, Create Element, ...),
-   the model is opened fresh on every run, see :func:`fresh_nodes`.
+   every run starts from the model as it was opened, see :func:`fresh_nodes`:
+   the last run's edits are taken back (core/reuse.py), or the model is
+   opened again.
 4. Store the result (outputs or the error message) for the editor.
 
 A failing node does NOT stop the whole graph. Only the nodes that depend on
@@ -34,6 +36,7 @@ from ifcwizard.core.matching import call_matched
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import NodeRegistry
 from ifcwizard.core.registry import registry as default_registry
+from ifcwizard.core.reuse import is_edited, limit, models_in, record, restore
 from ifcwizard.core.types import Access, PortType
 from ifcwizard.workspace import resolve
 
@@ -130,6 +133,13 @@ class Engine:
         results: dict[str, NodeResult] = {}
         fingerprints: dict[str, str] = {}
         fresh = fresh_nodes(graph, self.registry)
+        # the nodes that open or make the edited models: their model is reused
+        openers = {
+            node_id
+            for node_id in model_producers(graph, self.registry)
+            if not self.registry.get(graph.node(node_id).type).has_side_effects
+        }
+        recorded: list[Any] = []
 
         for node_id in order:
             instance = graph.node(node_id)
@@ -137,11 +147,23 @@ class Engine:
             fingerprints[node_id] = self._fingerprint(graph, instance, fingerprints)
             if on_start is not None:
                 on_start(node_id)
-            results[node_id] = self._run_node(
-                graph, instance, node_cls, results, fingerprints, use_cache=node_id not in fresh
+            result = self._run_node(
+                graph,
+                instance,
+                node_cls,
+                results,
+                fingerprints,
+                use_cache=node_id not in fresh or node_id in openers,
             )
+            results[node_id] = result
+            if node_id in openers and result.status == "ok":
+                for model in models_in(result.outputs):
+                    record(model, opened=not result.cached)
+                    recorded.append(model)
+            for model in recorded:
+                limit(model)
             if on_result is not None:
-                on_result(node_id, results[node_id])
+                on_result(node_id, result)
 
         # Drop cache entries of nodes that were deleted from the graph.
         for node_id in list(self._cache):
@@ -200,7 +222,9 @@ class Engine:
         fingerprints[instance.id] = fingerprint
         cached = self._cache.get(instance.id)
         if use_cache and cached and cached[0] == fingerprint and not node_cls.has_side_effects:
-            return NodeResult(status="ok", outputs=cached[1], cached=True)
+            # a model the last run edited: back to how this node made it, or run it again
+            if all(restore(m) for m in models_in(cached[1]) if is_edited(m)):
+                return NodeResult(status="ok", outputs=cached[1], cached=True)
 
         try:
             node = node_cls(instance.id)
@@ -266,17 +290,37 @@ def fresh_nodes(graph: Graph, registry: NodeRegistry) -> set[str]:
     """Nodes that must run again on every run because the graph edits a model.
 
     Nodes like "Set Property" change the loaded model in place. If "Load IFC"
-    came from the cache, the second run would edit the already edited model
-    (e.g. "Create Element" would add the walls a second time). So:
+    came from the cache as it is, the second run would edit the already edited
+    model (e.g. "Create Element" would add the walls a second time). So:
 
     1. find every node with side effects that gets a model (``ifc_file`` input),
     2. walk up the model wires to the nodes that produce that model
-       (Load IFC, New IFC, ...): they open a fresh model,
+       (Load IFC, New IFC, ...): they deliver the model as it was opened
+       (the edits taken back, or opened again; see Engine.run),
     3. everything that depends on them runs again too, because it must see
-       the new model and not elements of the old one.
+       the model from the start and not elements of the edited one.
     """
+    producers = model_producers(graph, registry)
+    edges = _known_edges(graph)
+    fresh = set(producers)
+    todo = list(producers)
+    while todo:  # step 3: everything downstream
+        node_id = todo.pop()
+        for edge in edges:
+            if edge.source == node_id and edge.target not in fresh:
+                fresh.add(edge.target)
+                todo.append(edge.target)
+    return fresh
+
+
+def _known_edges(graph: Graph) -> list[Edge]:
     known = {n.id for n in graph.nodes}
-    edges = [e for e in graph.edges if e.source in known and e.target in known]
+    return [e for e in graph.edges if e.source in known and e.target in known]
+
+
+def model_producers(graph: Graph, registry: NodeRegistry) -> set[str]:
+    """The nodes a model that the graph edits comes from (steps 1 and 2 of fresh_nodes)."""
+    edges = _known_edges(graph)
 
     def is_model_wire(edge: Edge) -> bool:
         node_cls = registry.get(graph.node(edge.target).type)
@@ -298,15 +342,7 @@ def fresh_nodes(graph: Graph, registry: NodeRegistry) -> set[str]:
             if edge.target == node_id and is_model_wire(edge) and edge.source not in producers:
                 producers.add(edge.source)
                 todo.append(edge.source)
-    fresh = set(producers)
-    todo = list(producers)
-    while todo:  # step 3: everything downstream
-        node_id = todo.pop()
-        for edge in edges:
-            if edge.source == node_id and edge.target not in fresh:
-                fresh.add(edge.target)
-                todo.append(edge.target)
-    return fresh
+    return producers
 
 
 def topological_order(graph: Graph) -> list[str]:

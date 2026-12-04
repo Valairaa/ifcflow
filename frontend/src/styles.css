@@ -349,6 +349,7 @@ kbd {
   margin: 0 0 0 4px;
 }
 .sample-select {
+  flex: none;
   max-width: none;
 }
 

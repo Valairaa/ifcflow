@@ -47,6 +47,11 @@ The **same Python engine** also runs:
    **fingerprint** (node type + values + upstream fingerprints + file change
    times). If the fingerprint is unchanged, the cached result is reused.
    Nodes with side effects (save, edit model, script) always run.
+   A graph that edits a model starts every run from the model as it was
+   opened: the last run's edits are taken back with IfcOpenShell's
+   transactions (`core/reuse.py`; ZEGA, 132 MB: 1.7 s instead of 18 s in the
+   browser). Above 5 000 changes, or if taking back left a difference, the
+   model is opened again.
 4. Inputs with **item access** that receive a list run the node once per item
    (**longest-list matching**, recursive for nested lists = data trees).
    Outputs marked `passthrough` (e.g. the IFC file) stay a single value.
