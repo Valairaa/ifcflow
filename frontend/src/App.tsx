@@ -1322,13 +1322,17 @@ function Editor() {
         y: target.position.y + incoming.length * 170,
       };
       const node = addNodeAt(step.spec, position);
-      connect(node.id, step.from, nodeId, step.to, [node]);
+      // inserted into a wire: what came in there now goes through the new node
+      const wire = step.via && incoming.find((e) => e.targetHandle === step.to);
+      if (wire && wire.sourceHandle && step.via)
+        connect(wire.source, wire.sourceHandle, node.id, step.via, [node]);
+      connect(node.id, step.from, nodeId, step.to, [node]); // replaces that wire
       // its model is the one the target works on (not the target's own output: a loop)
       const model = incoming.find((e) =>
         target.data.spec.inputs.some((p) => p.name === e.targetHandle && p.type === "ifc_file"),
       );
       for (const port of step.spec.inputs) {
-        if (model?.sourceHandle && port.type === "ifc_file")
+        if (model?.sourceHandle && port.type === "ifc_file" && port.name !== step.via)
           connect(model.source, model.sourceHandle, node.id, port.name, [node]);
       }
       followWork([node.id, nodeId], ROOM_LEFT);
@@ -1371,12 +1375,23 @@ function Editor() {
   );
   const beforeFor = useCallback(
     (nodeId: string, optional: boolean) => {
-      const node = current.current.nodes.find((n) => n.id === nodeId);
-      const connected = connectedInputs.get(nodeId) ?? new Set<string>();
-      const spec = node?.data.spec;
-      return spec ? beforeSteps(spec, specMap, mode, related, connected, lang, optional) : [];
+      const { nodes: all, edges: wires } = current.current;
+      const spec = all.find((n) => n.id === nodeId)?.data.spec;
+      if (!spec) return [];
+      // per wired input: what may follow its source there (to insert in between)
+      const wired = new Map<string, NextStep[]>();
+      for (const wire of wires.filter((e) => e.target === nodeId)) {
+        const source = all.find((n) => n.id === wire.source)?.data.spec;
+        if (!source || !wire.targetHandle || wired.has(wire.targetHandle)) continue;
+        const after = nextSteps(source, specMap, mode, related);
+        wired.set(
+          wire.targetHandle,
+          after.filter((s) => s.from === wire.sourceHandle),
+        );
+      }
+      return beforeSteps(spec, specMap, mode, related, wired, lang, optional);
     },
-    [specMap, mode, related, connectedInputs, lang],
+    [specMap, mode, related, connectedInputs, lang], // connectedInputs: new wires, new steps
   );
   const focusNode = useCallback(
     (nodeId: string) => {

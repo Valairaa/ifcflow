@@ -27,8 +27,9 @@ and no account needed. It runs locally in your browser.
   offline; try it with the bundled sample building. Recipes are plain JSON
   ([recipes/recipes.json](recipes/recipes.json)), tested on the sample building
 - **Guided building: what comes before, what comes next**: select any of the
-  ~770 tools and it shows which tools deliver its open inputs (left of the
-  node) and which can follow (below it); a click adds and wires the node.
+  ~770 tools and it shows which tools deliver its open inputs or fit in
+  between on a wire (left of the node, in the story under the chosen step)
+  and which can follow (below it); a click adds and wires the node.
   Steps follow up sensibly: a table after "Set Property" lists that
   property. The *Story* view reads the work as sentences, step by step, and
   missions on a learning landscape teach it on the sample building

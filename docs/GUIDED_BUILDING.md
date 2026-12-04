@@ -24,6 +24,10 @@ nodes from what the ports carry: the same noun (`context` <- `add_context`,
 `representation` <- `add_wall_representation`) or IFC class from
 IfcOpenShell's docstrings; ties go to the same IfcOpenShell module, the core
 nodes, then nodes that need few inputs themselves. Curated steps come first.
+For an input that already has a wire, "What comes before?" offers the steps
+that fit in between (`between.ts`): next steps of the wire's source that give
+the same kind of thing, e.g. Filter Elements between Find Walls and Set
+Property; a click inserts it into the wire.
 
 **Results follow the step.** A step after another one shows what that one
 did: Base Quantities has a `table` output with the quantities and units,

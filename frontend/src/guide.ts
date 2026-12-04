@@ -7,11 +7,12 @@
 // wheels/related.json (src/ifcwizard/related.py). See docs/GUIDED_BUILDING.md.
 import data from "../../recipes/guide.json";
 import { isCompatible } from "./api";
+import { betweenSteps } from "./between";
 import type { Language } from "./i18n";
 import { optionLabel, portLabel } from "./i18n/nodes";
 import { isAvailable, type Mode } from "./library";
 import { friendlyValue } from "./words";
-import type { NodeSpec } from "./types";
+import type { NodeSpec, PortSpec } from "./types";
 
 type StepRef =
   string | { type: string; from?: string; to?: string; values?: Record<string, unknown> };
@@ -32,6 +33,8 @@ export interface NextStep {
   values?: Record<string, unknown>;
   /** Heading it is listed under, e.g. the input it fills ("What comes before?"). */
   group?: string;
+  /** Inserted into a wire: the new node's input that takes the wire over (see between.ts). */
+  via?: string;
 }
 
 /** Per node type: next [[type, output, input]] and before {input: [[type, output]]}. */
@@ -43,6 +46,7 @@ export type Related = Record<
 const MAX_SUGGESTIONS = 6;
 const MAX_BEFORE_INPUTS = 3; // more open inputs would make a long list
 const OPTIONAL = { en: "optional", de: "optional", fr: "facultatif" };
+const BETWEEN = { en: "insert in between", de: "dazwischen einfügen", fr: "insérer entre" };
 
 /** wheels/related.json, written when the web wheel is built (empty if missing). */
 export async function loadRelated(): Promise<Related> {
@@ -113,33 +117,40 @@ export function nextSteps(
 
 /**
  * What can come before this node: for each open input (required ones first) the
- * nodes that deliver it. In a step, `from` is the new node's output and `to`
- * this node's input. `optional`: also inputs the node runs without.
+ * nodes that deliver it, for each wired input the steps that fit in between.
+ * In a step, `from` is the new node's output and `to` this node's input.
+ * `wired`: per wired input, the next steps of its source (see between.ts).
+ * `optional`: also open inputs the node runs without.
  */
 export function beforeSteps(
   spec: NodeSpec,
   specMap: Map<string, NodeSpec>,
   mode: Mode,
   related: Related,
-  connected: Set<string>,
+  wired: Map<string, NextStep[]>,
   lang: Language,
   optional: boolean,
 ): NextStep[] {
   const before = related[spec.type_id]?.before ?? {};
-  const open = spec.inputs
-    .filter((p) => !connected.has(p.name) && before[p.name] && (optional || !p.optional))
-    .sort((a, b) => Number(a.optional) - Number(b.optional))
+  // open required inputs first, then the wires, then open optional ones
+  const rank = (p: PortSpec) => (wired.has(p.name) ? 1 : p.optional ? 2 : 0);
+  const inputs = spec.inputs
+    .filter((p) => (wired.has(p.name) ? true : before[p.name] && (optional || !p.optional)))
+    .sort((a, b) => rank(a) - rank(b))
     .slice(0, MAX_BEFORE_INPUTS);
-  return open.flatMap((port) =>
-    before[port.name]
+  return inputs.flatMap((port) => {
+    const label = portLabel(port.name, lang);
+    const after = wired.get(port.name);
+    if (after) return betweenSteps(after, port, spec.type_id, `${label} (${BETWEEN[lang]})`);
+    return before[port.name]
       .filter(([type]) => offered(specMap.get(type), mode))
       .map(([type, from]) => ({
         spec: specMap.get(type)!,
         from,
         to: port.name,
-        group: portLabel(port.name, lang) + (port.optional ? ` (${OPTIONAL[lang]})` : ""),
-      })),
-  );
+        group: label + (port.optional ? ` (${OPTIONAL[lang]})` : ""),
+      }));
+  });
 }
 
 /**

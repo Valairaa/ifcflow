@@ -348,7 +348,8 @@ kbd {
   gap: 6px;
   margin: 0 0 0 4px;
 }
-.sample-select {
+.pane-select.sample-select {
+  /* stronger than .pane-select further down: the whole label stays readable */
   flex: none;
   max-width: none;
 }
