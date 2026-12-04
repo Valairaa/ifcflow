@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test scripts/*.test.ts",
     "test:pyodide": "node scripts/pyodide-smoke.mjs",
     "format": "prettier --write src scripts",
     "format:check": "prettier --check src scripts"

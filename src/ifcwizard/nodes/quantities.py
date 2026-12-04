@@ -119,6 +119,15 @@ def quantity_table(
     """
     suffixes = _unit_suffixes(file)
     kinds: dict[str, dict[str, str]] = {}  # per quantity set: name -> quantity class
+
+    def kind(element: ifcopenshell.entity_instance, qto: str, name: str) -> str:
+        """IfcQuantityLength, ...: read from the model once per set and quantity name."""
+        if name not in kinds.setdefault(qto, {}):
+            written = ifcopenshell.util.element.get_pset(element, qto) or {}
+            quantities = file.by_id(written["id"]).Quantities if "id" in written else []
+            kinds[qto].update({q.Name: q.is_a() for q in quantities})
+        return kinds[qto].get(name, "")
+
     rows = []
     for element in elements:
         row: dict[str, Any] = {
@@ -127,12 +136,8 @@ def quantity_table(
             "Name": element.Name,
         }
         for qto, values in results[element].items():
-            if qto not in kinds:
-                written = ifcopenshell.util.element.get_pset(element, qto) or {}
-                quantities = file.by_id(written["id"]).Quantities if "id" in written else []
-                kinds[qto] = {q.Name: q.is_a() for q in quantities}
             for name, value in values.items():
-                row[name + suffixes.get(kinds[qto].get(name, ""), "")] = round(value, 6)
+                row[name + suffixes.get(kind(element, qto, name), "")] = round(value, 6)
         rows.append(row)
     return rows
 
@@ -232,7 +237,11 @@ class GenerateBaseQuantities(Node):
                 values = space_quantities(file, space)  # ifc5d has no rules for spaces
                 if values:
                     results[space] = {"Qto_SpaceBaseQuantities": values}
-        ifc5d.qto.edit_qtos(file, results)
+        # a copy: IfcOpenShell's edit_qto removes the values that already exist in the
+        # model (e.g. Archicad's Qto sets) from the dict, the outputs would lose them
+        ifc5d.qto.edit_qtos(
+            file, {e: {q: dict(v) for q, v in s.items()} for e, s in results.items()}
+        )
         done = [e for e in targets if results.get(e)]
         return {
             "elements": done,

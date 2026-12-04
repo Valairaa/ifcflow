@@ -33,6 +33,7 @@ The **same Python engine** also runs:
 | `introspect.py` | reads IfcOpenShell signatures/docstrings | IfcOpenShell |
 | `tables.py`, `workspace.py` | CSV/Excel/JSON and file locations | openpyxl (optional) |
 | `web.py` | JSON bridge for the browser worker | core, nodes |
+| `sample.py` | a model with only the elements in a box (sample mode, `useSample.ts`) | IfcOpenShell |
 | `server/` | optional HTTP API | FastAPI |
 | `frontend/src/engine/` | starts the worker, `EngineClient` interface | Pyodide |
 | `frontend/src/` | editor UI | React Flow |

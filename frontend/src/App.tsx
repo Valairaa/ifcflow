@@ -71,6 +71,7 @@ import {
   Sun,
   Undo2,
   Upload,
+  Dices,
 } from "lucide-react";
 import { downloadFile } from "./download";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "./tsv";
@@ -121,6 +122,7 @@ import { nodeDescription, nodeLabel, portLabel } from "./i18n/nodes";
 import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from "./library";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
+import { SAMPLE_SIZES, modelPaths, useSample } from "./useSample";
 import { applyTheme, currentTheme, savedTheme, type ThemeChoice } from "./theme";
 import Workspace from "./components/Workspace";
 import {
@@ -204,8 +206,19 @@ function Editor() {
   const [mission, setMission] = useState<{ id: string; solved: boolean } | null>(null);
   const [running, setRunning] = useState(false);
   const [runningNode, setRunningNode] = useState<string | null>(null);
+  const runningNodeRef = useRef(runningNode);
+  runningNodeRef.current = runningNode;
+  // Python crashed at this node ("" if unknown) and was started again; auto-run pauses,
+  // or the same step would crash it again and again
+  const [crash, setCrash] = useState<string | null>(null);
   useEffect(() => {
     engine.onNodeStarted = setRunningNode;
+    engine.onCrashed = () => {
+      setAutoRun(false);
+      setEngineReady(false);
+      setCrash(runningNodeRef.current ?? "");
+    };
+    engine.onRestarted = () => setEngineReady(true);
   }, []);
   const [message, setMessage] = useState<string | null>(null);
   // false while Python starts in the browser (5-8 s): nodes can be placed, runs wait
@@ -302,7 +315,9 @@ function Editor() {
     try {
       const list = await engine.listFiles();
       const before = knownFiles.current;
-      const changed = list.filter((f) => before.get(f.name) !== f.size).map((f) => f.name);
+      const changed = list
+        .filter((f) => before.get(f.name) !== f.size && !f.name.endsWith(".sample.ifc"))
+        .map((f) => f.name);
       knownFiles.current = new Map(list.map((f) => [f.name, f.size]));
       if (fromRun && changed.length > 0)
         setReadyFiles((shown) => [...new Set([...shown, ...changed])]);
@@ -312,6 +327,18 @@ function Editor() {
       // engine not ready yet: the list is refreshed after the next run
     }
   }, []);
+
+  // --- Sample: build and test on a part of a big model (see useSample.ts) -----------
+  const loadPaths = modelPaths(
+    nodes.map((n) => ({
+      type: n.data.spec.type_id,
+      values: n.data.values,
+      enabled: n.data.enabled,
+    })),
+  );
+  const sample = useSample(engine, loadPaths, engineReady, setMessage);
+  const sampleRef = useRef(sample);
+  sampleRef.current = sample;
 
   // --- Load the node library: first the mask (built with the editor), then the engine's ---
   useEffect(() => {
@@ -350,13 +377,15 @@ function Editor() {
     [],
   );
   const runNow = useCallback(async () => {
+    const graph = sampleRef.current.apply(
+      toGraphJson(current.current.nodes, current.current.edges),
+    );
+    if (!graph) return; // the sample is still being made: it runs when it is there
     const id = ++runCounter.current;
     setRunning(true);
+    setCrash(null);
     try {
-      const res = await engine.run(
-        toGraphJson(current.current.nodes, current.current.edges),
-        viewNodeRef.current,
-      );
+      const res = await engine.run(graph, viewNodeRef.current);
       if (id === runCounter.current) {
         setResults(res);
         notifyHost({ type: "ifcwizard:run-finished", results: res });
@@ -480,8 +509,9 @@ function Editor() {
         nodes.map((n) => [n.id, n.data.spec.type_id, n.data.values, n.data.enabled]),
         edges.map((e) => e.id),
         viewNode,
+        sample.key,
       ]),
-    [nodes, edges, viewNode],
+    [nodes, edges, viewNode, sample.key],
   );
   // The shown node was deleted: back to the final state.
   useEffect(() => {
@@ -1479,6 +1509,21 @@ function Editor() {
     ],
   );
 
+  const statusText = !engineReady
+    ? (message ?? t("engineStarting")) // start progress, runs wait for it
+    : running
+      ? runningNode
+        ? t("runningNode").replace("{node}", nodeName(runningNode))
+        : t("running")
+      : sample.busy
+        ? t("sampleBusy")
+        : crash !== null
+          ? t("pythonCrashed").replace("{node}", crash ? nodeName(crash) : "…")
+          : (message ??
+            (sample.size !== null
+              ? t("sampleShown").replace("{n}", sample.elements.toLocaleString(lang))
+              : `${specs.length} ${t("nodesLoaded")}`));
+
   // --- Names shown in the library, the search and the info panel ----------------------------
   const branchName = (branch: LibraryBranch) => {
     const { kind, key } = branch.name;
@@ -1813,6 +1858,48 @@ function Editor() {
                   </button>
                 ))}
               </div>
+              {sample.available && (loadPaths.length > 0 || sample.size !== null) && (
+                <div className="run-group sample-group">
+                  <select
+                    className="pane-select sample-select"
+                    value={sample.size ?? ""}
+                    title={t("sampleHint")}
+                    aria-label={t("sampleHint")}
+                    onChange={(e) => sample.choose(e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">{t("wholeModel")}</option>
+                    {SAMPLE_SIZES.map((n) => (
+                      <option key={n} value={n}>
+                        {t("sampleOf").replace("{n}", n.toLocaleString(lang))}
+                      </option>
+                    ))}
+                  </select>
+                  {sample.size !== null && (
+                    <>
+                      <button
+                        className="icon-button"
+                        title={t("sampleRedraw")}
+                        aria-label={t("sampleRedraw")}
+                        disabled={sample.busy}
+                        onClick={sample.redraw}
+                      >
+                        <Dices size={16} />
+                      </button>
+                      <button
+                        className="button"
+                        title={t("runWholeHint")}
+                        aria-label={t("runWholeHint")}
+                        onClick={() => {
+                          sample.choose(null);
+                          if (!autoRun) window.setTimeout(() => void runNow(), 100);
+                        }}
+                      >
+                        <Play size={13} /> {t("runWhole")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="segmented" role="radiogroup" aria-label="Mode">
@@ -1831,15 +1918,13 @@ function Editor() {
             </div>
 
             <div className="titlebar-side right">
-              <span className="status-text" role="status">
+              <span
+                className={`status-text ${crash !== null && engineReady ? "warning" : ""}`}
+                role="status"
+                title={statusText}
+              >
                 {(running || !engineReady) && <LoaderCircle className="spin" size={14} />}
-                {!engineReady
-                  ? (message ?? t("engineStarting")) // start progress, runs wait for it
-                  : running
-                    ? runningNode
-                      ? t("runningNode").replace("{node}", nodeName(runningNode))
-                      : t("running")
-                    : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
+                {statusText}
               </span>
               <button
                 className="button wizard-button"
@@ -2051,6 +2136,7 @@ function Editor() {
                     <Viewer3D
                       camera={pane.camera}
                       scene={scene}
+                      fitKey={sample.key}
                       highlighted={highlight.elements}
                       highlightedNodes={highlight.nodes}
                       highlightFallback={highlight.fallback}

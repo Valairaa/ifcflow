@@ -143,6 +143,17 @@ const en = {
   missingNodes: "Unknown node types were skipped:",
   running: "Running…",
   runningNode: "Running «{node}»…",
+  wholeModel: "Whole model",
+  sampleOf: "Sample ~{n}",
+  sampleHint:
+    "Build and test on a random part of the model (a column through all storeys), then run on the whole model",
+  sampleRedraw: "New random sample",
+  runWhole: "Whole model",
+  runWholeHint: "Run the nodes on the whole model",
+  sampleBusy: "Making the sample…",
+  sampleShown: "Sample: {n} elements",
+  pythonCrashed:
+    "Python crashed at «{node}» (IfcOpenShell geometry in the browser) and was restarted. Automatic runs are paused.",
   nodesLoaded: "nodes available",
   emptyHint: "Double-click the canvas to add a node",
   shortcuts:
@@ -338,6 +349,17 @@ const de: Dictionary = {
   missingNodes: "Unbekannte Node-Typen wurden übersprungen:",
   running: "Berechne…",
   runningNode: "Berechne «{node}»…",
+  wholeModel: "Ganzes Modell",
+  sampleOf: "Stichprobe ~{n}",
+  sampleHint:
+    "Auf einem zufälligen Teil des Modells bauen und testen (eine Säule durch alle Geschosse), dann am ganzen Modell rechnen",
+  sampleRedraw: "Neue zufällige Stichprobe",
+  runWhole: "Ganzes Modell",
+  runWholeHint: "Am ganzen Modell rechnen",
+  sampleBusy: "Erstelle die Stichprobe…",
+  sampleShown: "Stichprobe: {n} Elemente",
+  pythonCrashed:
+    "Python ist bei «{node}» abgestürzt (IfcOpenShell-Geometrie im Browser) und wurde neu gestartet. Automatisches Rechnen ist pausiert.",
   nodesLoaded: "Nodes verfügbar",
   emptyHint: "Doppelklick auf die Fläche, um einen Node hinzuzufügen",
   shortcuts:
@@ -530,6 +552,17 @@ const fr: Dictionary = {
   missingNodes: "Types de nœuds inconnus ignorés :",
   running: "Calcul…",
   runningNode: "Calcul « {node} »…",
+  wholeModel: "Modèle entier",
+  sampleOf: "Échantillon ~{n}",
+  sampleHint:
+    "Construire et tester sur une partie aléatoire du modèle (une colonne à travers tous les étages), puis calculer sur le modèle entier",
+  sampleRedraw: "Nouvel échantillon aléatoire",
+  runWhole: "Modèle entier",
+  runWholeHint: "Calculer sur le modèle entier",
+  sampleBusy: "Création de l'échantillon…",
+  sampleShown: "Échantillon : {n} éléments",
+  pythonCrashed:
+    "Python s'est arrêté à « {node} » (géométrie IfcOpenShell dans le navigateur) et a redémarré. Le calcul automatique est en pause.",
   nodesLoaded: "nœuds disponibles",
   emptyHint: "Double-cliquez sur le canevas pour ajouter un nœud",
   shortcuts:

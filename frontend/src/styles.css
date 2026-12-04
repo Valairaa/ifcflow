@@ -300,6 +300,7 @@ kbd {
   gap: 8px;
   align-items: center;
   margin: 0 6px;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -332,11 +333,23 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.status-text.warning {
+  /* Python crashed and was restarted: the whole sentence is in the tooltip */
+  color: var(--warning);
+}
 .run-group {
   display: inline-flex;
   gap: 10px;
   align-items: center;
   margin: 0 6px;
+}
+/* Sample mode (left of the mode switch, where the title bar has room) */
+.sample-group {
+  gap: 6px;
+  margin: 0 0 0 4px;
+}
+.sample-select {
+  max-width: none;
 }
 
 /* "…" menu */

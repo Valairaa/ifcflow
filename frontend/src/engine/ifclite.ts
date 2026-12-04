@@ -46,7 +46,12 @@ export interface Prepared {
   elements: { id: number; ifcClass: string }[]; // in order of appearance
   /** A point near the model: whole metres, z = 0 (see scene.model_origin in Python). */
   origin: number[];
+  /** Per element (rooms too): its footprint [minX, minY, maxX, maxY] in world coordinates. */
+  boxes: Map<number, number[]>;
 }
+
+/** The triangles of a part of the model, before the whole is done (no boxes yet). */
+type PreparedPart = Omit<Prepared, "boxes">;
 
 /**
  * Triangles of a model's IFC text (the slow step: about 2 s for 130 MB).
@@ -67,6 +72,7 @@ export async function prepare(
         ? [0, 0, 0]
         : [Math.round(rtc[0]), Math.round(rtc[1]), 0];
     const all: Batch = { opaque: [], glass: [], classes: new Map() };
+    const boxes = new Map<number, number[]>();
     const total: number = pre.totalJobs;
     for (let start = 0; start < total; start += BATCH) {
       const end = Math.min(start + BATCH, total);
@@ -91,6 +97,7 @@ export async function prepare(
           if (!mesh) continue;
           try {
             const ifcClass = mesh.ifcType;
+            if (mesh.indices.length > 0) grow(boxes, mesh.expressId, mesh, rtc); // rooms too
             if (HIDDEN.has(ifcClass.toUpperCase()) || mesh.indices.length === 0) continue;
             done.classes.set(mesh.expressId, ifcClass);
             const color = mesh.color; // r, g, b, a (0..1)
@@ -111,7 +118,7 @@ export async function prepare(
         onChunk(meshFor(assemble(done, origin), origin), origin);
       progress(end, total);
     }
-    return assemble(all, origin);
+    return { ...assemble(all, origin), boxes };
   } finally {
     api.clearPrePassCache();
   }
@@ -124,7 +131,7 @@ interface Batch {
   classes: Map<number, string>;
 }
 
-function assemble(batch: Batch, origin: number[]): Prepared {
+function assemble(batch: Batch, origin: number[]): PreparedPart {
   return {
     ...join(batch.opaque, batch.glass),
     elements: [...batch.classes].map(([id, ifcClass]) => ({ id, ifcClass })),
@@ -148,7 +155,7 @@ export interface LiteModel {
  * names); triangles of elements not in it are left out. Without a table
  * (the model shown before Python has opened it) the elements come from IFClite.
  */
-export function meshFor(model: Prepared, origin: number[], table?: SceneElement[]): LiteModel {
+export function meshFor(model: PreparedPart, origin: number[], table?: SceneElement[]): LiteModel {
   const elements: SceneElement[] =
     table ??
     model.elements.map((e) => ({ id: e.id, ifc_class: e.ifcClass, global_id: null, name: null }));
@@ -260,4 +267,46 @@ function join(opaque: Part[], glass: Part[]) {
   }
   const opaqueTriangles = opaque.reduce((sum, part) => sum + part.indices.length / 3, 0);
   return { positions, normals, colors, indices, opaqueTriangles, owners };
+}
+
+/** Widen an element's footprint by a mesh (IFClite's axes turned like in toPart). */
+function grow(
+  boxes: Map<number, number[]>,
+  id: number,
+  mesh: { positions: Float32Array; origin: Float64Array },
+  rtc: number[],
+) {
+  const box = boxes.get(id) ?? [Infinity, Infinity, -Infinity, -Infinity];
+  const p = mesh.positions;
+  const o = mesh.origin;
+  for (let i = 0; i < p.length; i += 3) {
+    const x = o[0] + p[i] + rtc[0];
+    const y = -(o[2] + p[i + 2]) + rtc[1];
+    box[0] = Math.min(box[0], x);
+    box[1] = Math.min(box[1], y);
+    box[2] = Math.max(box[2], x);
+    box[3] = Math.max(box[3], y);
+  }
+  boxes.set(id, box);
+}
+
+/**
+ * A sample for building and testing nodes on big models: the `count` elements
+ * nearest to a random one, measured as a square around it (a column through
+ * all storeys, so every storey and most kinds of elements are in it).
+ */
+export function sampleIds(
+  boxes: Map<number, number[]>,
+  count: number,
+  random: () => number = Math.random,
+): number[] {
+  const centers = [...boxes].map(([id, b]) => ({ id, x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 }));
+  if (centers.length === 0) return [];
+  const middle = centers[Math.floor(random() * centers.length)];
+  const away = (c: { x: number; y: number }) =>
+    Math.max(Math.abs(c.x - middle.x), Math.abs(c.y - middle.y));
+  return centers
+    .sort((a, b) => away(a) - away(b))
+    .slice(0, count)
+    .map((c) => c.id);
 }

@@ -17,6 +17,7 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import PurePath
 from typing import Any
 
 import ifcopenshell
@@ -26,6 +27,7 @@ from ifcwizard.core.graph import Graph
 from ifcwizard.core.registry import registry
 from ifcwizard.core.types import PortType
 from ifcwizard.nodes import load_builtin_nodes
+from ifcwizard.sample import extract
 from ifcwizard.scene import (
     ModelMesh,
     NodeOutputs,
@@ -289,3 +291,38 @@ def element_info(model: str, element_id: int) -> str:
         "psets": to_json(ifcopenshell.util.element.get_psets(element)),
     }
     return json.dumps(info, default=str)
+
+
+SAMPLE_SUFFIX = ".sample.ifc"
+# The model the last sample was taken from: a new box needs no new opening
+# (ZEGA: 17 s). One model only, it is big.
+_sample_source: dict[str, Any] = {}
+
+
+def sample(path: str, ids_json: str) -> str:
+    """Write the elements ``ids_json`` (express ids) of the model ``path`` as a sample.
+
+    Returns ``{"path": the sample's file, "elements": how many}`` (JSON); the
+    editor runs the graph on it instead of ``path`` (see ifcwizard/sample.py).
+    """
+    source = resolve(path)
+    stat = source.stat()
+    stamp = (str(source), stat.st_mtime_ns, stat.st_size)
+    if _sample_source.get("stamp") != stamp:
+        _sample_source.clear()  # free the last model before opening the next one
+        _sample_source.update(stamp=stamp, model=ifcopenshell.open(str(source)))
+    model = _sample_source["model"]
+    ids = {i for i in json.loads(ids_json) if isinstance(i, int)}
+    part = extract(model, [i for i in ids if _exists(model, i)])
+    name = str(PurePath(path).with_name(source.stem + SAMPLE_SUFFIX))
+    part.write(str(resolve(name)))
+    elements = [e for e in part.by_type("IfcElement") if not e.is_a("IfcFeatureElement")]
+    return json.dumps({"path": name, "elements": len(elements)})
+
+
+def _exists(model: ifcopenshell.file, element_id: int) -> bool:
+    try:
+        model.by_id(element_id)
+    except RuntimeError:
+        return False
+    return True

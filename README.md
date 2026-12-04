@@ -33,6 +33,13 @@ and no account needed. It runs locally in your browser.
   property. The *Story* view reads the work as sentences, step by step, and
   missions on a learning landscape teach it on the sample building
   ([docs/GUIDED_BUILDING.md](docs/GUIDED_BUILDING.md))
+- **Build on a sample, then run on the whole model**: on a big model choose
+  "Sample ~100 / ~300 / ~1000" in the title bar. The nodes then run on the
+  elements in a random box (a column through all storeys, with their
+  properties, types, materials, openings and storeys) and the 3D view shows
+  only them: a 132 MB model answers in under a second instead of 18 s. The
+  dice draws a new box; "Whole model" runs everything on the full model. The
+  graph keeps the real file, only the run reads `<name>.sample.ifc`
 - **Optional: build it with AI** when no card fits: with your own Anthropic
   API key, Claude turns your sentence into a graph. Only the sentence and the
   list of tools are sent, never your model or file names; the graph is
@@ -176,6 +183,7 @@ Python package, tests and headless mode:
 ```bash
 uv venv && uv pip install -e ".[dev]"
 uv run pytest
+(cd frontend && npm test)       # editor logic (Node's test runner)
 uv run ifcwizard run examples/create_walls.json
 uv run ifcwizard run examples/external_walls.json --set load.path=my_model.ifc
 uv run ifcwizard nodes --search pset

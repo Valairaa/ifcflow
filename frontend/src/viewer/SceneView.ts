@@ -228,6 +228,11 @@ export class SceneView {
     this.requestRender();
   }
 
+  /** The next scene is fitted into view, even after the user moved the camera. */
+  fitNextScene() {
+    this.fittedOnce = false;
+  }
+
   /** Versions of the models the view has (sent with the next scene request). */
   knownVersions(): string[] {
     return [...this.models.values()].map((m) => m.version);
