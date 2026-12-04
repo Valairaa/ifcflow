@@ -39,7 +39,9 @@ dependencies = [
 # Excel import/export (also installed automatically in the browser).
 excel = ["openpyxl>=3.1"]
 # Optional local web server (development mode, ?engine=server in the editor).
-server = ["fastapi>=0.110", "uvicorn>=0.29"]
+# opentelemetry-api 1.46 changed opentelemetry._logs.get_logger, which FastAPI
+# 0.165 calls on every request (TypeError). Drop the bound once FastAPI is fixed.
+server = ["fastapi>=0.110", "uvicorn>=0.29", "opentelemetry-api<1.46"]
 # Tools for developers (tests + linting).
 dev = [
     "pytest>=8",
@@ -48,6 +50,7 @@ dev = [
     "openpyxl>=3.1",
     "fastapi>=0.110",
     "uvicorn>=0.29",
+    "opentelemetry-api<1.46",  # see "server"
 ]
 
 [project.scripts]
