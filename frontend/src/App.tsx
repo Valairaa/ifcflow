@@ -208,17 +208,29 @@ function Editor() {
   const [runningNode, setRunningNode] = useState<string | null>(null);
   const runningNodeRef = useRef(runningNode);
   runningNodeRef.current = runningNode;
-  // Python crashed at this node ("" if unknown) and was started again; auto-run pauses,
-  // or the same step would crash it again and again
+  // Python crashed at this node ("" if unknown) and was started again.
   const [crash, setCrash] = useState<string | null>(null);
+  // A crashed run is repeated once in the new Python: in WebKit, OpenCascade's booleans
+  // crash after about 20 in one Python (the browser's stack), a fresh one gets through.
+  // If it crashes again, auto-run pauses, or the same step would crash it again and again.
+  const crashes = useRef(0); // in a row, for the run the user started
+  const repeating = useRef(false);
+  const runNowRef = useRef<() => Promise<void>>(async () => undefined);
   useEffect(() => {
     engine.onNodeStarted = setRunningNode;
     engine.onCrashed = () => {
-      setAutoRun(false);
+      crashes.current += 1;
       setEngineReady(false);
       setCrash(runningNodeRef.current ?? "");
+      if (crashes.current > 1) setAutoRun(false);
     };
-    engine.onRestarted = () => setEngineReady(true);
+    engine.onRestarted = () => {
+      setEngineReady(true);
+      if (crashes.current !== 1) return;
+      console.warn("Python crashed and was restarted: running again");
+      repeating.current = true;
+      void runNowRef.current();
+    };
   }, []);
   const [message, setMessage] = useState<string | null>(null);
   // false while Python starts in the browser (5-8 s): nodes can be placed, runs wait
@@ -381,11 +393,14 @@ function Editor() {
       toGraphJson(current.current.nodes, current.current.edges),
     );
     if (!graph) return; // the sample is still being made: it runs when it is there
+    if (!repeating.current) crashes.current = 0; // a new try (not the repeat after a crash)
+    repeating.current = false;
     const id = ++runCounter.current;
     setRunning(true);
     setCrash(null);
     try {
       const res = await engine.run(graph, viewNodeRef.current);
+      crashes.current = 0;
       if (id === runCounter.current) {
         setResults(res);
         notifyHost({ type: "ifcwizard:run-finished", results: res });
@@ -401,6 +416,7 @@ function Editor() {
       void refreshFiles(true); // export nodes may have written new files
     }
   }, [refreshFiles]);
+  runNowRef.current = runNow;
 
   // --- Missions: done when the goal shows in the results -----------------------------
   useEffect(() => {

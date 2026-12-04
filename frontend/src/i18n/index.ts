@@ -153,7 +153,7 @@ const en = {
   sampleBusy: "Making the sample…",
   sampleShown: "Sample: {n} elements",
   pythonCrashed:
-    "Python crashed at «{node}» (IfcOpenShell geometry in the browser) and was restarted. Automatic runs are paused.",
+    "Python crashed at «{node}» twice (IfcOpenShell geometry in the browser) and was restarted. Automatic runs are paused; «Run» tries again.",
   nodesLoaded: "nodes available",
   emptyHint: "Double-click the canvas to add a node",
   shortcuts:
@@ -359,7 +359,7 @@ const de: Dictionary = {
   sampleBusy: "Erstelle die Stichprobe…",
   sampleShown: "Stichprobe: {n} Elemente",
   pythonCrashed:
-    "Python ist bei «{node}» abgestürzt (IfcOpenShell-Geometrie im Browser) und wurde neu gestartet. Automatisches Rechnen ist pausiert.",
+    "Python ist bei «{node}» zweimal abgestürzt (IfcOpenShell-Geometrie im Browser) und wurde neu gestartet. Automatisches Rechnen ist pausiert, «Ausführen» versucht es nochmals.",
   nodesLoaded: "Nodes verfügbar",
   emptyHint: "Doppelklick auf die Fläche, um einen Node hinzuzufügen",
   shortcuts:
@@ -562,7 +562,7 @@ const fr: Dictionary = {
   sampleBusy: "Création de l'échantillon…",
   sampleShown: "Échantillon : {n} éléments",
   pythonCrashed:
-    "Python s'est arrêté à « {node} » (géométrie IfcOpenShell dans le navigateur) et a redémarré. Le calcul automatique est en pause.",
+    "Python s'est arrêté deux fois à « {node} » (géométrie IfcOpenShell dans le navigateur) et a redémarré. Le calcul automatique est en pause, « Exécuter » réessaie.",
   nodesLoaded: "nœuds disponibles",
   emptyHint: "Double-cliquez sur le canevas pour ajouter un nœud",
   shortcuts:
