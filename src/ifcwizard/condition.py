@@ -23,6 +23,8 @@ Left of a comparison is a property of the element, right is a value:
 * ``Name``, ``Description``, ``ObjectType``, ``Tag``, ... (IFC attributes)
 * ``Klasse`` / ``Class`` (IfcWall, ...), ``Typ`` / ``Type`` (type name),
   ``Geschoss`` / ``Storey``, ``Material``
+* ``Klassifikation`` / ``Classification`` (all codes, "eBKP-H C 2.1"),
+  ``Klassifikation.eBKP-H`` (the code of one system)
 * ``Pset_WallCommon.FireRating`` (property set + property, types included)
 * ``FireRating`` (a property in any set)
 * ``Volumen`` / ``Volume``, ``Fläche`` / ``Area``, ``Länge`` / ``Length``,
@@ -43,6 +45,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import ifcopenshell
+import ifcopenshell.util.classification
 import ifcopenshell.util.element
 
 # --- Words -----------------------------------------------------------------------------
@@ -250,6 +253,7 @@ CLASS_NAMES = {"klasse", "class", "classe", "ifcclass", "ifc_class", "entity"}
 TYPE_NAMES = {"typ", "type", "typename"}
 STOREY_NAMES = {"geschoss", "storey", "étage", "etage", "container"}
 MATERIAL_NAMES = {"material", "materials", "materialien", "matériau", "materiau"}
+CLASSIFICATION_NAMES = {"klassifikation", "classification", "klassifizierung"}
 # alias -> property names in quantity sets (first found wins) and how to measure it
 QUANTITIES: dict[str, tuple[tuple[str, ...], str]] = {
     "volumen": (("NetVolume", "GrossVolume", "Volume"), "volume"),
@@ -304,6 +308,18 @@ class ElementValues:
                 }
         return self._measured.get(what)
 
+    def classifications(self) -> list[tuple[str, str]]:
+        """(system, code) of every classification reference, e.g. ("eBKP-H", "C 2.1")."""
+        found = []
+        for reference in ifcopenshell.util.classification.get_references(self.element):
+            system = ifcopenshell.util.classification.get_classification(reference)
+            # IFC2X3 names the code ItemReference, IFC4 Identification
+            code = getattr(reference, "Identification", None) or getattr(
+                reference, "ItemReference", None
+            )
+            found.append((getattr(system, "Name", None) or "", code or ""))
+        return found
+
     def get(self, name: str) -> Any:
         element = self.element
         key = name.lower()
@@ -322,8 +338,13 @@ class ElementValues:
                 if getattr(m, "Name", None)
             ]
             return ", ".join(names) or None
+        if key in CLASSIFICATION_NAMES:
+            return ", ".join(f"{system} {code}" for system, code in self.classifications()) or None
         if "." in name:
             pset, _, prop = name.partition(".")
+            if pset.lower() in CLASSIFICATION_NAMES:  # "Klassifikation.eBKP-H"
+                codes = [c for s, c in self.classifications() if s.lower() == prop.lower()]
+                return ", ".join(codes) or None
             for pset_name, values in self.psets.items():
                 if pset_name.lower() == pset.lower():
                     for prop_name, value in values.items():

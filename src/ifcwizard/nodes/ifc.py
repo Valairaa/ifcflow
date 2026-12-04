@@ -18,7 +18,7 @@ import ifcopenshell.api.pset
 import ifcopenshell.util.element
 import ifcopenshell.util.selector
 
-from ifcwizard import owner, sources
+from ifcwizard import owner, sources, words
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
 from ifcwizard.core.types import Access, PortType
@@ -120,6 +120,14 @@ class SaveIfc(Node):
 # --- Query --------------------------------------------------------------------
 
 
+# Offered in the query field (any other query can be typed); names: words.json.
+SUGGESTED_CLASSES = [
+    "IfcWall", "IfcSlab", "IfcRoof", "IfcColumn", "IfcBeam", "IfcDoor", "IfcWindow",
+    "IfcStair", "IfcRailing", "IfcCurtainWall", "IfcCovering", "IfcSpace",
+    "IfcBuildingElementProxy", "IfcElement",
+]  # fmt: skip
+
+
 @register_node
 class SelectElements(Node):
     type_id = "ifc.select"
@@ -127,17 +135,32 @@ class SelectElements(Node):
     category = "IFC / Query"
     description = (
         "Finds elements with the IfcOpenShell selector syntax, "
-        "e.g. 'IfcWall, Pset_WallCommon.IsExternal=TRUE'."
+        "e.g. 'IfcWall, Pset_WallCommon.IsExternal=TRUE'. Everyday words work "
+        "too: 'Wände', 'doors', 'fenêtres'."
     )
     docs_url = "https://docs.ifcopenshell.org/ifcopenshell-python/selector_syntax.html"
     inputs = [
         Port("file", PortType.IFC_FILE),
-        Port("query", PortType.STRING, default="IfcWall"),
+        Port(
+            "query",
+            PortType.STRING,
+            default="IfcWall",
+            options=SUGGESTED_CLASSES,
+            widget="suggest",  # suggestions, but any query can be typed
+        ),
     ]
     outputs = [Port("elements", PortType.ELEMENT), Port("count", PortType.NUMBER)]
 
     def run(self, file: ifcopenshell.file, query: str) -> dict[str, Any]:
-        found = ifcopenshell.util.selector.filter_elements(file, query)
+        try:
+            found = ifcopenshell.util.selector.filter_elements(file, words.to_query(query))
+        except Exception as exc:  # the selector's parser (lark) doesn't understand it
+            if not type(exc).__module__.startswith("lark"):
+                raise
+            raise ValueError(
+                f"'{query}' is not a query Select Elements understands. Type an IFC class "
+                "such as IfcWall or IfcSlab, or a word such as walls, Wände, murs."
+            ) from exc
         # Sort by step id so the order is the same on every run (reproducible).
         elements = sorted(found, key=lambda e: e.id())
         return {"elements": elements, "count": len(elements)}

@@ -57,7 +57,22 @@ export interface EngineClient {
   onModelProgress?: (fileName: string, done: number, total: number) => void;
   /** A part of an uploaded IFC file's model, as soon as it is computed (the model builds up). */
   onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
+  /** A run starts computing this node (the toolbar says which step is busy). */
+  onNodeStarted?: (nodeId: string) => void;
+  /** Python crashed (it is started again: onRestarted, the uploaded files are back). */
+  onCrashed?: () => void;
+  onRestarted?: () => void;
   elementInfo?(model: string, elementId: number): Promise<ElementInfo>;
+  /**
+   * A sample of an uploaded IFC file: about `count` elements around a random one
+   * (see ifcwizard/sample.py), written as a new file to run the nodes on.
+   */
+  sample?(fileName: string, count: number): Promise<Sample>;
+}
+
+export interface Sample {
+  path: string; // the sample's file in the workspace
+  elements: number;
 }
 
 // --- Configuration -------------------------------------------------------------------
@@ -128,14 +143,21 @@ export function createEngine(onProgress: (text: string) => void): EngineClient {
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 type Request = DistributiveOmit<WorkerRequest, "id">;
 
+/** Python could not go on; the editor starts a new one (see BrowserEngine.restartPython). */
+export const PYTHON_CRASHED = "Python crashed";
+
 export class BrowserEngine implements EngineClient {
-  private worker: Worker;
+  private worker!: Worker;
   private nextId = 1;
   private pending = new Map<
     number,
     { resolve: (v: unknown) => void; reject: (e: Error) => void }
   >();
-  private ready: Promise<NodeSpec[]>;
+  private ready!: Promise<NodeSpec[]>;
+  // Uploaded files, to give them to a new Python after a crash (it starts empty).
+  private uploads = new Map<string, Uint8Array>();
+  private onProgress: (text: string) => void;
+  private options: { pyodideUrl: string; ifcopenshellWheel: string; allowScripts: boolean };
   private sceneProgress: SceneProgress | undefined;
   // The 3D triangles (IFClite) in a second worker, in parallel to Python.
   private lite: Worker;
@@ -149,27 +171,17 @@ export class BrowserEngine implements EngineClient {
   onModelReady?: (fileName: string, ok: boolean) => void;
   onModelProgress?: (fileName: string, done: number, total: number) => void;
   onModelChunk?: (fileName: string, model: LiteModel, origin: number[]) => void;
+  onNodeStarted?: (nodeId: string) => void;
+  onCrashed?: () => void;
+  onRestarted?: () => void;
 
   constructor(
     onProgress: (text: string) => void,
     options: { pyodideUrl: string; ifcopenshellWheel: string; allowScripts: boolean },
   ) {
-    this.worker = new Worker(new URL("./pyodide.worker.ts", import.meta.url), { type: "module" });
-    this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-      const msg = event.data;
-      if ("type" in msg) {
-        if (msg.type === "progress") onProgress(msg.text);
-        else this.sceneProgress?.(msg.done, msg.total);
-        return;
-      }
-      const waiting = this.pending.get(msg.id);
-      this.pending.delete(msg.id);
-      if (msg.ok) waiting?.resolve(msg.result);
-      else waiting?.reject(new Error(msg.error));
-    };
-    // The wheel of IFC Wizard itself is served next to the editor (public/wheels/).
-    const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
-    this.ready = this.call({ type: "init", baseUrl, ...options }) as Promise<NodeSpec[]>;
+    this.onProgress = onProgress;
+    this.options = options;
+    this.startPython();
 
     this.lite = new Worker(new URL("./ifclite.worker.ts", import.meta.url), { type: "module" });
     this.lite.onmessage = (event: MessageEvent<LiteResponse>) => {
@@ -185,6 +197,41 @@ export class BrowserEngine implements EngineClient {
       if (msg.ok) waiting?.resolve(msg.result);
       else waiting?.reject(new Error(msg.error));
     };
+  }
+
+  /** A new Python worker; after a crash it gets the uploaded files again. */
+  private startPython() {
+    this.worker = new Worker(new URL("./pyodide.worker.ts", import.meta.url), { type: "module" });
+    this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      const msg = event.data;
+      if ("type" in msg) {
+        if (msg.type === "progress") this.onProgress(msg.text);
+        else if (msg.type === "nodeStarted") this.onNodeStarted?.(msg.node);
+        else this.sceneProgress?.(msg.done, msg.total);
+        return;
+      }
+      const waiting = this.pending.get(msg.id);
+      this.pending.delete(msg.id);
+      if (msg.ok) waiting?.resolve(msg.result);
+      else waiting?.reject(new Error(msg.error));
+      if (!msg.ok && msg.fatal) this.restartPython();
+    };
+    // The wheel of IFC Wizard itself is served next to the editor (public/wheels/).
+    const baseUrl = new URL(import.meta.env.BASE_URL, window.location.href).href;
+    this.ready = this.call({ type: "init", baseUrl, ...this.options }) as Promise<NodeSpec[]>;
+    // the worker handles requests in order: the files arrive right after its start
+    for (const [name, data] of this.uploads)
+      void this.call({ type: "writeFile", name, data: data.slice() });
+  }
+
+  /** Python can't be used after a fatal error: drop it and start a new one. */
+  private restartPython() {
+    this.onCrashed?.();
+    this.worker.terminate();
+    for (const waiting of this.pending.values()) waiting.reject(new Error(PYTHON_CRASHED));
+    this.pending.clear();
+    this.startPython();
+    void this.ready.then(() => this.onRestarted?.());
   }
 
   private callLite(request: DistributiveOmit<LiteRequest, "id">, transfer: Transferable[] = []) {
@@ -274,6 +321,7 @@ export class BrowserEngine implements EngineClient {
   async writeFile(name: string, data: Uint8Array) {
     // IFC: the 3D triangles are computed right away, while Python opens the model
     if (/\.ifc$/i.test(name)) void this.prepare(name, data.slice());
+    this.uploads.set(name, data.slice());
     // No waiting for the engine: the worker handles requests in order, after its start.
     await this.call({ type: "writeFile", name, data }, [data.buffer]);
   }
@@ -285,6 +333,7 @@ export class BrowserEngine implements EngineClient {
 
   async deleteFile(name: string) {
     await this.ready;
+    this.uploads.delete(name);
     await this.call({ type: "deleteFile", name });
   }
 
@@ -316,16 +365,33 @@ export class BrowserEngine implements EngineClient {
     }
   }
 
-  /** Triangles of a workspace file; computed again if the IFClite worker doesn't have them. */
-  private async fileMesh(name: string, origin: number[], table: SceneElement[]) {
-    const mesh = () =>
-      this.callLite({ type: "mesh", name, origin, table }) as Promise<LiteModel | null>;
-    const ready = (await this.prepared.get(name)) && (await mesh());
+  /** Ask the IFClite worker about a workspace file; its triangles are computed again if needed. */
+  private async fromLite<T>(name: string, ask: () => Promise<T | null>): Promise<T> {
+    const ready = (await this.prepared.get(name)) && (await ask());
     if (ready) return ready;
     await this.prepare(name, await this.readFile(name)); // e.g. uploaded long ago, dropped
-    const again = await mesh();
+    const again = await ask();
     if (!again) throw new Error(`IFClite could not read ${name}`);
     return again;
+  }
+
+  private fileMesh(name: string, origin: number[], table: SceneElement[]) {
+    return this.fromLite(
+      name,
+      () => this.callLite({ type: "mesh", name, origin, table }) as Promise<LiteModel | null>,
+    );
+  }
+
+  async sample(fileName: string, count: number) {
+    const ids = await this.fromLite(
+      fileName,
+      () => this.callLite({ type: "sample", name: fileName, count }) as Promise<number[] | null>,
+    );
+    await this.ready;
+    const ask = { type: "sample", path: fileName, ids: JSON.stringify(ids) } as const;
+    const made = (await this.call(ask)) as Sample;
+    this.prepared.delete(made.path); // the triangles of the last sample (same name, other ids)
+    return made;
   }
 
   /** Python's models (file name or IFC text + element table) -> triangles from IFClite. */

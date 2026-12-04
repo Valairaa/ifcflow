@@ -1,0 +1,667 @@
+{
+  "about": "The learning landscape: missions on the sample building (examples/sample_building.ifc). Each mission brings its first steps (graph), the player adds the rest; 'check' says when it is done. 'solution' is what tests/test_missions.py adds to prove that every mission can be solved. Edges: [source, output, target, input].",
+  "narrator": {
+    "name": "Lena",
+    "role": {
+      "de": "deine Projektleiterin",
+      "en": "your project lead",
+      "fr": "ta cheffe de projet"
+    }
+  },
+  "intro": {
+    "de": "Willkommen im Büro! Das «Haus am Hang» geht bald ans Amt. Hilf mir, das Modell Schritt für Schritt fertig zu machen.",
+    "en": "Welcome to the office! The «House on the Hill» goes to the authorities soon. Help me get the model ready, step by step.",
+    "fr": "Bienvenue au bureau ! La «Maison sur la colline» part bientôt aux autorités. Aide-moi à préparer le modèle, pas à pas."
+  },
+  "regions": [
+    {
+      "id": "arrival",
+      "color": "#0a84ff",
+      "title": {
+        "de": "Ankunft",
+        "en": "Arrival",
+        "fr": "Arrivée"
+      },
+      "text": {
+        "de": "Modell öffnen und Bauteile finden",
+        "en": "Open the model and find elements",
+        "fr": "Ouvrir le modèle et trouver des éléments"
+      },
+      "missions": [
+        "open-model",
+        "find-walls",
+        "external-walls"
+      ]
+    },
+    {
+      "id": "workshop",
+      "color": "#ff9f0a",
+      "title": {
+        "de": "Werkstatt",
+        "en": "Workshop",
+        "fr": "Atelier"
+      },
+      "text": {
+        "de": "Eigenschaften schreiben und Listen abgeben",
+        "en": "Write properties and hand in lists",
+        "fr": "Écrire des propriétés et rendre des listes"
+      },
+      "missions": [
+        "fire-rating",
+        "excel-list",
+        "columns"
+      ]
+    },
+    {
+      "id": "summit",
+      "color": "#30d158",
+      "title": {
+        "de": "Gipfel",
+        "en": "Summit",
+        "fr": "Sommet"
+      },
+      "text": {
+        "de": "Ganze Modelle umbauen",
+        "en": "Reshape whole models",
+        "fr": "Transformer des modèles entiers"
+      },
+      "missions": [
+        "layers",
+        "storeys"
+      ]
+    }
+  ],
+  "missions": {
+    "open-model": {
+      "title": {
+        "de": "Das Modell öffnen",
+        "en": "Open the model",
+        "fr": "Ouvrir le modèle"
+      },
+      "story": {
+        "de": "Hier ist das Modell vom «Haus am Hang». Ich habe den ersten Schritt schon vorbereitet: er öffnet die Datei.",
+        "en": "Here is the model of the «House on the Hill». I prepared the first step already: it opens the file.",
+        "fr": "Voici le modèle de la «Maison sur la colline». J'ai déjà préparé la première étape : elle ouvre le fichier."
+      },
+      "goal": {
+        "de": "Schau dir das Haus in 3D an: der Schritt ist grün, sobald es offen ist.",
+        "en": "Look at the house in 3D: the step turns green once it is open.",
+        "fr": "Regarde la maison en 3D : l'étape devient verte une fois ouverte."
+      },
+      "hint": {
+        "de": "Nichts zu tun: warte einen Moment, bis das Modell geladen ist.",
+        "en": "Nothing to do: wait a moment until the model has loaded.",
+        "fr": "Rien à faire : attends un instant que le modèle soit chargé."
+      },
+      "done": {
+        "de": "Perfekt, das Haus steht! Drehe es mit der Maus, um es von allen Seiten zu sehen.",
+        "en": "Perfect, the house is there! Turn it with the mouse to see it from all sides.",
+        "fr": "Parfait, la maison est là ! Tourne-la avec la souris pour la voir de tous côtés."
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "check": {
+        "type": "ifc.load",
+        "port": "schema"
+      },
+      "solution": {
+        "nodes": [],
+        "edges": []
+      }
+    },
+    "find-walls": {
+      "title": {
+        "de": "Alle Wände finden",
+        "en": "Find all walls",
+        "fr": "Trouver tous les murs"
+      },
+      "story": {
+        "de": "Das Amt fragt zuerst nach den Wänden. Wie viele hat unser Haus?",
+        "en": "The authorities ask about the walls first. How many does our house have?",
+        "fr": "Les autorités demandent d'abord les murs. Combien en a notre maison ?"
+      },
+      "goal": {
+        "de": "Finde alle Wände (IfcWall).",
+        "en": "Find all walls (IfcWall).",
+        "fr": "Trouve tous les murs (IfcWall)."
+      },
+      "hint": {
+        "de": "Unter dem Schritt «Öffne das Modell» steht «Wie weiter?». Wähle «{ifc.select}».",
+        "en": "Below the step «Open the model» it says «What next?». Choose «{ifc.select}».",
+        "fr": "Sous l'étape «Ouvre le modèle», il y a «Et ensuite ?». Choisis «{ifc.select}»."
+      },
+      "done": {
+        "de": "13 Wände! Siehst du, wie sie im 3D aufleuchten?",
+        "en": "13 walls! See how they light up in 3D?",
+        "fr": "13 murs ! Tu vois comme ils s'allument en 3D ?"
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "check": {
+        "type": "ifc.select",
+        "port": "count",
+        "min": 1,
+        "values": {
+          "query": "IfcWall"
+        }
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "s",
+            "type": "ifc.select",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "s",
+            "file"
+          ]
+        ]
+      }
+    },
+    "external-walls": {
+      "title": {
+        "de": "Nur die Aussenwände",
+        "en": "Only the external walls",
+        "fr": "Seulement les murs extérieurs"
+      },
+      "story": {
+        "de": "Für die Fassade brauchen wir nur die Wände, die aussen sind.",
+        "en": "For the facade we only need the walls that are external.",
+        "fr": "Pour la façade, il ne nous faut que les murs extérieurs."
+      },
+      "goal": {
+        "de": "Behalte nur die Aussenwände (IsExternal).",
+        "en": "Keep only the external walls (IsExternal).",
+        "fr": "Garde seulement les murs extérieurs (IsExternal)."
+      },
+      "hint": {
+        "de": "Nach dem Schritt mit den Wänden: «{ifc.filter}». Die Bedingung «IsExternal = wahr» ist schon eingetragen.",
+        "en": "After the step with the walls: «{ifc.filter}». The condition «IsExternal = true» is already filled in.",
+        "fr": "Après l'étape avec les murs : «{ifc.filter}». La condition est déjà remplie."
+      },
+      "done": {
+        "de": "12 von 13 Wänden sind aussen. Gut gemacht!",
+        "en": "12 of 13 walls are external. Well done!",
+        "fr": "12 murs sur 13 sont extérieurs. Bien joué !"
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          },
+          {
+            "id": "walls",
+            "type": "ifc.select",
+            "values": {
+              "query": "IfcWall"
+            }
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "walls",
+            "file"
+          ]
+        ]
+      },
+      "check": {
+        "type": "ifc.filter",
+        "port": "count",
+        "min": 1
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "f",
+            "type": "ifc.filter",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "walls",
+            "elements",
+            "f",
+            "elements"
+          ]
+        ]
+      }
+    },
+    "fire-rating": {
+      "title": {
+        "de": "Brandschutz eintragen",
+        "en": "Enter the fire rating",
+        "fr": "Saisir la résistance au feu"
+      },
+      "story": {
+        "de": "Die Brandschutzplanerin sagt: alle Aussenwände sind EI60. Das muss ins Modell.",
+        "en": "The fire engineer says: all external walls are EI60. That has to go into the model.",
+        "fr": "L'ingénieure incendie dit : tous les murs extérieurs sont EI60. Cela doit aller dans le modèle."
+      },
+      "goal": {
+        "de": "Setze bei den Aussenwänden FireRating auf EI60.",
+        "en": "Set FireRating to EI60 on the external walls.",
+        "fr": "Mets FireRating à EI60 sur les murs extérieurs."
+      },
+      "hint": {
+        "de": "Nach dem Filter: «{ifc.set_property}». Trage bei «{port:property}» FireRating und bei «{port:value}» EI60 ein.",
+        "en": "After the filter: «{ifc.set_property}». Type FireRating for «{port:property}» and EI60 for «{port:value}».",
+        "fr": "Après le filtre : «{ifc.set_property}». Saisis FireRating pour «{port:property}» et EI60 pour «{port:value}»."
+      },
+      "done": {
+        "de": "Eingetragen! Jede Aussenwand hat jetzt EI60.",
+        "en": "Done! Every external wall now has EI60.",
+        "fr": "C'est fait ! Chaque mur extérieur a maintenant EI60."
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          },
+          {
+            "id": "walls",
+            "type": "ifc.select",
+            "values": {
+              "query": "IfcWall"
+            }
+          },
+          {
+            "id": "external",
+            "type": "ifc.filter",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "walls",
+            "file"
+          ],
+          [
+            "walls",
+            "elements",
+            "external",
+            "elements"
+          ]
+        ]
+      },
+      "check": {
+        "type": "ifc.set_property",
+        "port": "elements",
+        "min": 1,
+        "values": {
+          "property": "FireRating",
+          "value": "EI60"
+        }
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "set",
+            "type": "ifc.set_property",
+            "values": {
+              "property": "FireRating",
+              "value": "EI60"
+            }
+          }
+        ],
+        "edges": [
+          [
+            "external",
+            "kept",
+            "set",
+            "elements"
+          ],
+          [
+            "load",
+            "file",
+            "set",
+            "file"
+          ]
+        ]
+      }
+    },
+    "excel-list": {
+      "title": {
+        "de": "Eine Liste fürs Amt",
+        "en": "A list for the authorities",
+        "fr": "Une liste pour les autorités"
+      },
+      "story": {
+        "de": "Das Amt möchte eine Excel-Liste der Aussenwände. Kein Problem für uns.",
+        "en": "The authorities want an Excel list of the external walls. No problem for us.",
+        "fr": "Les autorités veulent une liste Excel des murs extérieurs. Pas de problème."
+      },
+      "goal": {
+        "de": "Speichere die Aussenwände als Excel-Tabelle.",
+        "en": "Save the external walls as an Excel table.",
+        "fr": "Enregistre les murs extérieurs comme tableau Excel."
+      },
+      "hint": {
+        "de": "Nach dem Filter: «{data.elements_to_table}», danach «{data.write_table}».",
+        "en": "After the filter: «{data.elements_to_table}», then «{data.write_table}».",
+        "fr": "Après le filtre : «{data.elements_to_table}», puis «{data.write_table}»."
+      },
+      "done": {
+        "de": "Die Liste ist fertig. Du kannst sie unter dem Schritt herunterladen.",
+        "en": "The list is ready. You can download it below the step.",
+        "fr": "La liste est prête. Tu peux la télécharger sous l'étape."
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          },
+          {
+            "id": "walls",
+            "type": "ifc.select",
+            "values": {
+              "query": "IfcWall"
+            }
+          },
+          {
+            "id": "external",
+            "type": "ifc.filter",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "walls",
+            "file"
+          ],
+          [
+            "walls",
+            "elements",
+            "external",
+            "elements"
+          ]
+        ]
+      },
+      "check": {
+        "type": "data.write_table",
+        "port": "path"
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "table",
+            "type": "data.elements_to_table",
+            "values": {}
+          },
+          {
+            "id": "write",
+            "type": "data.write_table",
+            "values": {
+              "path": "aussenwaende.xlsx"
+            }
+          }
+        ],
+        "edges": [
+          [
+            "external",
+            "kept",
+            "table",
+            "elements"
+          ],
+          [
+            "table",
+            "rows",
+            "write",
+            "rows"
+          ]
+        ]
+      }
+    },
+    "columns": {
+      "title": {
+        "de": "Stützen sind keine Kisten",
+        "en": "Columns are not boxes",
+        "fr": "Les poteaux ne sont pas des boîtes"
+      },
+      "story": {
+        "de": "Zwei Stützen wurden als «Proxy» exportiert, also als namenlose Kisten. Machen wir echte Stützen daraus.",
+        "en": "Two columns were exported as «proxies», nameless boxes. Let's turn them into real columns.",
+        "fr": "Deux poteaux ont été exportés comme «proxys», des boîtes sans nom. Faisons-en de vrais poteaux."
+      },
+      "goal": {
+        "de": "Mache aus den Proxies IfcColumn.",
+        "en": "Turn the proxies into IfcColumn.",
+        "fr": "Transforme les proxys en IfcColumn."
+      },
+      "hint": {
+        "de": "Nach dem Schritt mit den Proxies: «{ifc.change_class}», dann bei «{port:ifc_class}» IfcColumn eintragen.",
+        "en": "After the step with the proxies: «{ifc.change_class}», then type IfcColumn for «{port:ifc_class}».",
+        "fr": "Après l'étape avec les proxys : «{ifc.change_class}», puis saisis IfcColumn pour «{port:ifc_class}»."
+      },
+      "done": {
+        "de": "Jetzt sind es richtige Stützen, mit allen Eigenschaften.",
+        "en": "Now they are real columns, with all their properties.",
+        "fr": "Ce sont maintenant de vrais poteaux, avec toutes leurs propriétés."
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          },
+          {
+            "id": "proxies",
+            "type": "ifc.select",
+            "values": {
+              "query": "IfcBuildingElementProxy"
+            }
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "proxies",
+            "file"
+          ]
+        ]
+      },
+      "check": {
+        "type": "ifc.change_class",
+        "port": "elements",
+        "min": 1,
+        "values": {
+          "ifc_class": "IfcColumn"
+        }
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "cc",
+            "type": "ifc.change_class",
+            "values": {
+              "ifc_class": "IfcColumn"
+            }
+          }
+        ],
+        "edges": [
+          [
+            "proxies",
+            "elements",
+            "cc",
+            "elements"
+          ],
+          [
+            "load",
+            "file",
+            "cc",
+            "file"
+          ]
+        ]
+      }
+    },
+    "layers": {
+      "title": {
+        "de": "Das Schichtenmodell",
+        "en": "The layer model",
+        "fr": "Le modèle en couches"
+      },
+      "story": {
+        "de": "Für die Ökobilanz brauchen wir jede Schicht einzeln: Putz, Beton, Dämmung.",
+        "en": "For the life cycle assessment we need every layer on its own: plaster, concrete, insulation.",
+        "fr": "Pour l'analyse du cycle de vie, il nous faut chaque couche à part : enduit, béton, isolation."
+      },
+      "goal": {
+        "de": "Teile die Wände in ihre Schichten.",
+        "en": "Split the walls into their layers.",
+        "fr": "Découpe les murs en couches."
+      },
+      "hint": {
+        "de": "Nach «Öffne das Modell»: «{ifc.split_layers}».",
+        "en": "After «Open the model»: «{ifc.split_layers}».",
+        "fr": "Après «Ouvre le modèle» : «{ifc.split_layers}»."
+      },
+      "done": {
+        "de": "Jede Schicht ist jetzt ein eigenes Bauteil, mit Material und Volumen.",
+        "en": "Every layer is now an element of its own, with material and volume.",
+        "fr": "Chaque couche est maintenant un élément, avec matériau et volume."
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "check": {
+        "type": "ifc.split_layers",
+        "port": "parts",
+        "min": 1
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "split",
+            "type": "ifc.split_layers",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "split",
+            "file"
+          ]
+        ]
+      }
+    },
+    "storeys": {
+      "title": {
+        "de": "Ordnung in den Geschossen",
+        "en": "Tidy storeys",
+        "fr": "De l'ordre dans les étages"
+      },
+      "story": {
+        "de": "«Keller», «Erdgeschoss», «OG 1»: das Amt will einheitliche Namen wie 1.UG, EG, 1.OG.",
+        "en": "«Keller», «Erdgeschoss», «OG 1»: the authorities want names like 1.UG, EG, 1.OG.",
+        "fr": "«Keller», «Erdgeschoss», «OG 1» : les autorités veulent des noms uniformes."
+      },
+      "goal": {
+        "de": "Benenne die Geschosse einheitlich.",
+        "en": "Give the storeys consistent names.",
+        "fr": "Nomme les étages de façon uniforme."
+      },
+      "hint": {
+        "de": "Unter «Öffne das Modell»: «Wie weiter?», dann «{ifc.name_storeys}». Der Baustein, den die Mission sucht, leuchtet immer zuoberst.",
+        "en": "Below «Open the model»: «What next?», then «{ifc.name_storeys}». The block the mission asks for always glows at the top.",
+        "fr": "Sous «Ouvre le modèle» : «Et ensuite ?», puis «{ifc.name_storeys}». Le bloc demandé brille toujours en haut."
+      },
+      "done": {
+        "de": "1.UG, EG, 1.OG: so mag es das Amt. Du hast die Landschaft gemeistert!",
+        "en": "1.UG, EG, 1.OG: just how the authorities like it. You mastered the landscape!",
+        "fr": "1.UG, EG, 1.OG : comme l'aiment les autorités. Tu as maîtrisé le paysage !"
+      },
+      "graph": {
+        "nodes": [
+          {
+            "id": "load",
+            "type": "ifc.load",
+            "values": {
+              "path": "sample_building.ifc"
+            }
+          }
+        ],
+        "edges": []
+      },
+      "check": {
+        "type": "ifc.name_storeys",
+        "port": "new_names",
+        "min": 1
+      },
+      "solution": {
+        "nodes": [
+          {
+            "id": "names",
+            "type": "ifc.name_storeys",
+            "values": {}
+          }
+        ],
+        "edges": [
+          [
+            "load",
+            "file",
+            "names",
+            "file"
+          ]
+        ]
+      }
+    }
+  }
+}

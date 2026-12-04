@@ -20,6 +20,7 @@ used a lot, consider writing a friendly version of it.
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -31,6 +32,11 @@ from ifcwizard.introspect import FunctionInfo, iter_all_functions
 logger = logging.getLogger(__name__)
 
 DOCS_BASE = "https://docs.ifcopenshell.org/autoapi/ifcopenshell"
+
+
+def ifc_classes_in(text: str) -> tuple[str, ...]:
+    """IFC class names a docstring mentions, e.g. "The IfcShapeRepresentation" -> its name."""
+    return tuple(dict.fromkeys(re.findall(r"\bIfc[A-Z]\w+", text)))
 
 
 def node_class_from_function(info: FunctionInfo) -> type[Node]:
@@ -49,13 +55,21 @@ def node_class_from_function(info: FunctionInfo) -> type[Node]:
                 optional=param.has_default,
                 access=access,
                 options=tuple(options) if options else None,
+                ifc_classes=ifc_classes_in(param.doc),
             )
         )
 
     outputs = []
     if info.return_annotation not in ("None", ""):
         result_type, _ = port_type_from_hint(info.return_annotation)
-        outputs.append(Port("result", result_type, description=info.return_annotation))
+        outputs.append(
+            Port(
+                "result",
+                result_type,
+                description=info.return_annotation,
+                ifc_classes=ifc_classes_in(info.return_doc),
+            )
+        )
     elif info.return_annotation == "":
         outputs.append(Port("result", PortType.ANY))
     passes_file = info.package == "api" and any(p.name == "file" for p in info.params)

@@ -26,6 +26,7 @@ import {
   type Connection,
   type Edge,
   type EdgeChange,
+  type FitViewOptions,
   type IsValidConnection,
   type NodeChange,
   type OnConnectEnd,
@@ -65,10 +66,12 @@ import {
   Columns2,
   LayoutGrid,
   Workflow,
+  BookOpenText,
   Moon,
   Sun,
   Undo2,
   Upload,
+  Dices,
 } from "lucide-react";
 import { downloadFile } from "./download";
 import { looksLikeTable, parseTsv, rowsFromMatrix } from "./tsv";
@@ -94,16 +97,37 @@ import FrameView, {
   type FrameFlowNode,
 } from "./components/FrameNode";
 import NodeSearch, { firstCompatiblePort, type WireFilter } from "./components/NodeSearch";
+import {
+  beforeSteps,
+  loadRelated,
+  nextSteps,
+  presetValues,
+  upstreamSource,
+  type NextStep,
+  type Related,
+} from "./guide";
+import StoryView, { storyOrder } from "./components/StoryView";
+import Landscape, { MissionBanner } from "./components/Landscape";
+import {
+  isSolved,
+  loadProgress,
+  MISSION_ORDER,
+  MISSIONS,
+  missionGraph,
+  saveProgress,
+} from "./missions";
 import { detectLanguage, languages, type Language, type TranslationKey } from "./i18n";
 import { categoryName, domainName, moduleName } from "./i18n/catalog";
 import { nodeDescription, nodeLabel, portLabel } from "./i18n/nodes";
 import { advancedPath, groupOf, isAdvanced, type LibraryBranch, type Mode } from "./library";
 import type { GraphJson, NodeResultJson, NodeSpec, PortSpec } from "./types";
 import { useHistory } from "./useHistory";
+import { SAMPLE_SIZES, modelPaths, useSample } from "./useSample";
 import { applyTheme, currentTheme, savedTheme, type ThemeChoice } from "./theme";
 import Workspace from "./components/Workspace";
 import {
   count3d,
+  hasStory,
   loadLayout,
   matchPreset,
   panes,
@@ -169,12 +193,33 @@ function Editor() {
   const t = (key: TranslationKey) => languages[lang][key];
   const [specs, setSpecs] = useState<NodeSpec[]>([]);
   const specMap = useMemo(() => new Map(specs.map((s) => [s.type_id, s])), [specs]);
+  // which nodes fit before and after each node (wheels/related.json, see guide.ts)
+  const [related, setRelated] = useState<Related>({});
+  useEffect(() => void loadRelated().then(setRelated), []);
   const [nodes, setNodes] = useState<FlowNode[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [results, setResults] = useState<Record<string, NodeResultJson>>({});
   const [autoRun, setAutoRun] = useState(true);
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [learnOpen, setLearnOpen] = useState(false); // the learning landscape (missions)
+  const [missionsDone, setMissionsDone] = useState<string[]>(loadProgress);
+  const [mission, setMission] = useState<{ id: string; solved: boolean } | null>(null);
   const [running, setRunning] = useState(false);
+  const [runningNode, setRunningNode] = useState<string | null>(null);
+  const runningNodeRef = useRef(runningNode);
+  runningNodeRef.current = runningNode;
+  // Python crashed at this node ("" if unknown) and was started again; auto-run pauses,
+  // or the same step would crash it again and again
+  const [crash, setCrash] = useState<string | null>(null);
+  useEffect(() => {
+    engine.onNodeStarted = setRunningNode;
+    engine.onCrashed = () => {
+      setAutoRun(false);
+      setEngineReady(false);
+      setCrash(runningNodeRef.current ?? "");
+    };
+    engine.onRestarted = () => setEngineReady(true);
+  }, []);
   const [message, setMessage] = useState<string | null>(null);
   // false while Python starts in the browser (5-8 s): nodes can be placed, runs wait
   const [engineReady, setEngineReady] = useState(false);
@@ -270,7 +315,9 @@ function Editor() {
     try {
       const list = await engine.listFiles();
       const before = knownFiles.current;
-      const changed = list.filter((f) => before.get(f.name) !== f.size).map((f) => f.name);
+      const changed = list
+        .filter((f) => before.get(f.name) !== f.size && !f.name.endsWith(".sample.ifc"))
+        .map((f) => f.name);
       knownFiles.current = new Map(list.map((f) => [f.name, f.size]));
       if (fromRun && changed.length > 0)
         setReadyFiles((shown) => [...new Set([...shown, ...changed])]);
@@ -280,6 +327,18 @@ function Editor() {
       // engine not ready yet: the list is refreshed after the next run
     }
   }, []);
+
+  // --- Sample: build and test on a part of a big model (see useSample.ts) -----------
+  const loadPaths = modelPaths(
+    nodes.map((n) => ({
+      type: n.data.spec.type_id,
+      values: n.data.values,
+      enabled: n.data.enabled,
+    })),
+  );
+  const sample = useSample(engine, loadPaths, engineReady, setMessage);
+  const sampleRef = useRef(sample);
+  sampleRef.current = sample;
 
   // --- Load the node library: first the mask (built with the editor), then the engine's ---
   useEffect(() => {
@@ -318,13 +377,15 @@ function Editor() {
     [],
   );
   const runNow = useCallback(async () => {
+    const graph = sampleRef.current.apply(
+      toGraphJson(current.current.nodes, current.current.edges),
+    );
+    if (!graph) return; // the sample is still being made: it runs when it is there
     const id = ++runCounter.current;
     setRunning(true);
+    setCrash(null);
     try {
-      const res = await engine.run(
-        toGraphJson(current.current.nodes, current.current.edges),
-        viewNodeRef.current,
-      );
+      const res = await engine.run(graph, viewNodeRef.current);
       if (id === runCounter.current) {
         setResults(res);
         notifyHost({ type: "ifcwizard:run-finished", results: res });
@@ -333,10 +394,25 @@ function Editor() {
     } catch (err) {
       if (id === runCounter.current) setMessage(err instanceof Error ? err.message : String(err));
     } finally {
-      if (id === runCounter.current) setRunning(false);
+      if (id === runCounter.current) {
+        setRunning(false);
+        setRunningNode(null);
+      }
       void refreshFiles(true); // export nodes may have written new files
     }
   }, [refreshFiles]);
+
+  // --- Missions: done when the goal shows in the results -----------------------------
+  useEffect(() => {
+    if (!mission || mission.solved) return;
+    if (!isSolved(MISSIONS[mission.id].check, current.current.nodes, results)) return;
+    setMission({ ...mission, solved: true });
+    setMissionsDone((done) => {
+      const next = [...new Set([...done, mission.id])];
+      saveProgress(next);
+      return next;
+    });
+  }, [results, mission]);
 
   // --- 3D view: the scene of the last run --------------------------------------------
   const show3d = count3d(workspace) > 0;
@@ -433,8 +509,9 @@ function Editor() {
         nodes.map((n) => [n.id, n.data.spec.type_id, n.data.values, n.data.enabled]),
         edges.map((e) => e.id),
         viewNode,
+        sample.key,
       ]),
-    [nodes, edges, viewNode],
+    [nodes, edges, viewNode, sample.key],
   );
   // The shown node was deleted: back to the final state.
   useEffect(() => {
@@ -502,6 +579,13 @@ function Editor() {
         return start ? { ...n, position: { x: start.x + dx, y: start.y + dy } } : n;
       }),
     );
+  };
+
+  /** Story view: remove one step with its wires. */
+  const removeStep = (nodeId: string) => {
+    remember();
+    setNodes((ns) => ns.filter((n) => n.id !== nodeId));
+    setEdges((es) => es.filter((e) => e.source !== nodeId && e.target !== nodeId));
   };
 
   /** Ctrl+A: select all nodes, frames and wires (then Delete, drag, Ctrl+G, Ctrl+C ...). */
@@ -672,6 +756,15 @@ function Editor() {
   const addNodeInView = (spec: NodeSpec, values: Record<string, unknown> = {}) => {
     const rect = canvasRef.current?.getBoundingClientRect();
     const step = (clickCount.current++ % 8) * 30;
+    if (!rect && hasStory(workspace)) {
+      // story view: the tool becomes the next step (placed after the last node)
+      const last = storyOrder(current.current.nodes, current.current.edges).at(-1);
+      const at = last
+        ? { x: last.position.x + (last.measured?.width ?? 220) + 90, y: last.position.y }
+        : { x: 0, y: 0 };
+      addNodeAt(spec, at, values);
+      return;
+    }
     if (!rect) {
       // The node editor is closed or hidden: bring it back, the node is placed there.
       changeWorkspace(withNodes(workspace));
@@ -868,6 +961,19 @@ function Editor() {
     setMessage(`${t("wizardCreated")}: ${title}`);
     window.setTimeout(() => void fitView({ duration: 300 }), 50);
     if (!autoRun) window.setTimeout(() => void runNow(), 100);
+  };
+
+  /** A mission of the learning landscape: its first steps on the sample building, as a story. */
+  const startMission = async (id: string) => {
+    await resolveModel(SAMPLE_BUILDING);
+    setResults({}); // results of an earlier try must not count
+    loadGraph(missionGraph(MISSIONS[id]), { trusted: true });
+    changeWorkspace(preset("story"));
+    setMaximized(null);
+    setViewNode(null);
+    setLearnOpen(false);
+    setAutoRun(true); // every change shows its result right away
+    setMission({ id, solved: false });
   };
 
   const createFromRecipe = async (recipe: Recipe, answers: Answers) => {
@@ -1144,6 +1250,118 @@ function Editor() {
     (nodeId: string, port: string, typeId: string) => addSourceRef.current(nodeId, port, typeId),
     [],
   );
+
+  // --- Guided building: "what next?" after a node (guide.ts, recipes/guide.json) ---------
+  const guideRef = useRef({
+    add: (_nodeId: string, _step: NextStep) => undefined as void,
+    before: (_nodeId: string, _step: NextStep) => undefined as void,
+    search: (_nodeId: string) => undefined as void,
+  });
+  /** Show a node and the one it was added for, with room for the menus around them. */
+  const followWork = (ids: string[], padding: FitViewOptions["padding"] = 0.35) =>
+    window.setTimeout(
+      () =>
+        void fitView({ nodes: ids.map((id) => ({ id })), duration: 300, padding, maxZoom: 1.1 }),
+      50,
+    );
+  // "What comes before?" opens left of the new node (about 240 px wide)
+  const ROOM_LEFT: FitViewOptions["padding"] = {
+    top: "60px",
+    right: "60px",
+    bottom: "60px",
+    left: "290px",
+  };
+  guideRef.current = {
+    /** The suggested node goes to the right of its source (below earlier followers). */
+    add: (nodeId, step) => {
+      const source = current.current.nodes.find((n) => n.id === nodeId);
+      if (!source) return;
+      const followers = current.current.edges.filter((e) => e.source === nodeId).length;
+      const position = {
+        x: source.position.x + (source.measured?.width ?? 220) + 90,
+        y: source.position.y + followers * 170,
+      };
+      // e.g. a table after "Set Property" lists the property just written
+      const values = step.values
+        ? presetValues(step.values, source.data.spec, source.data.values)
+        : {};
+      const node = addNodeAt(step.spec, position, values);
+      connect(nodeId, step.from, node.id, step.to, [node]);
+      // The model it also needs comes from upstream (e.g. Load IFC two steps back).
+      const graph = current.current.nodes.map((n) => ({ id: n.id, spec: n.data.spec }));
+      for (const port of step.spec.inputs) {
+        if (port.name === step.to || port.type !== "ifc_file") continue;
+        const found = upstreamSource(nodeId, port.type, graph, current.current.edges);
+        if (found) connect(found.node, found.port, node.id, port.name, [node]);
+      }
+      followWork([nodeId, node.id]); // the previous and the new step in view
+    },
+    /** The suggested node goes to the left of the node whose input it fills. */
+    before: (nodeId, step) => {
+      const target = current.current.nodes.find((n) => n.id === nodeId);
+      if (!target) return;
+      const incoming = current.current.edges.filter((e) => e.target === nodeId);
+      const position = {
+        x: target.position.x - 320,
+        y: target.position.y + incoming.length * 170,
+      };
+      const node = addNodeAt(step.spec, position);
+      connect(node.id, step.from, nodeId, step.to, [node]);
+      // its model is the one the target works on (not the target's own output: a loop)
+      const model = incoming.find((e) =>
+        target.data.spec.inputs.some((p) => p.name === e.targetHandle && p.type === "ifc_file"),
+      );
+      for (const port of step.spec.inputs) {
+        if (model?.sourceHandle && port.type === "ifc_file")
+          connect(model.source, model.sourceHandle, node.id, port.name, [node]);
+      }
+      followWork([node.id, nodeId], ROOM_LEFT);
+    },
+    /** The search, filtered to what fits the node's first output. */
+    search: (nodeId) => {
+      const source = current.current.nodes.find((n) => n.id === nodeId);
+      const output = source?.data.spec.outputs[0];
+      if (!source || !output) return;
+      const flow = {
+        x: source.position.x + (source.measured?.width ?? 220) + 90,
+        y: source.position.y,
+      };
+      setSearch({
+        screen: null, // in the middle, like ⌘K
+        flow,
+        filter: { portType: output.type, from: "source" },
+        fromNode: nodeId,
+        fromPort: output.name,
+      });
+    },
+  };
+  const addNext = useCallback(
+    (nodeId: string, step: NextStep) => guideRef.current.add(nodeId, step),
+    [],
+  );
+  const addBefore = useCallback(
+    (nodeId: string, step: NextStep) => guideRef.current.before(nodeId, step),
+    [],
+  );
+  const searchNext = useCallback((nodeId: string) => guideRef.current.search(nodeId), []);
+  // a running mission highlights the block it asks for
+  const missionGoal = mission && !mission.solved ? MISSIONS[mission.id].check.type : undefined;
+  const nextFor = useCallback(
+    (nodeId: string) => {
+      const node = current.current.nodes.find((n) => n.id === nodeId);
+      return node ? nextSteps(node.data.spec, specMap, mode, related, missionGoal) : [];
+    },
+    [specMap, mode, related, missionGoal],
+  );
+  const beforeFor = useCallback(
+    (nodeId: string, optional: boolean) => {
+      const node = current.current.nodes.find((n) => n.id === nodeId);
+      const connected = connectedInputs.get(nodeId) ?? new Set<string>();
+      const spec = node?.data.spec;
+      return spec ? beforeSteps(spec, specMap, mode, related, connected, lang, optional) : [];
+    },
+    [specMap, mode, related, connectedInputs, lang],
+  );
   const focusNode = useCallback(
     (nodeId: string) => {
       setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === nodeId })));
@@ -1240,6 +1458,8 @@ function Editor() {
     const timer = window.setTimeout(() => setReadyFiles([]), 12000);
     return () => window.clearTimeout(timer);
   }, [readyFiles]);
+  // only this flag goes into the context: dragging nodes must not re-render every node
+  const singleSelection = nodes.filter((n) => n.selected).length === 1;
   const context = useMemo(
     () => ({
       setValue,
@@ -1257,8 +1477,20 @@ function Editor() {
       nodeName,
       lang,
       mode,
+      nextSteps: nextFor,
+      addNext,
+      beforeSteps: beforeFor,
+      addBefore,
+      searchNext,
+      singleSelection,
     }),
     [
+      nextFor,
+      addNext,
+      beforeFor,
+      addBefore,
+      searchNext,
+      singleSelection,
       addSource,
       focusNode,
       focusGlobalIds,
@@ -1276,6 +1508,21 @@ function Editor() {
       mode,
     ],
   );
+
+  const statusText = !engineReady
+    ? (message ?? t("engineStarting")) // start progress, runs wait for it
+    : running
+      ? runningNode
+        ? t("runningNode").replace("{node}", nodeName(runningNode))
+        : t("running")
+      : sample.busy
+        ? t("sampleBusy")
+        : crash !== null
+          ? t("pythonCrashed").replace("{node}", crash ? nodeName(crash) : "…")
+          : (message ??
+            (sample.size !== null
+              ? t("sampleShown").replace("{n}", sample.elements.toLocaleString(lang))
+              : `${specs.length} ${t("nodesLoaded")}`));
 
   // --- Names shown in the library, the search and the info panel ----------------------------
   const branchName = (branch: LibraryBranch) => {
@@ -1497,6 +1744,24 @@ function Editor() {
           onOpenGraph={() => fileInput.current?.click()}
           onSearch={openSpotlight}
           onWizard={() => setWizardOpen(true)}
+          onLearn={() => setLearnOpen(true)}
+        />
+      )}
+    </main>
+  );
+
+  // --- Render ------------------------------------------------------------------------------
+  return (
+    <EditorContext.Provider value={context}>
+      {/* overlays: shown whatever the panes are (also without the node editor) */}
+      {learnOpen && (
+        <Landscape
+          lang={lang}
+          typeLabel={typeLabel}
+          done={missionsDone}
+          hasWork={nodes.length > 0}
+          onPlay={(id) => void startMission(id)}
+          onClose={() => setLearnOpen(false)}
         />
       )}
       {wizardOpen && (
@@ -1533,12 +1798,6 @@ function Editor() {
           onClose={() => setSearch(null)}
         />
       )}
-    </main>
-  );
-
-  // --- Render ------------------------------------------------------------------------------
-  return (
-    <EditorContext.Provider value={context}>
       <FrameContext.Provider value={frameContext}>
         <div className="app">
           <header className="titlebar">
@@ -1576,6 +1835,7 @@ function Editor() {
               <div className="segmented icons" role="radiogroup" aria-label={t("layout")}>
                 {(
                   [
+                    ["story", <BookOpenText size={15} key="i" />, t("layoutStory")],
                     ["nodes", <Workflow size={15} key="i" />, t("layoutNodes")],
                     ["split", <Columns2 size={15} key="i" />, t("layoutSplit")],
                     ["four", <LayoutGrid size={15} key="i" />, t("layoutFour")],
@@ -1598,6 +1858,48 @@ function Editor() {
                   </button>
                 ))}
               </div>
+              {sample.available && (loadPaths.length > 0 || sample.size !== null) && (
+                <div className="run-group sample-group">
+                  <select
+                    className="pane-select sample-select"
+                    value={sample.size ?? ""}
+                    title={t("sampleHint")}
+                    aria-label={t("sampleHint")}
+                    onChange={(e) => sample.choose(e.target.value ? Number(e.target.value) : null)}
+                  >
+                    <option value="">{t("wholeModel")}</option>
+                    {SAMPLE_SIZES.map((n) => (
+                      <option key={n} value={n}>
+                        {t("sampleOf").replace("{n}", n.toLocaleString(lang))}
+                      </option>
+                    ))}
+                  </select>
+                  {sample.size !== null && (
+                    <>
+                      <button
+                        className="icon-button"
+                        title={t("sampleRedraw")}
+                        aria-label={t("sampleRedraw")}
+                        disabled={sample.busy}
+                        onClick={sample.redraw}
+                      >
+                        <Dices size={16} />
+                      </button>
+                      <button
+                        className="button"
+                        title={t("runWholeHint")}
+                        aria-label={t("runWholeHint")}
+                        onClick={() => {
+                          sample.choose(null);
+                          if (!autoRun) window.setTimeout(() => void runNow(), 100);
+                        }}
+                      >
+                        <Play size={13} /> {t("runWhole")}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="segmented" role="radiogroup" aria-label="Mode">
@@ -1616,13 +1918,13 @@ function Editor() {
             </div>
 
             <div className="titlebar-side right">
-              <span className="status-text" role="status">
+              <span
+                className={`status-text ${crash !== null && engineReady ? "warning" : ""}`}
+                role="status"
+                title={statusText}
+              >
                 {(running || !engineReady) && <LoaderCircle className="spin" size={14} />}
-                {!engineReady
-                  ? (message ?? t("engineStarting")) // start progress, runs wait for it
-                  : running
-                    ? t("running")
-                    : (message ?? `${specs.length} ${t("nodesLoaded")}`)}
+                {statusText}
               </span>
               <button
                 className="button wizard-button"
@@ -1797,11 +2099,44 @@ function Editor() {
               renderPane={(pane) =>
                 pane.editor === "nodes" ? (
                   nodesCanvas
+                ) : pane.editor === "story" ? (
+                  <StoryView
+                    nodes={nodes}
+                    edges={edges}
+                    onSelect={(id) =>
+                      setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === id })))
+                    }
+                    onRemove={removeStep}
+                    onStart={(typeId) => {
+                      const spec = specMap.get(typeId);
+                      if (spec) addNodeAt(spec, { x: 0, y: 0 });
+                    }}
+                    onLearn={() => setLearnOpen(true)}
+                    onWizard={() => setWizardOpen(true)}
+                    banner={
+                      mission && (
+                        <MissionBanner
+                          key={mission.id}
+                          mission={MISSIONS[mission.id]}
+                          solved={mission.solved}
+                          lang={lang}
+                          typeLabel={typeLabel}
+                          hasNext={MISSION_ORDER.indexOf(mission.id) < MISSION_ORDER.length - 1}
+                          onNext={() =>
+                            void startMission(MISSION_ORDER[MISSION_ORDER.indexOf(mission.id) + 1])
+                          }
+                          onMap={() => setLearnOpen(true)}
+                          onClose={() => setMission(null)}
+                        />
+                      )
+                    }
+                  />
                 ) : (
                   <Suspense fallback={<div className="viewer viewer-loading" />}>
                     <Viewer3D
                       camera={pane.camera}
                       scene={scene}
+                      fitKey={sample.key}
                       highlighted={highlight.elements}
                       highlightedNodes={highlight.nodes}
                       highlightFallback={highlight.fallback}
@@ -1856,7 +2191,7 @@ function Editor() {
                 )
               }
               texts={{
-                editors: { nodes: t("editorNodes"), "3d": t("editor3d") },
+                editors: { nodes: t("editorNodes"), "3d": t("editor3d"), story: t("editorStory") },
                 cameras: {
                   persp: t("cameraPersp"),
                   top: t("viewTop"),

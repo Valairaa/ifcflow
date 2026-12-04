@@ -300,6 +300,7 @@ kbd {
   gap: 8px;
   align-items: center;
   margin: 0 6px;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -332,11 +333,24 @@ kbd {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.status-text.warning {
+  /* Python crashed and was restarted: the whole sentence is in the tooltip */
+  color: var(--warning);
+}
 .run-group {
   display: inline-flex;
   gap: 10px;
   align-items: center;
   margin: 0 6px;
+}
+/* Sample mode (left of the mode switch, where the title bar has room) */
+.sample-group {
+  gap: 6px;
+  margin: 0 0 0 4px;
+}
+.sample-select {
+  flex: none;
+  max-width: none;
 }
 
 /* "…" menu */
@@ -2240,4 +2254,623 @@ kbd {
 .wizard-error {
   margin: 0;
   color: var(--error);
+}
+
+/* --- Guided building: "what next?" (components/NextSteps.tsx) ------------------------- */
+.next-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  animation: next-steps-in 160ms ease-out;
+}
+.next-steps-bar {
+  /* a short menu under the node, about as wide as the node: never sticks out */
+  flex-direction: column;
+  align-items: stretch;
+  width: 230px;
+  margin-top: 10px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--glass);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--separator);
+}
+.next-steps-bar .next-step {
+  justify-content: flex-start;
+}
+.next-steps-bar .next-step span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.next-steps-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+.next-steps-group {
+  /* the input a "before" block delivers, e.g. "Representation" */
+  width: 100%;
+  margin-top: 4px;
+  padding: 0 4px;
+  font-size: 11px;
+  color: var(--tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.next-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px 0 5px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--label);
+  font: inherit;
+  font-size: 12px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+.next-step:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.next-step.more {
+  padding: 0 10px;
+  color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: none;
+}
+.next-steps-cards {
+  gap: 8px;
+}
+.next-steps-cards .next-steps-title {
+  width: 100%;
+  font-size: 13px;
+}
+.next-steps-cards .next-step {
+  height: 40px;
+  padding: 0 14px 0 8px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.next-steps-end {
+  color: var(--secondary);
+  font-size: 12px;
+}
+@keyframes next-steps-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* --- Story view (components/StoryView.tsx) ---------------------------------------------- */
+.story {
+  height: 100%;
+  overflow: auto;
+  padding: 24px 24px 80px;
+  background: var(--canvas);
+}
+.story-steps {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+.story-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  column-gap: 14px;
+  padding-bottom: 18px;
+}
+.story-step::before {
+  /* the line of the story, from this step's number to the next */
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: 0;
+  width: 2px;
+  background: var(--separator);
+}
+.story-step:last-child::before {
+  display: none;
+}
+.story-number {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+  color: var(--secondary);
+}
+.story-step.status-ok .story-number {
+  background: var(--group-color);
+  color: #fff;
+}
+.story-step.current .story-number {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--group-color) 30%, transparent);
+}
+.story-card {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: box-shadow 150ms ease;
+}
+.story-step.current .story-card {
+  box-shadow:
+    var(--shadow),
+    0 0 0 1.5px var(--group-color);
+}
+.story-step.status-disabled .story-card {
+  opacity: 0.55;
+}
+.story-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.story-sentence {
+  flex: 1;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.story-result {
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.story-step.status-error .story-result,
+.story-step.status-skipped .story-result {
+  color: var(--warning);
+}
+.story-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 10px 0 0 36px;
+  cursor: default;
+}
+.story-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.story-input input,
+.story-input select,
+.story-input textarea {
+  min-width: 160px;
+}
+.story-from {
+  margin: 8px 0 0 36px;
+  color: var(--tertiary);
+  font-size: 12px;
+}
+.story-card .flow-node-problem,
+.story-card .download-button {
+  margin: 10px 0 0 36px;
+}
+.story-next {
+  grid-column: 2;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1.5px dashed var(--separator);
+}
+.story-empty {
+  /* centred, but wrapping in a narrow pane instead of being cut off */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.story-empty h2 {
+  margin: 0 0 18px;
+  font-size: 24px;
+}
+.story-start {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 760px;
+}
+.story-start-card {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--label);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+.story-start-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.story-start-card span:last-child {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.story-start-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* --- Learning landscape (components/Landscape.tsx) ------------------------------------- */
+.landscape {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #d9ecff 0%, #eef7ff 45%, #f3fbef 100%);
+  color: var(--label);
+  animation: landscape-in 220ms ease-out;
+}
+:root[data-theme="dark"] .landscape {
+  background: linear-gradient(180deg, #0d1b2e 0%, #13233a 50%, #142619 100%);
+}
+@keyframes landscape-in {
+  from {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+.landscape-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px 4px;
+}
+.landscape-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.landscape-progress {
+  margin-left: auto;
+  color: var(--secondary);
+  font-weight: 600;
+}
+.landscape-bar {
+  width: 140px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--fill-strong);
+  overflow: hidden;
+}
+.landscape-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #0a84ff, #30d158);
+  transition: width 400ms ease;
+}
+.landscape > .narrator {
+  max-width: 640px;
+  margin: 8px 24px 0;
+}
+.landscape-map {
+  flex: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.landscape-world {
+  position: relative;
+  height: 420px;
+  min-width: 100%;
+  margin-top: 20px;
+}
+.landscape-hills,
+.landscape-path {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.landscape-hills path {
+  fill: rgb(48 209 88 / 14%);
+}
+.landscape-path path {
+  fill: none;
+  stroke: rgb(120 120 128 / 45%);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 2 12;
+}
+.landscape-region {
+  position: absolute;
+  top: 40px;
+  bottom: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 18px;
+  border-radius: 40px;
+  background: color-mix(in srgb, var(--region) 12%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--region) 30%, transparent);
+}
+.landscape-region strong {
+  color: var(--region);
+  font-size: 16px;
+}
+.landscape-region span {
+  color: var(--secondary);
+  font-size: 12px;
+}
+.landscape-stone {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: -29px 0 0 -29px;
+  border: 3px solid var(--region);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--region);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow:
+    0 6px 0 color-mix(in srgb, var(--region) 45%, #000 10%),
+    var(--shadow);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.landscape-stone:hover {
+  transform: translateY(-3px);
+}
+.landscape-stone.done {
+  background: var(--region);
+  color: #fff;
+}
+.landscape-stone.next {
+  animation: stone-pulse 1.6s ease-in-out infinite;
+}
+.landscape-stone.picked {
+  outline: 4px solid color-mix(in srgb, var(--region) 35%, transparent);
+  outline-offset: 4px;
+}
+@keyframes stone-pulse {
+  50% {
+    box-shadow:
+      0 6px 0 color-mix(in srgb, var(--region) 45%, #000 10%),
+      0 0 0 12px color-mix(in srgb, var(--region) 20%, transparent);
+  }
+}
+.landscape-stone-label {
+  position: absolute;
+  top: 70px;
+  width: 140px;
+  color: var(--label);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+.mission-card {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  display: grid;
+  gap: 12px;
+  width: min(380px, calc(100vw - 48px));
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--shadow-lg);
+  border-top: 5px solid var(--region);
+}
+.mission-card h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.mission-region {
+  color: var(--region);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.mission-goal {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.mission-goal strong {
+  font-size: 12px;
+  color: var(--secondary);
+}
+.mission-warning {
+  margin: 0;
+  color: var(--secondary);
+  font-size: 12px;
+}
+.mission-play {
+  justify-content: center;
+  height: 40px;
+  font-size: 15px;
+}
+.narrator {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.narrator-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff9f0a, #ff375f);
+  color: #fff;
+  font-weight: 800;
+  font-size: 18px;
+  box-shadow: var(--shadow);
+}
+.narrator.small .narrator-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 15px;
+}
+.narrator-bubble {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px;
+  border-radius: 4px 16px 16px 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.narrator-bubble strong {
+  font-size: 12px;
+  color: var(--secondary);
+}
+
+/* the running mission above the story */
+.story-banner {
+  max-width: 760px;
+  margin: 0 auto 18px;
+}
+.mission-banner {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  border-left: 5px solid var(--region);
+}
+.mission-banner.solved {
+  background: color-mix(in srgb, var(--region) 12%, var(--surface));
+  animation: solved-in 400ms ease-out;
+}
+@keyframes solved-in {
+  0% {
+    transform: scale(0.97);
+  }
+  60% {
+    transform: scale(1.01);
+  }
+}
+.mission-banner-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+.mission-banner-head .icon-button {
+  margin-left: auto;
+}
+.mission-banner-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--region) 18%, transparent);
+  color: var(--region);
+}
+.mission-banner-goal,
+.mission-hint {
+  margin: 0;
+}
+.mission-hint {
+  display: flex;
+  gap: 6px;
+  color: var(--secondary);
+}
+.mission-banner-actions {
+  display: flex;
+  gap: 8px;
+}
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.icon-button.small {
+  width: 26px;
+  height: 26px;
+}
+.icon-button.small.on {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.next-step.recommended {
+  /* the block a mission asks for */
+  box-shadow:
+    0 0 0 2px var(--ok),
+    var(--shadow);
+  animation: recommended-glow 1.8s ease-in-out infinite;
+}
+@keyframes recommended-glow {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--ok),
+      0 0 0 7px rgb(52 199 89 / 22%);
+  }
+}
+.next-steps-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--separator);
+  border-radius: 999px;
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  color: var(--secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
 }

@@ -39,14 +39,16 @@ export type WorkerRequest =
       /** Origins the 3D view already uses for uploaded files (keeps the model in place). */
       fileOrigins: Record<string, number[]>;
     }
-  | { id: number; type: "elementInfo"; model: string; elementId: number };
+  | { id: number; type: "elementInfo"; model: string; elementId: number }
+  | { id: number; type: "sample"; path: string; ids: string };
 
 /** Messages from the worker back to the editor. */
 export type WorkerResponse =
   | { id: number; ok: true; result: unknown }
-  | { id: number; ok: false; error: string }
+  | { id: number; ok: false; error: string; fatal?: boolean }
   | { type: "progress"; text: string }
-  | { type: "sceneProgress"; done: number; total: number };
+  | { type: "sceneProgress"; done: number; total: number }
+  | { type: "nodeStarted"; node: string };
 
 const WORKSPACE = "/workspace";
 let pyodide: PyodideInterface | null = null;
@@ -122,7 +124,10 @@ async function handle(request: WorkerRequest): Promise<unknown> {
     case "run": {
       const py = requirePyodide();
       const run = py.pyimport("ifcwizard.web").run;
-      return JSON.parse(run(request.graph, request.viewNode) as string);
+      // which step is busy: shown in the toolbar while a big model is computed
+      const started = (node: string) =>
+        postMessage({ type: "nodeStarted", node } satisfies WorkerResponse);
+      return JSON.parse(run(request.graph, request.viewNode, started) as string);
     }
     case "writeFile":
       requirePyodide().FS.writeFile(workspacePath(request.name), request.data);
@@ -138,6 +143,8 @@ async function handle(request: WorkerRequest): Promise<unknown> {
       const info = py().pyimport("ifcwizard.web").element_info(request.model, request.elementId);
       return JSON.parse(info as string);
     }
+    case "sample":
+      return JSON.parse(py().pyimport("ifcwizard.web").sample(request.path, request.ids) as string);
     case "listFiles": {
       const fs = requirePyodide().FS;
       return (fs.readdir(WORKSPACE) as string[])
@@ -183,7 +190,9 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       postMessage({ id: request.id, ok: true, result } satisfies WorkerResponse, { transfer });
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
-      postMessage({ id: request.id, ok: false, error } satisfies WorkerResponse);
+      // Pyodide is dead after this (e.g. a WebAssembly crash in the geometry kernel)
+      const fatal = Boolean((err as { pyodide_fatal_error?: boolean } | null)?.pyodide_fatal_error);
+      postMessage({ id: request.id, ok: false, error, fatal } satisfies WorkerResponse);
     }
   });
 };

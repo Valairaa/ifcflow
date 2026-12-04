@@ -90,6 +90,25 @@ def test_excel_to_ifc_workflow(workspace, small_model):
     assert [r["Pset_WallCommon.FireRating"] for r in exported] == ["EI60", "EI30"]
 
 
+def test_elements_to_table_reads_the_same_names_as_filter():
+    """Fields work like in Filter Elements: any case, short names, classification."""
+    from pathlib import Path
+
+    from ifcwizard.nodes.classify import AddClassification
+    from ifcwizard.nodes.data import ElementsToTable
+
+    sample = Path(__file__).parent.parent / "examples" / "sample_building.ifc"
+    model = ifcopenshell.open(str(sample))
+    walls = model.by_type("IfcWall")[:2]
+    AddClassification("c").run(model, walls[:1], "eBKP-H", "C 2.1", "Aussenwand")
+    fields = ["pset_wallcommon.isexternal", "IsExternal", "Klassifikation.eBKP-H", "Klasse"]
+    rows = ElementsToTable("t").run(walls, fields)["rows"]
+    external = ifcopenshell.util.element.get_pset(walls[0], "Pset_WallCommon", "IsExternal")
+    assert rows[0]["pset_wallcommon.isexternal"] == external == rows[0]["IsExternal"]
+    assert rows[0]["Klassifikation.eBKP-H"] == "C 2.1" and rows[0]["Klasse"] == "IfcWall"
+    assert rows[1]["Klassifikation.eBKP-H"] is None
+
+
 def test_match_table_reports_duplicates(small_model):
     model = ifcopenshell.open(str(small_model))
     graph = Graph(

@@ -30,11 +30,11 @@ import ifcopenshell.api.spatial
 import ifcopenshell.util.element
 import numpy as np
 
+from ifcwizard.condition import ElementValues
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
 from ifcwizard.core.types import Access, PortType
 from ifcwizard.mesh import Mesh, boolean, element_mesh
-from ifcwizard.nodes.data import element_value
 from ifcwizard.nodes.elements import body_context
 
 ZONE_PSET = "IfcWizard_Zone"  # not "Pset_": that prefix is reserved for the standard
@@ -132,7 +132,7 @@ class ZonesFromSpaces(Node):
         groups: dict[str, list[tuple[ifcopenshell.entity_instance, Mesh]]] = {}
         skipped = []
         for space in items:
-            value = element_value(space, str(group_by).strip())
+            value = ElementValues(space).get(str(group_by).strip())
             mesh = element_mesh(space)
             if value in (None, "") or mesh is None:
                 skipped.append(space)

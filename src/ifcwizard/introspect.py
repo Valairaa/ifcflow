@@ -19,6 +19,7 @@ import inspect
 import io
 import logging
 import pkgutil
+import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -45,6 +46,7 @@ class ParamInfo:
     annotation: str  # type hint as text, e.g. "Optional[str]"
     has_default: bool
     default: Any = None
+    doc: str = ""  # its ":param name:" text, e.g. "The IfcGeometricRepresentationContext ..."
 
 
 @dataclass
@@ -58,6 +60,7 @@ class FunctionInfo:
     summary: str  # first paragraph of the docstring
     params: list[ParamInfo] = field(default_factory=list)
     return_annotation: str = ""
+    return_doc: str = ""  # the ":return:" text, e.g. "IfcShapeRepresentation."
 
     @property
     def qualified_name(self) -> str:
@@ -84,6 +87,22 @@ def _summary(func: Callable[..., Any]) -> str:
     return doc.split("\n\n", 1)[0].replace("\n", " ").strip()
 
 
+def param_docs(doc: str) -> dict[str, str]:
+    """The ``:param name:`` texts of a docstring (``"return"`` for ``:return:``)."""
+    found: dict[str, str] = {}
+    current = None
+    for line in doc.splitlines():
+        field_match = re.match(r"\s*:(param\s+(\w+)|returns?):(.*)", line)
+        if field_match:
+            current = field_match.group(2) or "return"
+            found[current] = field_match.group(3).strip()
+        elif current and line.startswith((" ", "\t")) and line.strip():
+            found[current] += " " + line.strip()  # continued on the next line
+        else:
+            current = None
+    return found
+
+
 def describe_function(
     package: str, module: str, name: str, func: Callable[..., Any]
 ) -> FunctionInfo | None:
@@ -92,12 +111,14 @@ def describe_function(
         signature = inspect.signature(func)
     except (TypeError, ValueError):
         return None
+    docs = param_docs(inspect.getdoc(func) or "")
     params = [
         ParamInfo(
             name=p.name,
             annotation=_annotation_to_text(p.annotation),
             has_default=p.default is not inspect.Parameter.empty,
             default=None if p.default is inspect.Parameter.empty else p.default,
+            doc=docs.get(p.name, ""),
         )
         for p in signature.parameters.values()
         # *args / **kwargs can't be shown as ports
@@ -111,6 +132,7 @@ def describe_function(
         summary=_summary(func),
         params=params,
         return_annotation=_annotation_to_text(signature.return_annotation),
+        return_doc=docs.get("return", ""),
     )
 
 

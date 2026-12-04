@@ -36,6 +36,7 @@ from typing import Any
 import ifcopenshell
 import numpy as np
 
+from ifcwizard.core.reuse import revision
 from ifcwizard.mesh import Mesh
 from ifcwizard.shapes import candidates, iter_shapes
 from ifcwizard.sources import geometry_fingerprint
@@ -73,8 +74,12 @@ TRANSPARENT_CLASSES = ("IfcWindow", "IfcPlate", "IfcCurtainWall")
 
 
 def model_key(file: ifcopenshell.file) -> str:
-    """A key for a model object, the same during its lifetime (see SceneCache)."""
-    return f"m{id(file):x}"
+    """A key for a model object and state (see SceneCache).
+
+    A model whose edits were taken back (core/reuse.py) gets a new key: the
+    same object, but maybe other geometry than before.
+    """
+    return f"m{id(file):x}r{revision(file)}"
 
 
 @dataclass

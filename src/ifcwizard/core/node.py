@@ -51,6 +51,9 @@ class Port:
         accept: For widget "file": allowed file types, e.g. ".ifc" or ".csv,.xlsx".
         passthrough: Outputs only: hands on an input unchanged (e.g. the IFC
             file after an edit). See core/matching.py.
+        ifc_classes: IFC classes the port takes or gives, e.g.
+            ("IfcShapeRepresentation",): which nodes fit before and after it
+            (see ifcwizard/related.py). Not sent to the editor.
     """
 
     name: str
@@ -63,6 +66,7 @@ class Port:
     widget: str | None = None
     passthrough: bool = False
     accept: str | None = None
+    ifc_classes: tuple[str, ...] = ()
 
     def spec(self) -> dict[str, Any]:
         """JSON description of this port for the editor."""

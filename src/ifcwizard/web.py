@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import PurePath
 from typing import Any
 
 import ifcopenshell
@@ -25,6 +27,7 @@ from ifcwizard.core.graph import Graph
 from ifcwizard.core.registry import registry
 from ifcwizard.core.types import PortType
 from ifcwizard.nodes import load_builtin_nodes
+from ifcwizard.sample import extract
 from ifcwizard.scene import (
     ModelMesh,
     NodeOutputs,
@@ -112,8 +115,14 @@ def init(allow_scripts: bool = True) -> str:
     return json.dumps(specs)
 
 
-def run(graph_json: str, view_node: str | None = None) -> str:
+def run(
+    graph_json: str,
+    view_node: str | None = None,
+    on_start: Callable[[str], None] | None = None,
+) -> str:
     """Run a graph given as JSON text. Returns ``{"results": ...}`` or ``{"error": ...}``.
+
+    ``on_start(node_id)``: called before each node (the editor shows the running step).
 
     ``view_node``: the 3D view shows the models as they are right after this
     node (a stage of the work), not the final state. They are tessellated at
@@ -136,7 +145,7 @@ def run(graph_json: str, view_node: str | None = None) -> str:
                 snapshot["node"] = node_id
                 snapshot["models"] = [_Frozen.of(f) for f in found.files]
 
-        results = run_to_json(_engine, graph, on_result=remember)
+        results = run_to_json(_engine, graph, on_result=remember, on_start=on_start)
     except (GraphError, KeyError, ValueError) as exc:
         return json.dumps({"error": str(exc)})
     _outputs.clear()
@@ -282,3 +291,38 @@ def element_info(model: str, element_id: int) -> str:
         "psets": to_json(ifcopenshell.util.element.get_psets(element)),
     }
     return json.dumps(info, default=str)
+
+
+SAMPLE_SUFFIX = ".sample.ifc"
+# The model the last sample was taken from: a new box needs no new opening
+# (ZEGA: 17 s). One model only, it is big.
+_sample_source: dict[str, Any] = {}
+
+
+def sample(path: str, ids_json: str) -> str:
+    """Write the elements ``ids_json`` (express ids) of the model ``path`` as a sample.
+
+    Returns ``{"path": the sample's file, "elements": how many}`` (JSON); the
+    editor runs the graph on it instead of ``path`` (see ifcwizard/sample.py).
+    """
+    source = resolve(path)
+    stat = source.stat()
+    stamp = (str(source), stat.st_mtime_ns, stat.st_size)
+    if _sample_source.get("stamp") != stamp:
+        _sample_source.clear()  # free the last model before opening the next one
+        _sample_source.update(stamp=stamp, model=ifcopenshell.open(str(source)))
+    model = _sample_source["model"]
+    ids = {i for i in json.loads(ids_json) if isinstance(i, int)}
+    part = extract(model, [i for i in ids if _exists(model, i)])
+    name = str(PurePath(path).with_name(source.stem + SAMPLE_SUFFIX))
+    part.write(str(resolve(name)))
+    elements = [e for e in part.by_type("IfcElement") if not e.is_a("IfcFeatureElement")]
+    return json.dumps({"path": name, "elements": len(elements)})
+
+
+def _exists(model: ifcopenshell.file, element_id: int) -> bool:
+    try:
+        model.by_id(element_id)
+    except RuntimeError:
+        return False
+    return True

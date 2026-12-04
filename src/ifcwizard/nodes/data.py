@@ -27,6 +27,7 @@ import ifcopenshell.util.element
 import ifcopenshell.util.selector
 
 from ifcwizard import tables
+from ifcwizard.condition import ElementValues
 from ifcwizard.core.node import Node, Port
 from ifcwizard.core.registry import register_node
 from ifcwizard.core.types import Access, PortType
@@ -37,14 +38,6 @@ def _as_list(value: Any) -> list[Any]:
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
-
-
-def element_value(element: ifcopenshell.entity_instance, key: str) -> Any:
-    """Read an attribute (``"Name"``) or a property (``"Pset_WallCommon.FireRating"``)."""
-    if "." in key:
-        pset, prop = key.split(".", 1)
-        return ifcopenshell.util.element.get_pset(element, pset, prop)
-    return getattr(element, key, None)
 
 
 # --- Import ---------------------------------------------------------------------
@@ -162,8 +155,9 @@ class ElementsToTable(Node):
     label = "Elements to Table"
     category = "Data / Table"
     description = (
-        "One row per element with GlobalId, class and name, plus the given "
-        "attributes or properties ('Pset_WallCommon.FireRating')."
+        "One row per element with GlobalId, class and name, plus the given fields: "
+        "the same names as in Filter Elements, e.g. 'Pset_WallCommon.FireRating', "
+        "'FireRating', 'Geschoss', 'Material', 'Volumen', 'Klassifikation.eBKP-H'."
     )
     inputs = [
         Port("elements", PortType.ELEMENT, access=Access.LIST),
@@ -186,7 +180,8 @@ class ElementsToTable(Node):
                 "IfcClass": element.is_a(),
                 "Name": getattr(element, "Name", None),
             }
-            row.update({key: element_value(element, key) for key in keys})
+            values = ElementValues(element)
+            row.update({key: values.get(key) for key in keys})
             rows.append(row)
         return {"rows": rows}
 
@@ -238,7 +233,7 @@ class MatchTable(Node):
 
         matched, found, used = [], [], set()
         for element in _as_list(elements):
-            value = element_value(element, element_key)
+            value = ElementValues(element).get(element_key)
             row = index.get(str(value)) if value is not None else None
             matched.append(row)
             found.append(row is not None)

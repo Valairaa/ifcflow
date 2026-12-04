@@ -33,6 +33,7 @@ The **same Python engine** also runs:
 | `introspect.py` | reads IfcOpenShell signatures/docstrings | IfcOpenShell |
 | `tables.py`, `workspace.py` | CSV/Excel/JSON and file locations | openpyxl (optional) |
 | `web.py` | JSON bridge for the browser worker | core, nodes |
+| `sample.py` | a model with only the elements in a box (sample mode, `useSample.ts`) | IfcOpenShell |
 | `server/` | optional HTTP API | FastAPI |
 | `frontend/src/engine/` | starts the worker, `EngineClient` interface | Pyodide |
 | `frontend/src/` | editor UI | React Flow |
@@ -46,6 +47,11 @@ The **same Python engine** also runs:
    **fingerprint** (node type + values + upstream fingerprints + file change
    times). If the fingerprint is unchanged, the cached result is reused.
    Nodes with side effects (save, edit model, script) always run.
+   A graph that edits a model starts every run from the model as it was
+   opened: the last run's edits are taken back with IfcOpenShell's
+   transactions (`core/reuse.py`; ZEGA, 132 MB: 1.7 s instead of 18 s in the
+   browser). Above 5 000 changes, or if taking back left a difference, the
+   model is opened again.
 4. Inputs with **item access** that receive a list run the node once per item
    (**longest-list matching**, recursive for nested lists = data trees).
    Outputs marked `passthrough` (e.g. the IFC file) stay a single value.
@@ -99,7 +105,9 @@ All 3D views share the model buffers the editor keeps (one request to Python).
      the view and the editor says so.
      The editor doesn't wait for its engine to start (5-8 s): the node
      library comes from `wheels/nodes.json` (written at build time by
-     `tools/build_web_wheel.py`), files go to the Python worker's queue, and
+     `tools/build_web_wheel.py`, next to `related.json`: which nodes fit
+     before and after each node, `related.py`), files go to the Python
+     worker's queue, and
      a dropped `.ifc` gets its Load IFC node and shows in 3D right away.
      IFClite computes in batches of 500 elements; each batch is shown as
      soon as it is done (a "draft" part: no edge lines, the camera follows

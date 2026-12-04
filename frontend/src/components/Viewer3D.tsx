@@ -40,6 +40,8 @@ interface Props {
   /** perspective, or a parallel view from the top / front / side */
   camera: Camera;
   scene: SceneData | null;
+  /** When it changes, the next scene is fitted into view (another part of the model). */
+  fitKey?: unknown;
   /** Element ids of the selected nodes, by model key. */
   highlighted: Map<string, Set<number>>;
   highlightedNodes: Set<string>;
@@ -132,6 +134,8 @@ export default function Viewer3D(props: Props) {
   }, []);
 
   useEffect(() => view.current?.setCamera(camera), [camera]);
+  const { fitKey } = props;
+  useEffect(() => view.current?.fitNextScene(), [fitKey]);
 
   useEffect(() => {
     if (scene) view.current?.setScene(scene);

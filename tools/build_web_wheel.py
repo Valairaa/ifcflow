@@ -3,10 +3,11 @@
 """Build the ifcwizard wheel that the browser editor installs into Pyodide.
 
 Writes ``frontend/public/wheels/ifcwizard-<version>-py3-none-any.whl``, a
-``manifest.json`` with its file name and ``nodes.json``: the node library, so
+``manifest.json`` with its file name, ``nodes.json``: the node library, so
 the editor can show and place nodes right away while Python still starts in
-the browser (about 5-8 s). Runs automatically before ``npm run dev`` and
-``npm run build``.
+the browser (about 5-8 s), and ``related.json``: which nodes fit before and
+after each node (ifcwizard/related.py, "What next?" / "What comes before?").
+Runs automatically before ``npm run dev`` and ``npm run build``.
 """
 
 from __future__ import annotations
@@ -24,6 +25,17 @@ logger = logging.getLogger("build_web_wheel")
 
 # The node specs as the browser's engine returns them (ifcwizard.web.init).
 DUMP_SPECS = "import sys, ifcwizard.web; sys.stdout.write(ifcwizard.web.init())"
+# Which nodes fit before and after each node; argv[1]: the core nodes (guide.json).
+DUMP_RELATED = (
+    "import json, sys\n"
+    "from ifcwizard.core.registry import registry\n"
+    "from ifcwizard.nodes import load_builtin_nodes\n"
+    "from ifcwizard.related import related\n"
+    "load_builtin_nodes()\n"
+    "core = set(json.loads(sys.argv[1]))\n"
+    "sys.stdout.write(json.dumps(related(registry.all(), core), separators=(',', ':')))"
+)
+GUIDE = ROOT / "recipes" / "guide.json"
 
 
 def main() -> None:
@@ -62,6 +74,15 @@ def write_node_specs(wheel: Path) -> None:
     specs = json.loads(result.stdout)
     (OUT / "nodes.json").write_text(json.dumps(specs, separators=(",", ":")))
     print(f"Wrote nodes.json ({len(specs)} nodes)")
+    core = json.dumps(sorted(json.loads(GUIDE.read_text("utf-8"))["steps"]))
+    result = subprocess.run(
+        [*command, "python", "-c", DUMP_RELATED, core], capture_output=True, text=True, check=False
+    )
+    if result.returncode != 0:
+        logger.warning("No related.json (no 'what before' hints): %s", result.stderr[-500:])
+        return
+    (OUT / "related.json").write_text(result.stdout)
+    print("Wrote related.json")
 
 
 if __name__ == "__main__":
